@@ -1,0 +1,114 @@
+name: CODEN R4 staged source and vendor review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r4-stage-byte-review.yml
+permissions:
+  contents: read
+jobs:
+  source-byte-review:
+    if: github.event.action == 'synchronize' && github.event.before == '00a62e583e7fa278a53187246724fe6d90c3e5c6' && github.head_ref == 'review/r4-byte-preflight-20261203' && github.base_ref == 'review/r4-source-payload-stage-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47171564420
+          name: r4-source-payload-review
+          path: input
+      - name: Observe exact downloaded source and metadata files
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence source metadata
+          python3 -B - <<'PY'
+          from pathlib import Path
+          from ai_factory import factory_r4_stage_preflight as review
+          import json, shutil
+          root=Path("input")
+          expected=set(review.SOURCE_PINS)|{review.PAYLOAD_NAME,"source-receipt.json"}
+          assert {x.name for x in root.iterdir()}==expected
+          assert all(x.is_file() and not x.is_symlink() for x in root.iterdir())
+          for name in review.SOURCE_PINS:
+              shutil.copyfile(root/name,Path("source")/name)
+          shutil.copyfile(root/review.PAYLOAD_NAME,Path("metadata")/review.PAYLOAD_NAME)
+          shutil.copyfile(Path("docs/evidence")/review.LOCK_NAME,Path("metadata")/review.LOCK_NAME)
+          reports={scope:review.review_inputs(path,scope) for scope,path in (("source","source"),("metadata","metadata"))}
+          assert all(r["input_bytes_match"] for r in reports.values())
+          assert all(r["build_authorized"] is False for r in reports.values())
+          receipt={"status":"DOWNLOADED_SOURCE_AND_METADATA_BYTES_MATCH_REVIEW_ONLY","producer_run":47171564420,"artifact":15757827490,"reports":reports,"actual_build_binary_inputs_checked":False,"actual_runtime_wheels_checked":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence/source-byte-review.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print("R4_REDOWNLOAD "+json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-source-byte-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  retained-vendor-advisory:
+    if: github.event.action == 'synchronize' && github.event.before == '00a62e583e7fa278a53187246724fe6d90c3e5c6' && github.head_ref == 'review/r4-byte-preflight-20261203' && github.base_ref == 'review/r4-source-payload-stage-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Query public advisory metadata for retained vendored versions
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError("redirect denied")
+          e=Path("docs/evidence/openhands-077f3fad")
+          p=(e/"R2_PYTHON_NATIVE_NOTICE_RECONCILIATION.md").read_text()
+          m=json.loads(Path("docs/evidence/r2-original-metadata/root-wheel-build-manifest-UNAPPROVED.json").read_text())
+          setuptools=next(x for x in m["build_tools"] if x["name"]=="setuptools")
+          rows=[]
+          def add(parent,name,version):
+              name=re.sub(r"[-_.]+","-",name).lower()
+              assert re.fullmatch(r"[a-z0-9-]+",name) and re.fullmatch(r"[A-Za-z0-9.+!-]+",version)
+              rows.append({"container":parent,"name":name,"version":version})
+          for path in setuptools["retained_member_sha256"]:
+              if "/_vendor/" in path and path.endswith(".dist-info/METADATA"):
+                  name,version=path.split("/")[-2].removesuffix(".dist-info").rsplit("-",1)
+                  add("setuptools-84.2.1",name,version)
+          assert len(rows)==12
+          block=p.split("18 vendored records:\n",1)[1].split("\nAll 18 mapped",1)[0].strip().rstrip(".")
+          for record in block.split("; "):
+              name,version=record.split()[:2]
+              add("pip-26.2.1",name,version)
+          assert len(rows)==30
+          add("CPython-3.13.15-bundled-installer","pip","26.2.1")
+          identities=sorted({(r["name"],r["version"]) for r in rows})
+          queries=[{"package":{"name":n,"ecosystem":"PyPI"},"version":v} for n,v in identities]
+          req=Request("https://api.osv.dev/v1/querybatch",data=json.dumps({"queries":queries}).encode(),headers={"Content-Type":"application/json","User-Agent":"CODEN-vendor-static-review"},method="POST")
+          with build_opener(NoRedirect()).open(req,timeout=45) as response: raw=response.read(2097153)
+          assert len(raw)<=2097152
+          results=json.loads(raw)["results"]
+          assert len(results)==len(identities) and not any(r.get("next_page_token") for r in results)
+          findings=[{"name":n,"version":v,"ids":sorted({a["id"] for a in r.get("vulns",[])})} for (n,v),r in zip(identities,results) if r.get("vulns")]
+          receipt={"status":"RETAINED_VENDOR_ADVISORY_REVIEW_ONLY","retained_vendor_records":len(rows),"unique_queried":len(identities),"responses":len(results),"affected_packages":len(findings),"findings":findings,"inventory":rows,"response_sha256":hashlib.sha256(raw).hexdigest(),"current_binary_membership_verified":False,"native_static_components_scanned":False,"security_approved":False,"legal_approved":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/vendor-advisory.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print("R4_VENDOR "+json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-vendor-advisory-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
