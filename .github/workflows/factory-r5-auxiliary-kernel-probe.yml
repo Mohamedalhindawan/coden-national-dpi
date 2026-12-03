@@ -1,0 +1,266 @@
+name: CODEN R5 auxiliary kernel boundary probe
+# Adapted from pinned prior workflow 7d66a6c1293f4e02f191badc7e0cc08492765abe, integrated-synthetic-build-boundary
+# and noninteractive four-root fixture IPC/PTY controls. No candidate execution.
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-auxiliary-kernel-probe.yml
+permissions: {}
+jobs:
+  synthetic-r5-staging-pressure:
+    # One-shot generated data only; no candidate wheels, interpreter, model or build.
+    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '5aa1527e4b7f9dc6b733d1632efe5404eb6e6d0d' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: build
+            input_bytes: 4096
+            writable_bytes: 4096
+            input_mib: 80
+            scratch_mib: 880
+    env:
+      PROFILE: ${{ matrix.profile }}
+      INPUT_BYTES: ${{ matrix.input_bytes }}
+      WRITABLE_BYTES: ${{ matrix.writable_bytes }}
+      INPUT_MIB: ${{ matrix.input_mib }}
+      SCRATCH_MIB: ${{ matrix.scratch_mib }}
+    steps:
+      - name: Prove combined staging and auxiliary limits on trusted opaque bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence
+          ev="$PWD/evidence"
+          unit="coden-combined-$GITHUB_RUN_ID.service"
+          store=""; scratch=""
+          cleanup() {
+            status=$?
+            trap - EXIT
+            sudo systemctl stop "$unit" >/dev/null 2>&1 || true
+            state="$(sudo systemctl show "$unit" -p ActiveState --value 2>/dev/null || true)"
+            case "$state" in inactive|failed) ;; *) status=1;; esac
+            printf 'SERVICE_%s\n' "$state" > "$ev/cleanup.txt"
+            cg="/sys/fs/cgroup/system.slice/$unit"
+            if [[ -d "$cg" ]]; then
+              if grep -qx 'populated 0' "$cg/cgroup.events"; then echo CGROUP_EMPTY >> "$ev/cleanup.txt"; else status=1; fi
+            else echo CGROUP_REMOVED >> "$ev/cleanup.txt"; fi
+            for dir in "$scratch" "$store"; do
+              [[ -n "$dir" ]] || continue
+              if mountpoint -q "$dir"; then
+                sudo umount "$dir" || { status=1; continue; }
+              fi
+              sudo rmdir "$dir" || { status=1; continue; }
+              echo MOUNT_UNMOUNTED_AND_REMOVED >> "$ev/cleanup.txt"
+            done
+            exit "$status"
+          }
+          trap cleanup EXIT
+          uid="$(id -u nobody)"; gid="$(id -g nobody)"
+          host_ns="$(readlink /proc/self/ns/net)"
+          host_ipc="$(readlink /proc/self/ns/ipc)"
+          store="$(sudo mktemp -d /opt/coden-split-input.XXXXXXXX)"
+          scratch="$(sudo mktemp -d /opt/coden-split-scratch.XXXXXXXX)"
+          sudo mount -t tmpfs -o "size=${INPUT_MIB}m,nr_inodes=4096,nosuid,nodev,noexec,mode=0755,uid=$(id -u),gid=$(id -g)" tmpfs "$store"
+          sudo mount -t tmpfs -o "size=${SCRATCH_MIB}m,nr_inodes=57344,nosuid,nodev,exec,mode=0700,uid=$uid,gid=$gid" tmpfs "$scratch"
+          sudo mkdir "$scratch/home" "$scratch/tmp"
+          sudo chown "$uid:$gid" "$scratch/home" "$scratch/tmp"
+          sudo chmod 0700 "$scratch/home" "$scratch/tmp"
+          # Dense opaque bytes matching the rounded retained input estimate.
+          test "$((INPUT_MIB+SCRATCH_MIB))" -eq 960
+          test "$INPUT_BYTES" -gt 0 && test "$INPUT_BYTES" -le "$((INPUT_MIB*1048576))"
+          test "$WRITABLE_BYTES" -gt 0 && test "$WRITABLE_BYTES" -lt "$((SCRATCH_MIB*1048576))"
+          head -c "$INPUT_BYTES" /dev/zero > "$store/input.bin"
+          chmod 0444 "$store/input.bin"
+          sha256sum "$store/input.bin" | awk '{print $1}' > "$ev/input-before.sha256"
+          sudo mount -o remount,ro,nosuid,nodev,noexec "$store"
+          script="$(cat <<'PY'
+          import ctypes,errno,hashlib,json,os,resource,socket,subprocess,sys
+          from pathlib import Path
+          root,scratch,host=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
+          input_bytes,writable_bytes,profile=int(sys.argv[5]),int(sys.argv[6]),sys.argv[7]
+          assert (profile,input_bytes,writable_bytes)==("build",4096,4096)
+          assert (root/"input.bin").stat().st_size==input_bytes
+          a,b=os.statvfs(root),os.statvfs(scratch)
+          input_cap=a.f_frsize*a.f_blocks
+          scratch_cap=b.f_frsize*b.f_blocks
+          assert a.f_flag&os.ST_RDONLY and a.f_files==4096 and b.f_files==57344
+          assert (input_cap,scratch_cap)==({"build":(80*1048576,880*1048576),"runtime-noninteractive-storage":(176*1048576,784*1048576)}[profile])
+          assert input_cap+scratch_cap==960*1048576 and a.f_files+b.f_files==61440
+          assert not b.f_flag&os.ST_RDONLY and not b.f_flag&os.ST_NOEXEC
+          assert a.f_flag&os.ST_NOEXEC
+          assert os.stat(root).st_dev!=os.stat(scratch).st_dev
+          assert all(os.stat(p).st_dev==os.stat(scratch).st_dev for p in (scratch/"home",scratch/"tmp",Path("/tmp"),Path("/var/tmp")))
+          assert os.getuid()!=0 and set(os.getgroups())<={os.getgid()}
+          st=dict(x.split(":",1) for x in Path("/proc/self/status").read_text().splitlines() if ":" in x)
+          assert int(st["CapEff"],16)==0 and st["NoNewPrivs"].strip()=="1"
+          assert os.readlink("/proc/self/ns/net")!=host
+          assert os.readlink("/proc/self/ns/ipc")!=sys.argv[4]
+          assert sorted(p.name for p in Path("/sys/class/net").iterdir())==["lo"]
+          assert len(Path("/proc/self/net/route").read_text().splitlines())==1
+          for name,expected in (("RLIMIT_CORE",0),("RLIMIT_MEMLOCK",0),("RLIMIT_NOFILE",256),("RLIMIT_MSGQUEUE",65536)):
+              assert resource.getrlimit(getattr(resource,name))==(expected,expected)
+          denials=[]
+          for family in (socket.AF_INET,socket.AF_INET6):
+              try:
+                  s=socket.socket(family,socket.SOCK_STREAM)
+              except OSError as exc:
+                  assert exc.errno in (errno.EAFNOSUPPORT,errno.EPERM,errno.EACCES)
+                  denials.append("network-family-"+str(family))
+              else:
+                  s.close(); raise AssertionError("unexpected IP socket")
+          libc=ctypes.CDLL(None,use_errno=True)
+          for name,args,remove in (("shmget",(0,4096,0o600),"shmctl"),("msgget",(0,0o600),"msgctl"),("semget",(0,1,0o600),"semctl")):
+              ctypes.set_errno(0)
+              result=getattr(libc,name)(*args)
+              if result>=0:
+                  if name=="semget": getattr(libc,remove)(result,0,0)
+                  else: getattr(libc,remove)(result,0,None)
+                  raise AssertionError("unexpected System V IPC allocation")
+              assert ctypes.get_errno() in (errno.EPERM,errno.EACCES,errno.ENOSYS)
+              denials.append(name)
+          for path in ("/dev/shm/coden-aux-fixture","/run/coden-aux-fixture"):
+              try: fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+              except OSError as exc:
+                  assert exc.errno in (errno.EROFS,errno.EACCES,errno.EPERM)
+                  denials.append(path)
+              else:
+                  os.close(fd); os.unlink(path); raise AssertionError("auxiliary write allowed")
+          assert not any(os.path.lexists(x) for x in ("/run/docker.sock","/var/run/docker.sock","/run/podman/podman.sock"))
+          cg=next(x.split(":",2)[2] for x in Path("/proc/self/cgroup").read_text().splitlines() if x.startswith("0::"))
+          p=Path("/sys/fs/cgroup")/cg.lstrip("/")
+          cpu=(p/"cpu.max").read_text().split()
+          assert int(cpu[0])==2*int(cpu[1]) and (p/"memory.max").read_text().strip()=="4294967296" and (p/"pids.max").read_text().strip()=="128" and (p/"memory.swap.max").read_text().strip()=="0"
+          child_cgroup=subprocess.check_output([sys.executable,"-I","-B","-c","from pathlib import Path; print(Path('/proc/self/cgroup').read_text(),end='')"],timeout=5,text=True)
+          assert child_cgroup==Path("/proc/self/cgroup").read_text()
+          pty_denials=0
+          for path in ("/dev/ptmx","/dev/pts/ptmx"):
+              try: fd=os.open(path,os.O_RDWR|os.O_NOCTTY|os.O_NONBLOCK)
+              except OSError as exc:
+                  assert exc.errno in (errno.ENOENT,errno.EACCES,errno.EPERM,errno.ENODEV)
+                  pty_denials+=1
+              else:
+                  os.close(fd); raise AssertionError("PTY allocation unexpectedly allowed")
+          for path,mode in ((root/"input.bin","ab"),(root/"new.bin","xb")):
+              try:
+                  with path.open(mode) as f: f.write(b"x")
+              except OSError as exc: assert exc.errno in (errno.EROFS,errno.EACCES,errno.EPERM)
+              else: raise AssertionError("read-only input modified")
+          with (root/"input.bin").open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
+          # Target remaining gaps only: anonymous storage, descriptor cap,
+          # private devices, mount inventory and executable scratch.
+          def denied(label, fn):
+              try: result=fn()
+              except OSError as exc:
+                  assert exc.errno in (errno.EPERM,errno.EACCES,errno.ENOSYS), (label,exc.errno)
+                  return {"test":label,"errno":exc.errno}
+              else:
+                  if type(result) is int and result>=0: os.close(result)
+                  raise AssertionError(label+" unexpectedly available")
+          extra=[denied("memfd_create",lambda:os.memfd_create("coden-fixture"))]
+          # POSIX message queue name is private and fixed; never use host data.
+          ctypes.set_errno(0)
+          mq=libc.mq_open(b"/coden-aux-fixture",os.O_CREAT|os.O_EXCL|os.O_RDWR,0o600,None)
+          if mq>=0:
+              libc.mq_close(mq); libc.mq_unlink(b"/coden-aux-fixture")
+              raise AssertionError("POSIX MQ allocation allowed")
+          assert ctypes.get_errno() in (errno.EPERM,errno.EACCES,errno.ENOSYS)
+          extra.append({"test":"mq_open","errno":ctypes.get_errno()})
+          # Safe private anonymous AF_UNIX IPC is allowed for noninteractive builds.
+          left,right=socket.socketpair()
+          try:
+              left.settimeout(2); right.settimeout(2)
+              left.sendall(b"CODEN"); assert right.recv(5)==b"CODEN"
+          finally: left.close(); right.close()
+          fds=[]
+          try:
+              while len(fds)<256:
+                  try: fds.append(os.open("/dev/null",os.O_RDONLY|os.O_CLOEXEC))
+                  except OSError as exc:
+                      assert exc.errno==errno.EMFILE
+                      break
+              else: raise AssertionError("descriptor limit not enforced")
+              assert 0<len(fds)<256
+          finally:
+              fd_count=len(fds)
+              for fd in fds: os.close(fd)
+          devices=["/dev/kvm","/dev/fuse","/dev/mem","/dev/loop-control","/dev/sda"]
+          assert all(not os.path.lexists(x) for x in devices)
+          # Inventory every visible mount, including pseudo-filesystems.
+          # Effective W_OK is a root-directory observation, not a recursive proof.
+          def unescape(value):
+              import re
+              return re.sub(r"\\([0-7]{3})",lambda m:chr(int(m[1],8)),value)
+          mounts=[]
+          for line in Path("/proc/self/mountinfo").read_text().splitlines():
+              left,right=line.split(" - ",1)
+              cols=left.split(); tail=right.split()
+              target=unescape(cols[4])
+              try:
+                  v=os.statvfs(target)
+                  row={"path":target,"fstype":tail[0],"mount_ro":"ro" in cols[5].split(","),
+                       "stat_ro":bool(v.f_flag&os.ST_RDONLY),"root_writable":os.access(target,os.W_OK),
+                       "capacity_bytes":v.f_frsize*v.f_blocks,"inodes":v.f_files}
+              except OSError as exc:
+                  row={"path":target,"fstype":tail[0],"stat_errno":exc.errno}
+              mounts.append(row)
+          assert 0<len(mounts)<=512
+          scratch_dev=os.stat(scratch).st_dev
+          writable_roots=[m["path"] for m in mounts if m.get("root_writable")]
+          unexpected=[]
+          for target in writable_roots:
+              if os.stat(target).st_dev!=scratch_dev:
+                  unexpected.append(target)
+          # Do not treat pseudo/device paths as ordinary writable storage.
+          # Return discovered paths for independent disposition; no approval.
+          fixture=scratch/"home"/"probe.sh"
+          fixture.write_text("#!/bin/sh\\nprintf CODEN_EXEC_OK\\n")
+          fixture.chmod(0o700)
+          assert subprocess.check_output([str(fixture)],timeout=3)==b"CODEN_EXEC_OK"
+          fixture.unlink()
+          print(json.dumps(dict(status="SYNTHETIC_AUXILIARY_PROBE_COMPLETE",new_denials=extra,
+              fd_open_count=fd_count,fd_limit=256,fd_exhaustion_errno=errno.EMFILE,
+              unix_socketpair=True,private_device_absences=devices,executable_scratch=True,
+              mounts=mounts,writable_mount_roots=writable_roots,other_writable_mount_roots=unexpected,
+              input_sha256=digest,ordinary_capacity_bytes=input_cap+scratch_cap,
+              ordinary_inodes=a.f_files+b.f_files,pty_denials=pty_denials,
+              auxiliary_denials=denials,actual_build=False,aggregate_auxiliary_resources_proven=False,
+              build_authorized=False,release_authorized=False),sort_keys=True))
+          PY
+          )"
+          # Reuse the prior noninteractive fixture's explicit IPC denial set.
+          python3 - <<'CHECK'
+          import subprocess
+          group={line.strip() for line in subprocess.check_output(["systemd-analyze","syscall-filter","@ipc"],text=True).splitlines() if line.strip() and not line.strip().startswith(("#","@"))}
+          denied=set("ipc memfd_create mq_getsetattr mq_notify mq_open mq_timedreceive mq_timedreceive_time64 mq_timedsend mq_timedsend_time64 mq_unlink msgctl msgget msgrcv msgsnd process_madvise process_vm_readv process_vm_writev semctl semget semop semtimedop semtimedop_time64 shmat shmctl shmdt shmget".split())
+          assert group and group-{"pipe","pipe2"}<=denied
+          CHECK
+          timeout --kill-after=5s 90s sudo systemd-run --unit="$unit" --wait --pipe --quiet \
+            -p "User=$uid" -p "Group=$gid" -p CPUQuota=200% -p MemoryMax=4294967296 -p MemorySwapMax=0 -p TasksMax=128 \
+            -p RuntimeMaxSec=90 -p KillMode=control-group -p NoNewPrivileges=yes \
+            -p CapabilityBoundingSet= -p AmbientCapabilities= -p PrivateNetwork=yes \
+            -p PrivateDevices=yes -p PrivateIPC=yes -p ProtectHome=yes -p ProtectSystem=strict \
+            -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectControlGroups=yes \
+            -p 'TemporaryFileSystem=/run:ro' -p 'TemporaryFileSystem=/dev/shm:ro' \
+            -p "BindPaths=$scratch/tmp:/tmp $scratch/tmp:/var/tmp" -p "ReadWritePaths=$scratch /tmp /var/tmp" \
+            -p RestrictSUIDSGID=yes -p RestrictAddressFamilies=AF_UNIX \
+            -p 'InaccessiblePaths=/dev/pts' \
+            -p 'SystemCallFilter=~ipc memfd_create mq_getsetattr mq_notify mq_open mq_timedreceive mq_timedreceive_time64 mq_timedsend mq_timedsend_time64 mq_unlink msgctl msgget msgrcv msgsnd process_madvise process_vm_readv process_vm_writev semctl semget semop semtimedop semtimedop_time64 shmat shmctl shmdt shmget' -p SystemCallErrorNumber=EPERM \
+            -p LimitCORE=0 -p LimitMEMLOCK=0 -p LimitNOFILE=256 -p LimitMSGQUEUE=65536 \
+            /usr/bin/env -i PATH=/usr/bin:/bin "HOME=$scratch/home" TMPDIR=/tmp LC_ALL=C /usr/bin/python3 -I -B -c "$script" "$store" "$scratch" "$host_ns" "$host_ipc" "$INPUT_BYTES" "$WRITABLE_BYTES" "$PROFILE" > "$ev/review.json"
+          sha256sum "$store/input.bin" | awk '{print $1}' > "$ev/input-after.sha256"
+          cmp "$ev/input-before.sha256" "$ev/input-after.sha256"
+          jq -e --arg h "$(cat "$ev/input-before.sha256")" '.status=="SYNTHETIC_AUXILIARY_PROBE_COMPLETE" and (.new_denials|length)==2 and .fd_exhaustion_errno==24 and .unix_socketpair==true and .executable_scratch==true and .input_sha256==$h and .ordinary_capacity_bytes==1006632960 and .release_authorized==false' "$ev/review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-auxiliary-kernel-probe
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
+
