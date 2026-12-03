@@ -1,0 +1,11 @@
+# CODEN R3 build wheel projection - REVIEW ONLY; NOT APPROVED FOR INSTALLATION
+# CPython 3.13.15 Linux x86_64, glibc 2.41 target; not original uv.lock.
+# Source SHA256: 55dd5dc99a938b217b85b42cebc1df3a03007bbe82ea1b30f26872b4c22f6d18
+# Offline wheelhouse only; no source builds; separate independent admission required.
+# No OpenHands root wheels included. Do not combine build and runtime environments.
+--no-index
+--only-binary :all:
+--require-hashes
+packaging==26.3 --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+wheel==0.46.3 --hash=sha256:4b399d56c9d9338230118d705d9737a2a468ccca63d5e813e2a4fc7815d8bc4d
