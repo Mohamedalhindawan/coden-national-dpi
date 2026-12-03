@@ -1,0 +1,264 @@
+{
+  "schema": "coden.review.r5-signed-index-reconciliation.v1",
+  "status": "SIGNED_INDEX_PACKAGE_PINS_VERIFIED_NOT_ADMITTED",
+  "baseline": "50e1ead431a10fde52550869c7abbc0f2c172a28",
+  "run_id": 47196019390,
+  "jobs": [
+    144574226465,
+    144574226684
+  ],
+  "receipts": [
+    {
+      "build_authorized": false,
+      "deb_downloaded": false,
+      "independent_approval": false,
+      "index_bytes": 1262788,
+      "index_expanded_bytes": 6845195,
+      "index_sha256": "7b167bf8c016a0ef02e4db9658210ccb8176452719e4aebe871e1b8cca4fc041",
+      "inrelease_sha256": "39842cb5c046c3850a65c310adc4f9133acc7473810bf34a2ee1f650562c7db7",
+      "installed": false,
+      "missing_names": [],
+      "origin": "https://security.ubuntu.com/ubuntu",
+      "packages": [
+        {
+          "bytes": 96762,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/bsdutils_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "1:2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "bsdutils",
+          "sha256": "eed5a443b29f2e55bba5ac9a7f8e2f0f54d32133a09d74cb27ea8de0a443c493",
+          "source": "util-linux (2.39.3-9ubuntu6.7)",
+          "version": "1:2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 124580,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libblkid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libblkid1",
+          "sha256": "fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 134208,
+          "depends": "libblkid1 (>= 2.17.2), libc6 (>= 2.38), libselinux1 (>= 3.1~)",
+          "filename": "pool/main/u/util-linux/libmount1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libmount1",
+          "sha256": "ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 66516,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libsmartcols1",
+          "sha256": "d14cc8058ed0a3722294ea14019ac079b7040ab9e160bd67cb5cd04f2fd7d3ad",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 1944668,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_amd64.deb",
+          "installed": "3.0.13-0ubuntu3.16",
+          "newer_than_installed": true,
+          "package": "libssl3t64",
+          "sha256": "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9",
+          "source": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "bytes": 36680,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libuuid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libuuid1",
+          "sha256": "43c6f2ea80e8042f0635ba60e1d0aae78e83a07388ac6258befc938d492379a0",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 118184,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/mount_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "mount",
+          "sha256": "240ce50f6385da193e7d0b622e40b3b780bf2ba1755bf88ee6cf4709a1c53cd7",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 1128238,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/util-linux_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "util-linux",
+          "sha256": "87935e6e31f3619836c2976dfd3febf4c0f9a4a5b9c63a40adc77934f2ad5086",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        }
+      ],
+      "release_authorized": false,
+      "security_approved": false,
+      "signer": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+      "status": "SIGNED_INDEX_METADATA_ONLY",
+      "suite": "noble-security"
+    },
+    {
+      "build_authorized": false,
+      "deb_downloaded": false,
+      "independent_approval": false,
+      "index_bytes": 1509780,
+      "index_expanded_bytes": 8137784,
+      "index_sha256": "e3c8ef7594e2fd38b6e4f9ef53b055506a5af6d40dce5808c2b553adb3b294ae",
+      "inrelease_sha256": "bcc58faf37732569be79fb59952a776bef851ff284110e34c29ed41653c30399",
+      "installed": false,
+      "missing_names": [],
+      "origin": "https://archive.ubuntu.com/ubuntu",
+      "packages": [
+        {
+          "bytes": 96762,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/bsdutils_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "1:2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "bsdutils",
+          "sha256": "eed5a443b29f2e55bba5ac9a7f8e2f0f54d32133a09d74cb27ea8de0a443c493",
+          "source": "util-linux (2.39.3-9ubuntu6.7)",
+          "version": "1:2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 124580,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libblkid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libblkid1",
+          "sha256": "fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 134208,
+          "depends": "libblkid1 (>= 2.17.2), libc6 (>= 2.38), libselinux1 (>= 3.1~)",
+          "filename": "pool/main/u/util-linux/libmount1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libmount1",
+          "sha256": "ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 66516,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libsmartcols1",
+          "sha256": "d14cc8058ed0a3722294ea14019ac079b7040ab9e160bd67cb5cd04f2fd7d3ad",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 1944668,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_amd64.deb",
+          "installed": "3.0.13-0ubuntu3.16",
+          "newer_than_installed": true,
+          "package": "libssl3t64",
+          "sha256": "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9",
+          "source": "openssl",
+          "version": "3.0.13-0ubuntu3.18"
+        },
+        {
+          "bytes": 36680,
+          "depends": "libc6 (>= 2.38)",
+          "filename": "pool/main/u/util-linux/libuuid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "libuuid1",
+          "sha256": "43c6f2ea80e8042f0635ba60e1d0aae78e83a07388ac6258befc938d492379a0",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 118184,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/mount_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "mount",
+          "sha256": "240ce50f6385da193e7d0b622e40b3b780bf2ba1755bf88ee6cf4709a1c53cd7",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "bytes": 1128238,
+          "depends": "",
+          "filename": "pool/main/u/util-linux/util-linux_2.39.3-9ubuntu6.7_amd64.deb",
+          "installed": "2.39.3-9ubuntu6.6",
+          "newer_than_installed": true,
+          "package": "util-linux",
+          "sha256": "87935e6e31f3619836c2976dfd3febf4c0f9a4a5b9c63a40adc77934f2ad5086",
+          "source": "util-linux",
+          "version": "2.39.3-9ubuntu6.7"
+        }
+      ],
+      "release_authorized": false,
+      "security_approved": false,
+      "signer": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+      "status": "SIGNED_INDEX_METADATA_ONLY",
+      "suite": "noble-updates"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15770183523,
+      "bytes": 34961,
+      "sha256": "cd227f5eddaeebda3bb66a16dfb7952510c9d2ca883a90ae793e7d0827c9e457"
+    },
+    {
+      "id": 15768099282,
+      "bytes": 35750,
+      "sha256": "202f34042853ba37ed35aa0678943db396bae9ec65123b9bc6e2d22db9b07934"
+    }
+  ],
+  "local_reconciliation": {
+    "archives_rehashed": 2,
+    "crc_verified": 2,
+    "member_count": 6,
+    "inrelease_hash_matches": 2,
+    "signed_hash_line_matches": 2,
+    "retained_signature_status_matches": 2,
+    "local_signature_reverified": false,
+    "raw_index_retained": false,
+    "report_sha256": "af8b3b0b93b099cc7f714d3449cd5d0ea7f79f245b84afd8b916d1fe3929a7d7"
+  },
+  "matching_package_pins": 8,
+  "total_unique_deb_bytes": 3649836,
+  "bsdutils_epoch_resolved": "1:2.39.3-9ubuntu6.7",
+  "limitations": [
+    "Exact hashes and version metadata from signed Ubuntu indices observed; no package binary acquisition or installation.",
+    "No fresh scanner or vendor applicability clearance; signed availability is not remediation.",
+    "No dependency solver against candidate full status, complete package scripts, new package inventory, or independently verified build envelope.",
+    "Earlier conditional OS-only two-package trial not expanded to these eight packages."
+  ],
+  "security_approved": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
