@@ -1,0 +1,48 @@
+{
+  "actual_input_bytes_verified": false,
+  "build_authorized": false,
+  "build_binary_compressed_bytes": 119521058,
+  "build_only_binary_inputs": [
+    {
+      "bytes": 118484282,
+      "filename": "cpython-3.13.15+20260814-x86_64-unknown-linux-gnu-install_only.tar.gz",
+      "sha256": "45816a2653b47a6cc48d8ada4ea1185758a4c2db389d012b31e0205e5ccb548b"
+    },
+    {
+      "bytes": 129956,
+      "filename": "packaging-26.3-py3-none-any.whl",
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+    },
+    {
+      "bytes": 876263,
+      "filename": "setuptools-84.2.1-py3-none-any.whl",
+      "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+    },
+    {
+      "bytes": 30557,
+      "filename": "wheel-0.46.3-py3-none-any.whl",
+      "sha256": "4b399d56c9d9338230118d705d9737a2a468ccca63d5e813e2a4fc7815d8bc4d"
+    }
+  ],
+  "immutable_mount_verified": false,
+  "independent_approval": false,
+  "installation_authorized": false,
+  "original_r2_pin_preserved": true,
+  "release_authorized": false,
+  "replacement_lock": {
+    "bytes": 175951,
+    "filename": "CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json",
+    "sha256": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296"
+  },
+  "root_outputs_built": 0,
+  "runtime_external_compressed_bytes": 103216645,
+  "runtime_external_count": 126,
+  "runtime_staged_during_build": false,
+  "schema": "coden.review.r4-stage-inputs.v1",
+  "status": "PROPOSED_SEPARATE_BUILD_STAGE_REVIEW_ONLY",
+  "producer": {
+    "run_id": 47171564420,
+    "job_id": 144486024875,
+    "head": "7f43dc754a405a41dcd053a51f14f79d0fb47cce"
+  }
+}

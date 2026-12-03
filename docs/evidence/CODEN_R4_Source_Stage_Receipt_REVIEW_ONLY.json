@@ -1,0 +1,91 @@
+{
+  "schema": "coden.review.r4.source-stage-receipt.v1",
+  "producer": {
+    "head": "7f43dc754a405a41dcd053a51f14f79d0fb47cce",
+    "run_id": 47171564420,
+    "job_id": 144486024442
+  },
+  "source_receipt": {
+    "archives": [
+      {
+        "bytes": 6639766,
+        "expanded_bytes": 28593051,
+        "filename": "CODEN_R4_Original_Source_REVIEW_ONLY.tar.gz",
+        "files": 2297,
+        "historical_archive_match": false,
+        "page_rounded_bytes": 33579008,
+        "sha256": "f228a520da7aa7b44da204318f2f5d770f2adc5283042dc0f5397a7eb460c75b",
+        "tree": "012b6a2fccff37b3df9416d746eee26037219049"
+      },
+      {
+        "bytes": 6639866,
+        "expanded_bytes": 28593414,
+        "filename": "CODEN_R4_Patched_Source_REVIEW_ONLY.tar.gz",
+        "files": 2297,
+        "historical_archive_match": false,
+        "page_rounded_bytes": 33579008,
+        "sha256": "01c54bfdd2d60498f3dc2cd9eb5190f364105928e2cc0beb0ee0c2bc2b8fbbcf",
+        "tree": "5a974f15a38a6f972c5cc021b45980f14a0fdbc3"
+      },
+      {
+        "bytes": 6642448,
+        "expanded_bytes": 28597906,
+        "filename": "CODEN_R4_Proposed_Notice_Source_REVIEW_ONLY.tar.gz",
+        "files": 2301,
+        "historical_archive_match": false,
+        "page_rounded_bytes": 33595392,
+        "sha256": "cc132ea0d48b98f383fe2590c7479222e8b9035f02771095946158243a0fe83e",
+        "tree": "02271a017d25ff4c3f3dc31adaf772fde176c46f"
+      }
+    ],
+    "build_authorized": false,
+    "clean_restore": true,
+    "historical_payload_exact": true,
+    "notice_adopted": false,
+    "notice_payload_unchanged": true,
+    "payload_bytes": 119651,
+    "payload_files": 613,
+    "payload_sha256": "18969fca5913ace8706d9eb549493dd42d29707e36c5bbba66f4a21ead9e648a",
+    "release_authorized": false,
+    "required_payload_files": 595,
+    "root_counts": {
+      "openhands-agent-server": 125,
+      "openhands-sdk": 339,
+      "openhands-tools": 127,
+      "openhands-workspace": 22
+    },
+    "source_executed": false,
+    "status": "SOURCE_ARCHIVES_AND_HISTORICAL_PAYLOAD_REVIEW_ONLY"
+  },
+  "artifact_registry_metadata": [
+    {
+      "id": 15758362093,
+      "name": "r4-build-stage-inputs-review",
+      "bytes": 909,
+      "digest": "sha256:444671ac3457e0c00cbf0d5cb06f8b3781124b5acb74feef0d83b5d9c8a5c454",
+      "expires": "2027-01-02T18:14:45Z"
+    },
+    {
+      "id": 15757827490,
+      "name": "r4-source-payload-review",
+      "bytes": 19937397,
+      "digest": "sha256:f89094694bfa61f34d1f536ceb348134c801e4fc0f33337f1afe8074c29bb76c",
+      "expires": "2027-01-02T18:14:56Z"
+    }
+  ],
+  "archive_zip_rehashed_by_coordinator": false,
+  "root_payload_rehashed_after_remote_write": true,
+  "legacy_archive_pins_unchanged": true,
+  "source_archive_candidate_requires_review": true,
+  "limitations": [
+    "New deterministic archive serialization differs from historical archive bytes; no old pin replaced",
+    "Exact root payload contract reproduced from actual Git objects; does not prove built wheel contents",
+    "Binary CPython/build wheels and aggregate confinement not observed in this run",
+    "Artifact ZIP identity is registry metadata; member hashes checked by producer, not independently re-downloaded"
+  ],
+  "independent_approval": false,
+  "installation_authorized": false,
+  "build_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
