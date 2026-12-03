@@ -1,0 +1,223 @@
+name: CODEN R5 native and retained evidence review
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r5-native-retained-review.yml
+permissions:
+  contents: read
+jobs:
+  native-review:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-native-and-retained-evidence-20261203' && github.base_ref == 'review/r5-python-static-archive-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47178196041
+          name: r5-python-static-archive-review
+          path: input
+      - name: Read-only exact archive reacquisition for new native and subset inspection
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import base64, hashlib, json, os, re, tarfile, tempfile, posixpath
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlsplit
+          from ai_factory.factory_python_archive import inventory
+          from ai_factory.factory_python_elf import collect_elf
+          D="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          SIZE=77344379
+          URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          class Redirect(HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  u=urlsplit(newurl)
+                  if u.scheme!="https" or u.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"):raise ValueError("redirect denied")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          old=json.loads(Path("input/python-static-inventory.json").read_text())
+          assert old["archive_sha256"]==D and old["executed"] is False
+          with tempfile.TemporaryDirectory(prefix="coden-native-",dir=os.environ["RUNNER_TEMP"]) as tmp:
+              f=Path(tmp)/"candidate.tar.gz";h=hashlib.sha256();count=0
+              with build_opener(Redirect()).open(Request(URL,headers={"User-Agent":"CODEN-native-static-review","Accept":"application/octet-stream"}),timeout=35) as response,f.open("xb") as dest:
+                  while True:
+                      b=response.read(min(1048576,SIZE+1-count))
+                      if not b:break
+                      count+=len(b)
+                      assert count<=SIZE
+                      h.update(b);dest.write(b)
+              assert count==SIZE and h.hexdigest()==D
+              f.chmod(0o400);raw=f.read_bytes()
+              inv=inventory(raw,D)
+              assert inv==old, "previous inventory differs"
+              # Existing bounded readelf scanner copies each individual object to a private
+              # temporary non-executable data file, never executes it or extracts a tree.
+              elf=collect_elf(raw,inv["native"])
+              assert len(elf)==9 and all(x["machine"]==["Advanced Micro Devices X86-64"] for x in elf)
+              (out/"elf-evidence.json").write_text(json.dumps(elf,indent=2,sort_keys=True)+"\n")
+              member_names=set()
+              exact_subset={}
+              with tarfile.open(f,"r:gz") as tar:
+                  for m in tar:
+                      assert len(member_names)<100000
+                      member_names.add(m.name)
+                      for suffix,expected in (("/pip/_vendor/pkg_resources/__init__.py","72f2b03514d9f3f0717b0f9b83a89e418140db0b"),("/pip/_vendor/pkg_resources/LICENSE","1bb5a44356f00884a71ceeefd24ded6caaba2418")):
+                          if m.name.endswith(suffix):
+                              assert m.isfile() and m.size<=262144
+                              b=tar.extractfile(m).read()
+                              git=hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+                              exact_subset[suffix]={"path":m.name,"git_blob":git,"expected":expected,"matches":git==expected,"sha256":hashlib.sha256(b).hexdigest()}
+              assert len(exact_subset)==2
+              links=inv["links"];unsafe=[];missing=[]
+              for l in links:
+                  p=l["path"];target=l["target"]
+                  resolved=posixpath.normpath(posixpath.join(posixpath.dirname(p),target) if l["kind"]=="symlink" else target)
+                  if not resolved.startswith("python/") or target.startswith("/") or "\\" in target:unsafe.append(p)
+                  elif resolved not in member_names:missing.append(p)
+              os_names={"ld-linux-x86-64.so.2","libc.so.6","libdl.so.2","libgcc_s.so.1","libm.so.6","libpthread.so.0","librt.so.1","libstdc++.so.6","libutil.so.1","libz.so.1"}
+              local_names={posixpath.basename(x["path"]) for x in elf}|{n for x in elf for n in x["soname"]}
+              deps=[];versions=[]
+              for x in elf:
+                  for n in x["needed"]:
+                      path=posixpath.normpath(n.replace("$ORIGIN",posixpath.dirname(x["path"]))) if "$ORIGIN" in n else None
+                      kind="archive_local_candidate" if n in local_names or path in member_names else "historical_os_name_candidate" if n in os_names else "unresolved_name"
+                      deps.append({"consumer":x["path"],"needed":n,"category":kind})
+                  # Parse only version needs, not definitions.
+                  part=x["version_info"].split("Version needs section")
+                  if len(part)>1:
+                      versions+=re.findall(r"Name:\s*(GLIBC_[0-9]+(?:\.[0-9]+)+)",part[-1])
+              highest=max(set(versions),key=lambda v:tuple(map(int,v[6:].split(".")))) if versions else None
+              report={"status":"NATIVE_STATIC_REVIEW_ONLY","archive_sha256":D,"archive_bytes_verified":True,"prior_inventory_exact_match":True,"elf_count":len(elf),"elf_bytes":sum(x["bytes"] for x in elf),"machines":sorted({m for x in elf for m in x["machine"]}),"needed_references":len(deps),"dependency_categories":{k:sum(x["category"]==k for x in deps) for k in ("archive_local_candidate","historical_os_name_candidate","unresolved_name")},"unresolved_names":sorted({x["needed"] for x in deps if x["category"]=="unresolved_name"}),"glibc_version_need_references":len(versions),"highest_numeric_glibc_need":highest,"historical_os_glibc":"2.39","numeric_version_ceiling_compatible":bool(highest and tuple(map(int,highest[6:].split(".")))<=(2,39)),"interpreter_paths":sorted({n for x in elf for n in x["interpreter"]}),"search_paths":[{"path":x["path"],"rpath":x["rpath"],"runpath":x["runpath"]} for x in elf if x["rpath"] or x["runpath"]],"link_count":len(links),"lexically_unsafe_links":unsafe,"lexically_missing_link_targets":missing[:30],"lexically_missing_link_count":len(missing),"exact_pkg_resources_source_members":exact_subset,"all_elf_provider_exports_verified":False,"actual_loader_resolution_verified":False,"actual_os_image_verified":False,"compiled_membership_verified":False,"candidate_executed":False,"independent_approval":False,"build_authorized":False,"release_authorized":False}
+              (out/"dependency-name-candidates.json").write_text(json.dumps(deps,indent=2,sort_keys=True)+"\n")
+          report["temporary_archive_removed"]=True
+          (out/"native-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_NATIVE "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-native-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  notice-capacity:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-native-and-retained-evidence-20261203' && github.base_ref == 'review/r5-python-static-archive-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47178196041
+          name: r5-python-static-archive-review
+          path: input
+      - name: Rehash retained notices and recompute capacity using existing model
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import base64, email, hashlib, json
+          from pathlib import Path
+          from ai_factory.factory_staging_capacity import plan_retained_staging
+          e=Path("docs/evidence"); inv=json.loads(Path("input/python-static-inventory.json").read_text())
+          assert inv["archive_sha256"]=="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          assert inv["executed"] is False and len(inv["text_evidence"])==44
+          texts={}
+          for x in inv["text_evidence"]:
+              b=base64.b64decode(x["base64"],validate=True)
+              assert len(b)==x["bytes"] and hashlib.sha256(b).hexdigest()==x["sha256"]
+              assert x["path"] not in texts
+              texts[x["path"]]=b
+          path=next(p for p in texts if p.endswith("/pip-26.3.dist-info/METADATA"))
+          meta=email.message_from_bytes(texts[path]);assert meta["Version"]=="26.3"
+          prefix=path.rsplit("/",1)[0]+"/licenses/"
+          declared=meta.get_all("License-File",[])
+          found=[x for x in declared if prefix+x in texts]
+          missing=[x for x in declared if prefix+x not in texts]
+          matches=[]
+          for p,b in texts.items():
+              if p.startswith(prefix+"src/pip/_vendor/"):
+                  actual=p.split(prefix+"src/",1)[1]
+                  actual=path.split("/pip-26.3.dist-info/",1)[0]+"/"+actual
+                  matches.append({"notice":p,"vendor_copy":actual,"match":texts.get(actual)==b})
+          assert all(x["match"] for x in matches)
+          old=json.loads((e/"CODEN_R5_Python_Static_Archive_Receipt_REVIEW_ONLY.json").read_text())
+          rows=[{"name":"python","compressed_bytes":77344379,"expanded_bytes":inv["expanded_regular_bytes"],"members":inv["member_count"]},{"name":"setuptools","compressed_bytes":876263,"expanded_bytes":3002768,"members":348},{"name":"wheel","compressed_bytes":30557,"expanded_bytes":87810,"members":19},{"name":"packaging","compressed_bytes":129956,"expanded_bytes":499179,"members":29}]
+          model=plan_retained_staging(rows,additional_bytes=33579008,reserve_bytes=134217728)
+          assert model["headroom_bytes"]==old["build_capacity_comparison"]["current"]["headroom"]
+          # Historic runtime-only retained estimate with same wheel identities, replace Python
+          # term only. Four newly built root wheel outputs still unknown.
+          def rounded(c):return (c+4095)//4096*4096
+          delta=(rounded(118484282)+386276509+4095*4525)-(rounded(77344379)+inv["expanded_regular_bytes"]+4095*inv["member_count"])
+          runtime=974927650-delta
+          report={"status":"RETAINED_NOTICE_AND_CAPACITY_REVIEW_ONLY","text_records_rehashed":len(texts),"pip_license_expression":meta["License-Expression"],"declared_license_files":len(declared),"declared_notice_records_found":len(found),"not_in_retained_text_filter":missing,"duplicate_vendor_notice_copies":len(matches),"duplicate_vendor_notice_matches":sum(x["match"] for x in matches),"build_model":model,"historical_runtime_payload_model_bytes":974927650,"updated_runtime_payload_model_bytes":runtime,"runtime_headroom_before_four_root_wheels_and_other_overhead_bytes":1006632960-runtime-134217728,"runtime_model_root_outputs_included":False,"actual_build_peak_proven":False,"actual_runtime_peak_proven":False,"legal_approved":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/notice-capacity.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_NOTICE_CAPACITY "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-notice-capacity
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  fixture-preserve:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-native-and-retained-evidence-20261203' && github.base_ref == 'review/r5-python-static-archive-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46092068616
+          name: synthetic-four-root-wheel-build-receipts
+          path: input
+      - name: Preserve expiring historical synthetic four-root build receipts
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import base64,hashlib,json
+          from pathlib import Path
+          root=Path("input")
+          paths=sorted(root.rglob("*"))
+          files=[p for p in paths if p.is_file()]
+          assert len(files)<=10 and sum(p.stat().st_size for p in files)<=16384 and all(not p.is_symlink() for p in paths)
+          rows=[]
+          for p in files:
+              raw=p.read_bytes()
+              rows.append({"path":str(p.relative_to(root)),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"base64":base64.b64encode(raw).decode()})
+          r=json.loads((root/"review.json").read_text())
+          assert r["status"]=="SYNTHETIC_FOUR_ROOT_BUILD_PASS" and r["builds"]==8 and len(r["roots"])==4 and len(r["auxiliary_denials"])==7
+          assert r["actual_openhands_build"] is False and r["build_authorized"] is False and r["release_authorized"] is False
+          report={"status":"HISTORICAL_SYNTHETIC_FIXTURE_PRESERVED","source_run":46092068616,"artifact_id":15241771418,"original_zip_sha256_registry":"7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8","outer_zip_rehashed":False,"members":rows,"synthetic_result":r,"actual_openhands_build":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/fixture-recovery.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_FIXTURE "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-fixture-preserve
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
