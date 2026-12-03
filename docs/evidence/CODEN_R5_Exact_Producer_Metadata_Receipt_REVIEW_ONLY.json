@@ -1,0 +1,36 @@
+{
+  "schema": "coden.review.r5.exact-producer-metadata-receipt.v1",
+  "baseline": "6095929635a7d1b1e5853e21217157ababe9812e",
+  "run_id": 47175796248,
+  "job_id": 144501154313,
+  "receipt": {
+    "archive_downloaded": false,
+    "attestation_response_sha256": "816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759",
+    "build_authorized": false,
+    "checksum_entry": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c  cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",
+    "checksum_manifest_sha256": "a051a3a0f56c2c3af4f2cc27c5a169a27ed08262b7b1fda8d1c4fae9386df544",
+    "checksum_manifest_verified": true,
+    "exact_subject_found": true,
+    "independent_approval": false,
+    "individual_signature_verified": false,
+    "installation_authorized": false,
+    "release_authorized": false,
+    "status": "EXACT_METADATA_MATCH_REVIEW_ONLY"
+  },
+  "artifacts": [
+    {
+      "id": 15759947259,
+      "name": "r5-exact-producer-metadata-review",
+      "size": 125553,
+      "digest": "sha256:4908d3fda7a1008145da8b9f48b16f75ecc4dad53bb340301d0f296f243db62e",
+      "expires": "2027-01-02T18:37:04Z"
+    }
+  ],
+  "limitations": [
+    "Checksum manifest actual bytes matched registry pin and exact archive entry",
+    "Decoded attestation response contains matching named subject and digest; no cryptographic signature, issuer or transparency validation performed",
+    "No candidate archive bytes acquired or validated",
+    "No independent review, repin, install or build authorized"
+  ],
+  "release_authorized": false
+}
