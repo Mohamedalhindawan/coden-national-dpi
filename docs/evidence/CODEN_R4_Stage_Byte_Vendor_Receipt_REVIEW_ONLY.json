@@ -1,0 +1,316 @@
+{
+  "schema": "coden.review.r4.stage-byte-and-vendor-receipt.v1",
+  "status": "SOURCE_BYTES_MATCH_VENDOR_FINDINGS_REQUIRE_DISPOSITION",
+  "baseline": "23e546c789f1a5e9f2558e059094643b83330412",
+  "workflow_run_id": 47173051657,
+  "tests": {
+    "red_run": 47172575299,
+    "red_head": "92abe5fb5c5b442e88c929c1f77e1f739bb28e40",
+    "green_run": 47172858670,
+    "green_head": "00a62e583e7fa278a53187246724fe6d90c3e5c6",
+    "full_suite_run": 47173051528,
+    "total": 654,
+    "passed": 653,
+    "skipped": 1,
+    "failed": 0,
+    "new_checks_passed": 8,
+    "intake_dry_run": 47173051345
+  },
+  "evidence": {
+    "source_and_metadata": {
+      "job_id": 144491353522,
+      "timestamp_utc": "2026-12-03T18:22:47.1893375Z",
+      "receipt": {
+        "actual_build_binary_inputs_checked": false,
+        "actual_runtime_wheels_checked": false,
+        "artifact": 15757827490,
+        "build_authorized": false,
+        "producer_run": 47171564420,
+        "release_authorized": false,
+        "reports": {
+          "metadata": {
+            "actual_build_performed": false,
+            "build_authorized": false,
+            "directory_stable_during_review": true,
+            "expected": 2,
+            "files": {
+              "CODEN_R4_Root_Source_Payload_REVIEW_ONLY.json": "MATCH",
+              "CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json": "MATCH"
+            },
+            "immutable_mount_verified": false,
+            "independent_approval": false,
+            "input_bytes_match": true,
+            "installation_authorized": false,
+            "live_conversation_authorized": false,
+            "matched": 2,
+            "notice_adopted": false,
+            "release_authorized": false,
+            "root_outputs_built": false,
+            "scope": "metadata",
+            "status": "R4_STAGE_BYTES_MATCH_REVIEW_ONLY",
+            "unexpected_count_capped": false,
+            "unexpected_entries": 0
+          },
+          "source": {
+            "actual_build_performed": false,
+            "build_authorized": false,
+            "directory_stable_during_review": true,
+            "expected": 3,
+            "files": {
+              "CODEN_R4_Original_Source_REVIEW_ONLY.tar.gz": "MATCH",
+              "CODEN_R4_Patched_Source_REVIEW_ONLY.tar.gz": "MATCH",
+              "CODEN_R4_Proposed_Notice_Source_REVIEW_ONLY.tar.gz": "MATCH"
+            },
+            "immutable_mount_verified": false,
+            "independent_approval": false,
+            "input_bytes_match": true,
+            "installation_authorized": false,
+            "live_conversation_authorized": false,
+            "matched": 3,
+            "notice_adopted": false,
+            "release_authorized": false,
+            "root_outputs_built": false,
+            "scope": "source",
+            "status": "R4_STAGE_BYTES_MATCH_REVIEW_ONLY",
+            "unexpected_count_capped": false,
+            "unexpected_entries": 0
+          }
+        },
+        "status": "DOWNLOADED_SOURCE_AND_METADATA_BYTES_MATCH_REVIEW_ONLY"
+      }
+    },
+    "vendor_advisories": {
+      "job_id": 144491354484,
+      "timestamp_utc": "2026-12-03T18:22:34.9165228Z",
+      "receipt": {
+        "affected_packages": 4,
+        "build_authorized": false,
+        "current_binary_membership_verified": false,
+        "findings": [
+          {
+            "ids": [
+              "GHSA-6q48-6c7w-9gw2",
+              "PYSEC-2026-4320"
+            ],
+            "name": "certifi",
+            "version": "2026.6.17"
+          },
+          {
+            "ids": [
+              "GHSA-6v7p-g79w-8964",
+              "GHSA-j586-36cw-2gc2",
+              "PYSEC-2026-3625"
+            ],
+            "name": "msgpack",
+            "version": "1.1.2"
+          },
+          {
+            "ids": [
+              "GHSA-5rjg-fvgr-3xxf",
+              "GHSA-h35f-9h28-mq5c",
+              "GHSA-xmj3-9gf7-h52w",
+              "PYSEC-2025-49",
+              "PYSEC-2026-3447"
+            ],
+            "name": "setuptools",
+            "version": "70.3.0"
+          },
+          {
+            "ids": [
+              "GHSA-8988-9cw3-xx77",
+              "GHSA-gh4c-6fx4-qh6g",
+              "GHSA-vxq7-64xx-v4gw",
+              "PYSEC-2026-4175",
+              "PYSEC-2026-4176",
+              "PYSEC-2026-4177"
+            ],
+            "name": "urllib3",
+            "version": "2.7.0"
+          }
+        ],
+        "inventory": [
+          {
+            "container": "setuptools-84.2.1",
+            "name": "autocommand",
+            "version": "2.2.2"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "backports-tarfile",
+            "version": "1.2.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "importlib-metadata",
+            "version": "8.7.1"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "jaraco-text",
+            "version": "4.0.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "jaraco-context",
+            "version": "6.1.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "jaraco-functools",
+            "version": "4.4.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "more-itertools",
+            "version": "10.8.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "packaging",
+            "version": "26.3"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "platformdirs",
+            "version": "4.4.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "tomli",
+            "version": "2.4.0"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "wheel",
+            "version": "0.46.3"
+          },
+          {
+            "container": "setuptools-84.2.1",
+            "name": "zipp",
+            "version": "3.23.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "cachecontrol",
+            "version": "0.14.4"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "distlib",
+            "version": "0.4.2"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "distro",
+            "version": "1.9.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "msgpack",
+            "version": "1.1.2"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "packaging",
+            "version": "26.2"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "platformdirs",
+            "version": "4.10.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "pyproject-hooks",
+            "version": "1.2.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "requests",
+            "version": "2.34.2"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "certifi",
+            "version": "2026.6.17"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "idna",
+            "version": "3.18"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "urllib3",
+            "version": "2.7.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "rich",
+            "version": "14.2.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "pygments",
+            "version": "2.20.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "resolvelib",
+            "version": "1.2.1"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "setuptools",
+            "version": "70.3.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "tomli",
+            "version": "2.4.1"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "tomli-w",
+            "version": "1.2.0"
+          },
+          {
+            "container": "pip-26.2.1",
+            "name": "truststore",
+            "version": "0.10.4"
+          },
+          {
+            "container": "CPython-3.13.15-bundled-installer",
+            "name": "pip",
+            "version": "26.2.1"
+          }
+        ],
+        "legal_approved": false,
+        "native_static_components_scanned": false,
+        "release_authorized": false,
+        "response_sha256": "0acab83c55033c8a0fb77858b6cc0bb3c85790813b8b8ba5ed557689896fdb7e",
+        "responses": 31,
+        "retained_vendor_records": 31,
+        "security_approved": false,
+        "status": "RETAINED_VENDOR_ADVISORY_REVIEW_ONLY",
+        "unique_queried": 31
+      }
+    }
+  },
+  "decision": "Do not treat external-package OSV zero results as whole interpreter/build security clearance. Four retained nested identities have advisories. Review advisory applicability, actual vendored subsets and patched interpreter/installer alternatives before any target installation or build. Do not silently modify Python archive or original R2 pins.",
+  "next_actions": [
+    "Independent disposition of certifi, msgpack, setuptools pkg_resources subset and urllib3 retained vendored versions; confirm exact affected code membership and usage",
+    "Assess supported upstream refreshed interpreter/installer or independently approved isolated replacement build environment; any repin needs new exact artifact/provenance/license/ABI/capacity review",
+    "Acquire admitted binary inputs only after applicable review; validate exact bytes with R4 preflight; prove immutable staging and aggregate containment",
+    "Independent OS glibc trust/rights decision and actual permitted build/qualification; #162 and #209 remain open"
+  ],
+  "source_archive_member_bytes_observed": true,
+  "outer_zip_rehashed": false,
+  "actual_binary_build_inputs_observed": false,
+  "actual_runtime_wheels_observed": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
