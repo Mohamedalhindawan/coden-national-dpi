@@ -1,0 +1,147 @@
+name: CODEN R5 official OS candidate security delta
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-os-security-delta.yml
+permissions:
+  contents: read
+jobs:
+  exact-delta:
+    if: github.event.action == 'synchronize' && github.event.before == '1d54fb49b50346e9bc2c2d4526732b8ac6cbacde' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.base_ref == 'review/r5-native-and-retained-evidence-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47180216363
+          name: r5-os-provider-old
+          path: old
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47180216363
+          name: r5-os-provider-new
+          path: new
+      - name: Compare exact package and dynamic export inventories
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import hashlib,json,re
+          from pathlib import Path
+          from collections import Counter
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          def read(mode):
+              root=Path(mode);raw=(root/"manifest.json").read_bytes()
+              expected={"old":"9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a","new":"b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486"}[mode]
+              assert hashlib.sha256(raw).hexdigest()==expected
+              rows=json.loads((root/"packages.json").read_text())
+              p={(x["Package"],x["Architecture"]):x["Version"] for x in rows}
+              assert len(rows)==len(p)==92
+              return p,json.loads((root/"os-providers.json").read_text())
+          a,x=read("old");b,y=read("new")
+          changes=[{"package":k[0],"arch":k[1],"old":a.get(k),"new":b.get(k)} for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
+          def exports(s):
+              r=[]
+              for line in s.splitlines():
+                  f=line.split()
+                  if len(f)<8 or not re.fullmatch(r"\d+:",f[0]):continue
+                  typ,bind,vis,ndx,n=f[3:8]
+                  if ndx!="UND" and bind in ("GLOBAL","WEAK","UNIQUE") and vis in ("DEFAULT","PROTECTED"):
+                      r.append((typ,bind,vis,n))
+              return Counter(r)
+          rows=[]
+          for k in sorted(x):
+              p=exports(x[k]["dynamic_symbols"]);q=exports(y[k]["dynamic_symbols"])
+              rows.append({"provider":k,"old_exports":sum(p.values()),"new_exports":sum(q.values()),"removed":sum((p-q).values()),"added":sum((q-p).values()),"changed_bytes":x[k]["sha256"]!=y[k]["sha256"],"needed_unchanged":x[k]["needed"]==y[k]["needed"]})
+          report={"status":"STATIC_DELTA_REVIEW_ONLY","old_count":len(a),"new_count":len(b),"added_packages":sum(c["old"] is None for c in changes),"removed_packages":sum(c["new"] is None for c in changes),"version_changes":changes,"provider_exports":rows,"removed_export_count":sum(r["removed"] for r in rows),"added_export_count":sum(r["added"] for r in rows),"actual_loader_verified":False,"security_approved":False,"build_authorized":False,"release_authorized":False}
+          (out/"delta.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_OS_DELTA "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-os-delta
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  candidate-scan:
+    if: github.event.action == 'synchronize' && github.event.before == '1d54fb49b50346e9bc2c2d4526732b8ac6cbacde' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.base_ref == 'review/r5-native-and-retained-evidence-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47180216363
+          name: r5-os-provider-new
+          path: input
+      - name: Initialize evidence directory
+        run: mkdir -m 0700 evidence
+      - name: Scan exact official candidate without executing image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        env:
+          TRIVY_IMAGE_SRC: remote
+          TRIVY_PLATFORM: linux/amd64
+          TRIVY_IGNORE_UNFIXED: 'false'
+          TRIVY_SEVERITY: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+        with:
+          version: v0.69.3
+          scan-type: image
+          image-ref: docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
+          scanners: vuln
+          format: json
+          list-all-pkgs: true
+          exit-code: '0'
+          ignore-unfixed: false
+          output: evidence/candidate-scan.json
+          cache: false
+          timeout: 8m
+      - name: Reconcile scanner coverage and findings against actual package inventory
+        run: |
+          set -euo pipefail
+          umask 077
+          trivy --version > evidence/trivy-version.txt
+          python3 -I -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from collections import Counter
+          p=Path("evidence/candidate-scan.json")
+          raw=p.read_bytes();assert len(raw)<=32*1024*1024
+          j=json.loads(raw)
+          assert j["Metadata"]["OS"]["Family"]=="ubuntu"
+          assert "24.04" in j["Metadata"]["OS"]["Name"]
+          expected={(r["Package"],r["Version"],r["Architecture"]) for r in json.loads(Path("input/packages.json").read_text())}
+          rows=[r for r in j["Results"] if r.get("Class")=="os-pkgs" and r.get("Type")=="ubuntu"]
+          assert len(rows)==1
+          r=rows[0]
+          def ver(p):
+              v=p["Version"]
+              if p.get("Release"):v+="-"+p["Release"]
+              if p.get("Epoch"):v=str(p["Epoch"])+":"+v
+              return v
+          observed={(p["Name"],ver(p),p.get("Arch","")) for p in r.get("Packages",[])}
+          vulns=r.get("Vulnerabilities",[])
+          counts=Counter(v.get("Severity","UNKNOWN") for v in vulns)
+          target={"CVE-2026-18374","CVE-2026-84243","CVE-2026-8674","CVE-2026-86805","CVE-2026-95818","CVE-2026-97399"}
+          findings=[{"id":v.get("VulnerabilityID"),"package":v.get("PkgName"),"installed":v.get("InstalledVersion"),"fixed":v.get("FixedVersion"),"severity":v.get("Severity")} for v in vulns]
+          report={"status":"SCANNER_OBSERVATION_REVIEW_ONLY","image":"sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486","raw_report_sha256":hashlib.sha256(raw).hexdigest(),"expected_package_count":len(expected),"observed_package_count":len(observed),"exact_package_coverage":expected==observed,"missing_package_records":sorted(expected-observed),"extra_package_records":sorted(observed-expected),"severity_counts":dict(counts),"finding_rows":len(findings),"unique_cves":len({v["id"] for v in findings}),"prior_glibc_target_cves_reported":sorted(target&{v["id"] for v in findings}),"fixable_rows":sum(bool(v["fixed"]) for v in findings),"findings":findings,"security_approved":False,"legal_approved":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence/scan-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_OS_SCAN "+json.dumps(report,sort_keys=True))
+          assert expected==observed,"scanner coverage mismatch"
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-os-candidate-scan
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
