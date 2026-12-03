@@ -1,0 +1,224 @@
+{
+  "schema": "coden.review.r5.python-remediation-reconciliation.v1",
+  "status": "CANDIDATE_METADATA_COMPATIBLE_REMAINING_SUBSET_APPLICABILITY_REVIEW",
+  "baseline": "a3c17cb742d38d82e4995434f495f0b88d193772",
+  "run_id": 47174695879,
+  "parallel_existing_pr": 223,
+  "parallel_receipt_commit": "9075285d761a207f70730677c1732845f8354573",
+  "parallel_results_agree": true,
+  "evidence": {
+    "producer": {
+      "job_id": 144497219928,
+      "receipt": {
+        "archive_bytes_verified": false,
+        "build_authorized": false,
+        "new_compressed_bytes": 77344379,
+        "old_compressed_bytes": 118484282,
+        "pip": "26.3",
+        "python": "3.13.18",
+        "release_authorized": false,
+        "source_blobs_verified": 2,
+        "status": "PINNED_PRODUCER_SOURCE_METADATA_MATCH",
+        "vendor_count": 18
+      }
+    },
+    "compatibility": {
+      "job_id": 144497220313,
+      "receipt": {
+        "actual_native_abi_verified": false,
+        "build": {
+          "changed_marker_activations": [],
+          "errors": [],
+          "existing_edges": 1,
+          "nodes": 3
+        },
+        "build_authorized": false,
+        "interpreter_executed": false,
+        "lock_changed": false,
+        "new": "3.13.18",
+        "old": "3.13.15",
+        "release_authorized": false,
+        "runtime": {
+          "changed_marker_activations": [],
+          "errors": [],
+          "existing_edges": 252,
+          "nodes": 130
+        },
+        "status": "PATCH_VERSION_METADATA_COMPATIBLE_REVIEW_ONLY"
+      }
+    },
+    "advisories": {
+      "job_id": 144497220369,
+      "receipt": {
+        "affected": 1,
+        "alias_groups": [
+          [
+            "CVE-2026-114613",
+            "GHSA-j586-36cw-2gc2"
+          ],
+          [
+            "GHSA-xmj3-9gf7-h52w"
+          ],
+          [
+            "BIT-setuptools-2025-47273",
+            "CVE-2025-47273",
+            "GHSA-5rjg-fvgr-3xxf",
+            "PYSEC-2025-49"
+          ],
+          [
+            "BIT-setuptools-2026-59890",
+            "CVE-2026-59890",
+            "GHSA-h35f-9h28-mq5c",
+            "PYSEC-2026-3447"
+          ],
+          [
+            "CVE-2026-57585",
+            "GHSA-6v7p-g79w-8964",
+            "PYSEC-2026-3625"
+          ],
+          [
+            "CVE-2026-97687",
+            "GHSA-8988-9cw3-xx77",
+            "PYSEC-2026-4175"
+          ],
+          [
+            "CVE-2026-97688",
+            "GHSA-gh4c-6fx4-qh6g",
+            "PYSEC-2026-4176"
+          ],
+          [
+            "CVE-2026-97689",
+            "GHSA-vxq7-64xx-v4gw",
+            "PYSEC-2026-4177"
+          ],
+          [
+            "GHSA-6q48-6c7w-9gw2",
+            "PYSEC-2026-4320"
+          ]
+        ],
+        "build_authorized": false,
+        "candidate_findings": [
+          {
+            "ids": [
+              "GHSA-5rjg-fvgr-3xxf",
+              "GHSA-h35f-9h28-mq5c",
+              "GHSA-xmj3-9gf7-h52w",
+              "PYSEC-2025-49",
+              "PYSEC-2026-3447"
+            ],
+            "name": "setuptools",
+            "version": "70.3.0"
+          }
+        ],
+        "comparison": [
+          {
+            "candidate_returned_ids": [],
+            "candidate_version": "2026.10.23",
+            "disposition": "NO_OSV_MATCH_FOR_CANDIDATE_VERSION",
+            "name": "certifi",
+            "old_version": "2026.6.17"
+          },
+          {
+            "candidate_returned_ids": [],
+            "candidate_version": "1.2.4",
+            "disposition": "NO_OSV_MATCH_FOR_CANDIDATE_VERSION",
+            "name": "msgpack",
+            "old_version": "1.1.2"
+          },
+          {
+            "candidate_returned_ids": [
+              "GHSA-5rjg-fvgr-3xxf",
+              "GHSA-h35f-9h28-mq5c",
+              "GHSA-xmj3-9gf7-h52w",
+              "PYSEC-2025-49",
+              "PYSEC-2026-3447"
+            ],
+            "candidate_version": "70.3.0",
+            "disposition": "REVIEW_REQUIRED",
+            "name": "setuptools",
+            "old_version": "70.3.0"
+          },
+          {
+            "candidate_returned_ids": [],
+            "candidate_version": "2.8.0",
+            "disposition": "NO_OSV_MATCH_FOR_CANDIDATE_VERSION",
+            "name": "urllib3",
+            "old_version": "2.7.0"
+          }
+        ],
+        "exact_binary_membership_verified": false,
+        "queried": 19,
+        "release_authorized": false,
+        "response_sha256": "c25ed276a180be85e590621330b01e4e88593be78f2d43adb969ae5fe14ead3c",
+        "security_approved": false,
+        "status": "CANDIDATE_VENDOR_ADVISORY_COMPARISON_REVIEW_ONLY"
+      }
+    }
+  },
+  "subset_review": {
+    "repository": "pypa/pip",
+    "commit": "191854fba83d1c69534f974564af85632372d995",
+    "tree_complete": true,
+    "pyproject_blob": "1422eefbd8652db85ba10e1bd570fa81bc127ba6",
+    "pkg_resources_members": [
+      {
+        "path": "src/pip/_vendor/pkg_resources/LICENSE",
+        "blob": "1bb5a44356f00884a71ceeefd24ded6caaba2418",
+        "bytes": 1023
+      },
+      {
+        "path": "src/pip/_vendor/pkg_resources/__init__.py",
+        "blob": "72f2b03514d9f3f0717b0f9b83a89e418140db0b",
+        "bytes": 124451
+      }
+    ],
+    "full_setuptools_vendor_files": 0,
+    "markers": [
+      {
+        "literal": "PackageIndex",
+        "occurrences": 0
+      },
+      {
+        "literal": "namespace_packages.txt",
+        "occurrences": 2
+      },
+      {
+        "literal": "MANIFEST.in",
+        "occurrences": 0
+      },
+      {
+        "literal": "setuptools.package_index",
+        "occurrences": 0
+      },
+      {
+        "literal": "setuptools.command",
+        "occurrences": 0
+      }
+    ],
+    "interpretation": "Producer recipe deliberately removes full setuptools package; only pkg_resources retained. PackageIndex and MANIFEST.in strings absent from retained module. namespace_packages.txt occurs twice in retained code; absence of full legacy installer modules and Linux target are relevant, but not sufficient to decide applicability. No actual binary membership verified, no final not-affected conclusion.",
+    "dispositions": [
+      {
+        "id": "GHSA-5rjg-fvgr-3xxf",
+        "status": "REVIEW_REQUIRED",
+        "evidence": "PackageIndex path absent in retained source subset; confirm exact wheel payload and absence of affected implementation."
+      },
+      {
+        "id": "GHSA-h35f-9h28-mq5c",
+        "status": "REVIEW_REQUIRED",
+        "evidence": "sdist MANIFEST.in path absent in retained subset; target Linux, not macOS. Confirm actual affected module and environment."
+      },
+      {
+        "id": "GHSA-xmj3-9gf7-h52w",
+        "status": "REVIEW_REQUIRED",
+        "evidence": "Target Linux, not Windows; namespace_packages.txt remains referenced in pkg_resources, so inspect precise affected implementation and actual artifact before disposition."
+      }
+    ]
+  },
+  "next": "Use a single integrated review candidate rather than duplicate workflows. Independently validate exact proposed archive/installer membership and upstream provenance, resolve remaining three advisory groups and OS/native/license/aggregate isolation prerequisites before any separately authorized repin or build.",
+  "actual_archive_acquired": false,
+  "independent_approval": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "release_authorized": false
+}
