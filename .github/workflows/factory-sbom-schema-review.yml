@@ -38,12 +38,10 @@ jobs:
           /usr/bin/python3 -I - <<'PY'
           import copy, hashlib, json, os, importlib.metadata
           from pathlib import Path
-          from jsonschema import Draft7Validator
-          from referencing import Registry, Resource
-          from referencing.exceptions import NoSuchResource
-          from referencing.jsonschema import DRAFT7
-          def reject_remote(uri):
-              raise NoSuchResource(ref=uri)
+          from jsonschema import Draft7Validator, RefResolver
+          class OfflineResolver(RefResolver):
+              def resolve_remote(self, uri):
+                  raise ValueError('Unregistered schema reference')
           def read(path, expected):
               data = Path(path).read_bytes()
               assert len(data) <= 256 * 1024
@@ -55,14 +53,17 @@ jobs:
                   "spdx.schema.json": "f04d013c74c48de35726e93e367f0f738f51135d",
                   "jsf-0.82.schema.json": "f46bfb1e52731ad1280123ff3e2bd29bd18d4bc2"}
           schemas = {name: read(root / name, pin) for name, pin in pins.items()}
-          registry = Registry(retrieve=reject_remote)
           for schema in schemas.values():
               Draft7Validator.check_schema(schema)
-              registry = registry.with_resource(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT7))
-          validator = Draft7Validator(schemas["bom-1.5.schema.json"], registry=registry)
+          root_schema = schemas['bom-1.5.schema.json']
+          resolver = OfflineResolver.from_schema(root_schema, store={s['$id']: s for s in schemas.values()})
+          validator = Draft7Validator(root_schema, resolver=resolver)
+          def accepted(item):
+              # The upstream specVersion field is a string, not an enum.
+              return item.get('specVersion') == '1.5' and validator.is_valid(item)
           fixture = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
                      "components": [{"type": "library", "name": "synthetic", "licenses": [{"license": {"id": "MIT"}}]}]}
-          assert validator.is_valid(fixture)
+          assert accepted(fixture)
           controls = []
           for key, value in [("bomFormat", "invalid"), ("specVersion", "1.2"), ("version", -1)]:
               item = copy.deepcopy(fixture)
@@ -74,9 +75,10 @@ jobs:
           item = copy.deepcopy(fixture)
           item["components"][0]["type"] = "invalid"
           controls.append(item)
-          assert all(not validator.is_valid(item) for item in controls)
+          assert all(not accepted(item) for item in controls)
           data = read(os.environ["EVIDENCE_PATH"], os.environ["EVIDENCE_BLOB"])
           assert len(data["components"]) == int(os.environ["EVIDENCE_COUNT"])
+          assert data["specVersion"] == "1.5"
           errors = list(validator.iter_errors(data))
           receipt = {"evidence": os.environ["EVIDENCE_PATH"], "git_blob": os.environ["EVIDENCE_BLOB"],
                      "components": len(data["components"]), "schema_valid": not errors,
