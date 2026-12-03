@@ -1,0 +1,95 @@
+name: CODEN offline OCI upstream schema review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/factory-oci-schema-review.yml'
+permissions: {}
+jobs:
+  schema-review:
+    if: github.event.repository.private == false && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Reuse upstream OCI fixtures and demonstrate schema limits
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I - <<'PY'
+          import copy, hashlib, json, importlib.metadata
+          from pathlib import Path
+          from jsonschema import Draft4Validator, RefResolver
+          class OfflineResolver(RefResolver):
+              def resolve_remote(self, uri):
+                  raise ValueError('Unregistered schema reference')
+          def read(path, expected):
+              data = path.read_bytes()
+              assert len(data) <= 256 * 1024
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              assert actual == expected, path
+              return json.loads(data)
+          root = Path("docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema")
+          pins = {
+              "config-schema.json": "f09315ebe2ded1769a2bba1634dc1fd6e07c2456",
+              "config-linux.json": "778561d897f4c943d339aeb56d7f01009348d9a6",
+              "config-freebsd.json": "aa8b551805bddf02fa876bc4edbd352ae811b0c3",
+              "config-solaris.json": "be9f4d22b5779ba34f6374e72e6a842b89087a87",
+              "config-vm.json": "21cb970ce1ef2a3fe75dc6fc5f0eee5f9e31b492",
+              "config-windows.json": "ee24614bc40e3048b7504591d6d02d6071c19042",
+              "config-zos.json": "13cabfca36cd89f338ebd58218e0b7021053ee3e",
+              "defs.json": "453375420ba4941441c8f72c57e7f558f603e7b0",
+              "defs-linux.json": "edc0a523cbcb708fd460a01dbd195a956ce059e5",
+              "defs-freebsd.json": "2880bf252b279ebc806da29b8ce8efd5be8bb027",
+              "defs-vm.json": "4f817ca33108363df6389ab8e014dff89558ad30",
+              "defs-windows.json": "63e0ac3093e240326874e03f749c8d3af01a81c8",
+              "defs-zos.json": "e15e281afaf4c1b2e1bbdb90282d627678bc6216"}
+          schemas = {n: read(root / n, p) for n, p in pins.items()}
+          uri = "https://coden.invalid/oci/"
+          schema = schemas["config-schema.json"]
+          Draft4Validator.check_schema(schema)
+          def validator():
+              resolver = OfflineResolver(uri + "config-schema.json", schema,
+                                         store={uri+n:s for n,s in schemas.items()})
+              return Draft4Validator(schema, resolver=resolver)
+          fixtures = {"good/minimal.json":"e26e9d746dd41069a4a6b8c48c1378248a72e1f8","good/minimal-for-start.json":"766d2d38059862387a9ce7784b0f191d13d4f6fe","good/spec-example.json":"5b9ad01dc79efeb8b9091925b16d704bef0f6fe7","good/linux-netdevice.json":"cec4d09aaf3d30c4686af3abbf81d762aa8bbcc5","good/linux-rdma.json":"e70ed5320315505b336d711d66788aeeba08d795","bad/linux-hugepage.json":"aea35eb7ac925a5e679f179608e87af668b72f53","bad/linux-netdevice.json":"618d884323508f1b2b0728e15bc251b2b999c1d7","bad/linux-rdma.json":"5a7ac695dd8ca2b21db6609ad68fed4c57ade7d6"}
+          results = {}
+          for name, pin in fixtures.items():
+              data = read(root / "test/config" / name, pin)
+              valid = validator().is_valid(data)
+              results[name] = {"valid": valid, "expected": name.startswith("good/")}
+          assert all(x["valid"] == x["expected"] for x in results.values()), results
+          # Data-only illustration: standard shape does not enforce CODEN budget.
+          config = {"ociVersion": "1.1.0",
+                    "root": {"path": "rootfs", "readonly": True},
+                    "process": {"cwd": "/", "args": ["/bin/true"], "user": {"uid": 65534, "gid": 65534}, "noNewPrivileges": True},
+                    "linux": {"namespaces": [{"type": n} for n in ["pid", "network", "ipc", "mount", "user", "cgroup"]],
+                              "resources": {"cpu": {"quota": 200000, "period": 100000}, "memory": {"limit": 4294967296, "swap": 4294967296}, "pids": {"limit": 128}}}}
+          assert validator().is_valid(config)
+          changes = [("writable_root", ["root","readonly"], False),
+                     ("root_uid", ["process","user","uid"], 0),
+                     ("no_new_privileges_disabled", ["process","noNewPrivileges"], False),
+                     ("unlimited_pids", ["linux","resources","pids","limit"], -1),
+                     ("cpu_limit_removed", ["linux","resources","cpu"], {}),
+                     ("network_namespace_removed", ["linux","namespaces"], [{"type":"pid"}])]
+          accepted_shapes = []
+          for name, keys, value in changes:
+              item = copy.deepcopy(config)
+              target = item
+              for key in keys[:-1]:
+                  target = target[key]
+              target[keys[-1]] = value
+              assert validator().is_valid(item), name
+              accepted_shapes.append(name)
+          print(json.dumps({"upstream_commit":"d72e00e00e46c1a12bff2f42afdede9e25ce860d",
+                            "schemas_verified":len(schemas),"upstream_fixtures":results,
+                            "synthetic_shape_accepted":True,"unsafe_shapes_accepted_by_schema":accepted_shapes,
+                            "validator":importlib.metadata.version("jsonschema"),
+                            "remote_resolution_allowed":False,"runtime_config_observed":False,
+                            "kernel_isolation_verified":False,"independent_approval":False,
+                            "build_authorized":False,"installation_authorized":False,
+                            "live_conversation_authorized":False,"release_authorized":False}, sort_keys=True))
+          PY
