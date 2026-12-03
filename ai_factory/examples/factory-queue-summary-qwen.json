@@ -1,7 +1,7 @@
 {
   "id": "CODEN-QUEUE-SUMMARY-04",
   "title": "Summarize synthetic CODEN queue review states separately",
-  "description": "Given value, a list of synthetic queue status strings, return a Python dictionary with exactly three keys: 'queued', 'blocked', 'needs_review'. Each value is the number of occurrences of that exact status. Always include all three keys, even when zero. Ignore other statuses. Initialize the three keys to zero, loop through value and use three separate equality if statements to increment the matching dictionary entry, then return the dictionary. Do not use imports, membership comparisons, boolean combined conditions, network, filesystem, or helpers. This is a read-only synthetic metric, not task admission.",
+  "description": "Count three exact queue labels separately. Start with three separate integer counters, all zero. Loop over value once. Use one if statement with == for queued, one for blocked, and one for needs_review. Increment only the corresponding integer counter. After the loop return a dictionary mapping the three exact labels to their respective counters. Do not use dictionary indexing or dictionary updates inside the loop. Ignore all other labels. All three keys must be returned even for empty input. No imports, helpers, or combined conditions. Synthetic read-only metric.",
   "data_classification": "synthetic",
   "requested_actions": [
     "run_tests"
