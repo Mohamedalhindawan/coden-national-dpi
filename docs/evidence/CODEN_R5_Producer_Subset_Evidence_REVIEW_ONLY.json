@@ -1,0 +1,107 @@
+{
+  "schema": "coden.review.r5.producer-and-subset-evidence.v1",
+  "status": "PRODUCER_PUBLICATION_CORROBORATED_SUBSET_REVIEW_PENDING",
+  "baseline": "b9026634001e071fa0d83a07b6d011868aafe545",
+  "producer": {
+    "repository": "astral-sh/python-build-standalone",
+    "tag": "20261201",
+    "tag_commit": "f629dd15aab2fc16cfaf0ac089b620702e08d379",
+    "published_at": "2026-12-01T17:37:37Z",
+    "asset": {
+      "id": 818492913,
+      "filename": "cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",
+      "bytes": 77344379,
+      "registry_sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+    },
+    "checksum_manifest": {
+      "id": 818503748,
+      "bytes": 142210,
+      "registry_sha256": "a051a3a0f56c2c3af4f2cc27c5a169a27ed08262b7b1fda8d1c4fae9386df544"
+    },
+    "workflow_blob": "795b8e4f300d63f9cbcb670f1c69e9dc84b08993",
+    "release_run": 46702320369,
+    "release_job": 142840246695,
+    "release_job_success": true,
+    "release_gate_success": true,
+    "release_deployment_success": true,
+    "linux_ci_run": 46682077898,
+    "linux_ci_success": true,
+    "attestation_step_success": true,
+    "reported_attestation_subjects": 990,
+    "rekor_upload_reported": true,
+    "exact_subject_digest_in_log": false,
+    "individual_attestation_fetched": false,
+    "individual_signature_verified": false,
+    "archive_bytes_verified": false,
+    "limitation": "Release job evidence corroborates publisher activity but does not authenticate this individual archive or establish source-to-binary correspondence. Connector does not expose attestation endpoint."
+  },
+  "subset": {
+    "repository": "pypa/pip",
+    "commit": "191854fba83d1c69534f974564af85632372d995",
+    "tree_nontruncated": true,
+    "recipe_blob": "1422eefbd8652db85ba10e1bd570fa81bc127ba6",
+    "retained_setuptools_origin": "70.3.0",
+    "recipe_excludes_full_setuptools": true,
+    "retained_members": [
+      {
+        "path": "src/pip/_vendor/pkg_resources/LICENSE",
+        "blob": "1bb5a44356f00884a71ceeefd24ded6caaba2418",
+        "bytes": 1023
+      },
+      {
+        "path": "src/pip/_vendor/pkg_resources/__init__.py",
+        "blob": "72f2b03514d9f3f0717b0f9b83a89e418140db0b",
+        "bytes": 124451
+      }
+    ],
+    "pip_wheel_install_module_blob": "9346ad77bd709bd48cc27c323e624b0655e1569b",
+    "advisory_review": [
+      {
+        "id": "GHSA-5rjg-fvgr-3xxf",
+        "source": "https://github.com/advisories/GHSA-5rjg-fvgr-3xxf",
+        "affected_surface": "setuptools/package_index.py: PackageIndex.download",
+        "full_setuptools_module_present_in_pip_vendor_tree": false,
+        "proposed_disposition": "AFFECTED_IMPLEMENTATION_ABSENCE_CANDIDATE",
+        "final_disposition": "REVIEW_REQUIRED"
+      },
+      {
+        "id": "GHSA-h35f-9h28-mq5c",
+        "source": "https://github.com/pypa/setuptools/security/advisories/GHSA-h35f-9h28-mq5c",
+        "fix_commit": "dd9f436a36486b4cb8a4c70a2321548b0be09b8f",
+        "fix_source_files": [
+          "setuptools/command/egg_info.py",
+          "setuptools/unicode_utils.py"
+        ],
+        "affected_surface": "sdist manifest exclusion on normalization-insensitive macOS filesystems",
+        "full_setuptools_module_present_in_pip_vendor_tree": false,
+        "proposed_target": "linux-x86_64",
+        "proposed_disposition": "AFFECTED_IMPLEMENTATION_AND_PLATFORM_ABSENCE_CANDIDATE",
+        "final_disposition": "REVIEW_REQUIRED"
+      },
+      {
+        "id": "GHSA-xmj3-9gf7-h52w",
+        "source": "https://github.com/advisories/GHSA-xmj3-9gf7-h52w",
+        "affected_surface": "setuptools/wheel.py legacy Wheel.install_as_egg namespace-package installation on Windows",
+        "full_setuptools_module_present_in_pip_vendor_tree": false,
+        "proposed_target": "linux-x86_64",
+        "proposed_disposition": "AFFECTED_IMPLEMENTATION_AND_PLATFORM_ABSENCE_CANDIDATE",
+        "final_disposition": "REVIEW_REQUIRED"
+      }
+    ],
+    "exact_pip_wheel_membership_verified": false,
+    "exact_python_archive_membership_verified": false,
+    "reviewer_accepted": false
+  },
+  "next_gate": [
+    "Retrieve and authenticate exact subject attestation for pinned digest, with expected repository/workflow and source commit",
+    "Separately scoped acquisition of exact candidate archive and independent static membership, license, ELF/ABI and capacity review",
+    "Adjudicate three subset advisory groups based on actual bytes and reviewed offline-only use; no suppression or automatic waiver",
+    "Preserve original R2/R4 pins and separate conditional OS/build approvals; no live agent"
+  ],
+  "security_approved": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
