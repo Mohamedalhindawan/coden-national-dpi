@@ -218,5 +218,20 @@ class FactoryAccelerationSkillsTests(unittest.TestCase):
                     factory_skill_catalog.load()
 
 
+    def test_manifest_load_rejects_nested_duplicate_runtime_permission(self):
+        original = factory_skill_catalog.MANIFEST.read_text(encoding="utf-8")
+        key = '"runtime_invoked": false'
+        self.assertIn(key, original)
+        raw = original.replace(key, '"runtime_invoked": true, ' + key, 1)
+        # Ordinary JSON would silently retain the final value.
+        self.assertEqual(json.loads(raw), json.loads(original))
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "manifest.json"
+            manifest.write_text(raw, encoding="utf-8")
+            with patch.object(factory_skill_catalog, "MANIFEST", manifest):
+                with self.assertRaisesRegex(ValueError, "^duplicate skill manifest key$"):
+                    factory_skill_catalog.load()
+
+
 if __name__ == "__main__":
     unittest.main()
