@@ -1,0 +1,52 @@
+{
+  "status": "PROPOSED_REVIEW_ONLY",
+  "upstream_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+  "existing_patch_sha256": "0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f",
+  "amendment_sha256": "9cc84596a0c04e261aaf30b0b59c3a5ae3c2e26854ac158fbdee512cddb7a655",
+  "amendment_bytes": 6469,
+  "source_notice_git_blob": "b0bd86a6335a564bd3766666bebbf014fd6a8013",
+  "source_notice_sha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+  "roots": [
+    "openhands-agent-server",
+    "openhands-sdk",
+    "openhands-tools",
+    "openhands-workspace"
+  ],
+  "paths_changed": 8,
+  "fixture_apply_and_reverse_checked": true,
+  "exact_full_upstream_apply_verified": false,
+  "dependency_declarations_unchanged_in_fixture": true,
+  "actual_build": false,
+  "amendment_adopted": false,
+  "release_authorized": false,
+  "limitation": "Only four exact upstream pyproject files reconstructed by matching Git blob hashes; original patch subset applied, then separate notice amendment checked/applied/reversed. Full source checkout and actual build not verified; no R2 repin.",
+  "exact_four_upstream_pyprojects_verified": true,
+  "exact_existing_r2_pyproject_hunks_applied": true,
+  "exact_post_r2_four_pyproject_amendment_apply_and_reverse_verified": true,
+  "source_blobs_before": {
+    "openhands-agent-server": "c7ee2951a30227a1dd67b6d64f17032e8f550a52",
+    "openhands-sdk": "1304f0106a4229451882dcf28501df594a921d15",
+    "openhands-tools": "a3dcf37c0cc35f2109282b8e682ed96f8f7d744f",
+    "openhands-workspace": "3da2c0bdc2c818d9b3aedc3ae7f64a30b0a31034"
+  },
+  "source_blobs_after_r2": {
+    "openhands-agent-server": "c7ee2951a30227a1dd67b6d64f17032e8f550a52",
+    "openhands-sdk": "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614",
+    "openhands-tools": "aa80db6e06c55fd8c9842e0fae77ebd150851780",
+    "openhands-workspace": "3da2c0bdc2c818d9b3aedc3ae7f64a30b0a31034"
+  },
+  "source_blobs_after_proposed_notice": {
+    "openhands-agent-server": "d3dd56bbe369c6d06cbf4603c80cd7939a92bb4f",
+    "openhands-sdk": "b42342f6321fedbbd7baef5c93dc658d927943b7",
+    "openhands-tools": "c918d6a2443f53e863715ff7ffdca992a020a663",
+    "openhands-workspace": "dd5969fcb624da86e1553a588d6ced0290b3020b"
+  },
+  "metadata_requirement_counts": {
+    "openhands-agent-server": 14,
+    "openhands-sdk": 21,
+    "openhands-tools": 11,
+    "openhands-workspace": 5
+  },
+  "metadata_requirement_total": 51,
+  "dependency_declarations_unchanged_on_exact_pyprojects": true
+}
