@@ -1,0 +1,156 @@
+name: CODEN R4 Python security remediation metadata review
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r4-python-remediation-review.yml
+permissions:
+  contents: read
+jobs:
+  advisory-details:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-python-remediation-20261203' && github.base_ref == 'review/r4-byte-preflight-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Review public pinned metadata without acquiring binaries
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import json, hashlib, re
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from concurrent.futures import ThreadPoolExecutor
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError("redirect denied")
+          def fetch(url, data=None):
+              req=Request(url,data=data,headers={"User-Agent":"CODEN-review","Content-Type":"application/json"},method="POST" if data else "GET")
+              with build_opener(NoRedirect()).open(req,timeout=30) as response: raw=response.read(2097153)
+              assert len(raw)<=2097152
+              return raw
+          e=Path("docs/evidence")
+          previous=json.loads((e/"CODEN_R4_Stage_Byte_Vendor_Receipt_REVIEW_ONLY.json").read_bytes())["evidence"]["vendor_advisories"]["receipt"]
+          ids=sorted({i for x in previous["findings"] for i in x["ids"]})
+          assert len(ids)==16
+          def advisory(i):
+              assert re.fullmatch(r"[A-Za-z0-9-]+",i)
+              raw=fetch("https://api.osv.dev/v1/vulns/"+i)
+              j=json.loads(raw)
+              assert j["id"]==i
+              affected=[]
+              for x in j.get("affected",[]):
+                  p=x.get("package",{})
+                  if p.get("ecosystem")!="PyPI": continue
+                  affected.append({"package":p.get("name"),"fixed":sorted({event["fixed"] for r in x.get("ranges",[]) for event in r.get("events",[]) if "fixed" in event})})
+              return {"id":i,"aliases":j.get("aliases",[]),"affected":affected,"severity":j.get("severity",[]),"withdrawn":j.get("withdrawn"),"sha256":hashlib.sha256(raw).hexdigest()}
+          with ThreadPoolExecutor(max_workers=4) as pool: details=list(pool.map(advisory,ids))
+          groups=[]
+          for row in details:
+              s={row["id"],*row["aliases"]}
+              overlap=[g for g in groups if s&g]
+              for g in overlap: s|=g;groups.remove(g)
+              groups.append(s)
+          receipt={"status":"ADVISORY_DETAILS_REVIEW_ONLY","queried":len(ids),"alias_groups":len(groups),"groups":[sorted(g) for g in groups],"details":details,"applicability_verified":False,"build_authorized":False,"release_authorized":False}
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          (out/"advisory-details.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print("R4_ADVISORY_DETAILS "+json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-advisory-details-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  python-refresh:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-python-remediation-20261203' && github.base_ref == 'review/r4-byte-preflight-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Review public pinned metadata without acquiring binaries
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import hashlib,json,re
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          try:
+              from packaging.requirements import Requirement
+              from packaging.utils import canonicalize_name
+              from packaging.version import Version
+              from packaging.specifiers import SpecifierSet
+          except ImportError:
+              from pip._vendor.packaging.requirements import Requirement
+              from pip._vendor.packaging.utils import canonicalize_name
+              from pip._vendor.packaging.version import Version
+              from pip._vendor.packaging.specifiers import SpecifierSet
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError("redirect denied")
+          def fetch(url,data=None,limit=2097152):
+              req=Request(url,data=data,headers={"User-Agent":"CODEN-review","Content-Type":"application/json"},method="POST" if data else "GET")
+              with build_opener(NoRedirect()).open(req,timeout=30) as response: raw=response.read(limit+1)
+              assert len(raw)<=limit
+              return raw
+          def gitblob(raw): return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+          downloads=fetch("https://raw.githubusercontent.com/astral-sh/python-build-standalone/f629dd15aab2fc16cfaf0ac089b620702e08d379/pythonbuild/downloads.json")
+          assert gitblob(downloads)=="60337e9e617be9649a12633f1c8e02d262573eb0"
+          d=json.loads(downloads)
+          assert d["cpython-3.13"]["version"]=="3.13.18" and d["pip"]["version"]=="26.3"
+          assert d["pip"]["sha256"]=="f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+          vendor=fetch("https://raw.githubusercontent.com/pypa/pip/191854fba83d1c69534f974564af85632372d995/src/pip/_vendor/vendor.txt")
+          assert gitblob(vendor)=="70dc752d7e71d441e6b978d2088f994f87929e68"
+          rows=[]
+          for line in vendor.decode().splitlines():
+              n,v=line.strip().split("==");rows.append((canonicalize_name(n),v))
+          assert len(rows)==18
+          e=Path("docs/evidence")
+          old=json.loads((e/"CODEN_R4_Stage_Byte_Vendor_Receipt_REVIEW_ONLY.json").read_bytes())["evidence"]["vendor_advisories"]["receipt"]["inventory"]
+          rows=sorted(set(rows+[("pip","26.3")]+[(x["name"],x["version"]) for x in old if x["container"]=="setuptools-84.2.1"]))
+          queries=[{"package":{"name":n,"ecosystem":"PyPI"},"version":v} for n,v in rows]
+          raw=fetch("https://api.osv.dev/v1/querybatch",json.dumps({"queries":queries}).encode())
+          result=json.loads(raw)["results"]
+          assert len(result)==len(rows) and not any(r.get("next_page_token") for r in result)
+          findings=[{"name":n,"version":v,"ids":sorted({a["id"] for a in r.get("vulns",[])})} for (n,v),r in zip(rows,result) if r.get("vulns")]
+          lockraw=(e/"CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json").read_bytes()
+          assert hashlib.sha256(lockraw).hexdigest()=="9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296"
+          l=json.loads(lockraw);env=dict(l["target"],implementation_version="3.13.18",python_full_version="3.13.18")
+          def graph(items,seeds,expected):
+              by={r["name"]:r for r in items};active={n:set() for n in seeds};todo=set(seeds);edges=set()
+              while todo:
+                  n=todo.pop();row=by[n]
+                  assert SpecifierSet(row["requires_python"]).contains(Version(env["python_full_version"]))
+                  for s in row["requires_dist"]:
+                      req=Requirement(s)
+                      if req.marker and not any(req.marker.evaluate(dict(env,extra=x)) for x in active[n]|{""}): continue
+                      k=canonicalize_name(req.name)
+                      assert req.url is None and k in by and req.specifier.contains(Version(by[k]["version"]),prereleases=True)
+                      edges.add((n,k,s))
+                      if k not in active:active[k]=set();todo.add(k)
+                      new=set(map(canonicalize_name,req.extras))-active[k]
+                      if new:
+                          assert new<={canonicalize_name(x) for x in by[k].get("provides_extra",[])}
+                          active[k].update(new);todo.add(k)
+              assert set(active)==set(by) and edges=={tuple(x) for x in expected["edges"]}
+              return len(active),len(edges)
+          roots=l["workspace_roots"]
+          rn,re_=graph(l["runtime_wheels"]+roots,[x["name"] for x in roots],l["runtime_graph"])
+          bn,be=graph(l["build_tools"],[x["name"] for x in l["build_tools"]],l["build_graph"])
+          receipt={"status":"PYTHON_REFRESH_METADATA_CANDIDATE_REVIEW_ONLY","release":"20261201","release_source_commit":"f629dd15aab2fc16cfaf0ac089b620702e08d379","python":"3.13.18","python_asset":{"filename":"cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz","bytes":77344379,"sha256":"74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"},"pip_source_commit":"191854fba83d1c69534f974564af85632372d995","pip":d["pip"],"vendor_rows":[list(x) for x in rows],"queried":len(rows),"findings":findings,"response_sha256":hashlib.sha256(raw).hexdigest(),"runtime_nodes":rn,"runtime_edges":re_,"build_nodes":bn,"build_edges":be,"candidate_requires_repin":True,"artifact_bytes_downloaded":False,"binary_membership_verified":False,"native_abi_verified":False,"provenance_admitted":False,"security_approved":False,"build_authorized":False,"release_authorized":False}
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          (out/"python-refresh.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print("R4_PYTHON_REFRESH "+json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-python-refresh-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
