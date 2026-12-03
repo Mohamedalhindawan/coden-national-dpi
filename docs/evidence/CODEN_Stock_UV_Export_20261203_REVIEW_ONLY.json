@@ -1,0 +1,86 @@
+{
+  "schema": "coden.review.stock-uv-export.v1",
+  "status": "ACTUAL_OFFLINE_STOCK_LOCK_EXPORT_REVIEW_ONLY",
+  "date": "2026-12-03",
+  "baseline": "a4c4493204d65a6019e195f89c41404eb0620166",
+  "source": {
+    "artifact": 15757827490,
+    "archive": "CODEN_R4_Original_Source_REVIEW_ONLY.tar.gz",
+    "sha256": "f228a520da7aa7b44da204318f2f5d770f2adc5283042dc0f5397a7eb460c75b",
+    "upstream_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+    "lock_sha256": "71c5479cb609b60872a7cbd34da764a0804c2e50c2658dba1bb5255e180d3603",
+    "manifest_files_read": 6,
+    "unchanged_after_exports": true
+  },
+  "tool": "preinstalled uv 0.10.0; not the upstream 0.13.7 build tool pin",
+  "command": "uv export --frozen --offline --no-config --no-cache --no-python-downloads --no-default-groups --no-dev --no-emit-workspace --no-header --no-annotate --no-hashes --package ROOT",
+  "parallel_workers": 4,
+  "results": [
+    {
+      "root": "openhands-sdk",
+      "rc": 0,
+      "universal_lines": 137,
+      "target_active": 132,
+      "unknown_marker_records": 0,
+      "known_blocked_exact_versions": [
+        "lmnr-claude-code-proxy==0.1.23"
+      ]
+    },
+    {
+      "root": "openhands-tools",
+      "rc": 0,
+      "universal_lines": 343,
+      "target_active": 178,
+      "unknown_marker_records": 122,
+      "known_blocked_exact_versions": [
+        "browser-use-sdk==2.0.15",
+        "lmnr-claude-code-proxy==0.1.23"
+      ]
+    },
+    {
+      "root": "openhands-agent-server",
+      "rc": 0,
+      "universal_lines": 351,
+      "target_active": 186,
+      "unknown_marker_records": 122,
+      "known_blocked_exact_versions": [
+        "browser-use-sdk==2.0.15",
+        "lmnr-claude-code-proxy==0.1.23"
+      ]
+    },
+    {
+      "root": "openhands-workspace",
+      "rc": 0,
+      "universal_lines": 351,
+      "target_active": 186,
+      "unknown_marker_records": 122,
+      "known_blocked_exact_versions": [
+        "browser-use-sdk==2.0.15",
+        "lmnr-claude-code-proxy==0.1.23"
+      ]
+    }
+  ],
+  "target": {
+    "python": "3.13.15",
+    "os": "Linux",
+    "machine": "x86_64",
+    "extra": "",
+    "platform_release": "unspecified"
+  },
+  "marker_review": "Initial evaluation raised on empty platform_release; explicit unknowns preserved; numeric release sensitivity 0, 6.8.0, 9999 yields identical counts for each root. Unknowns not declared absent on actual runner.",
+  "r4_external_runtime_count": 126,
+  "decision": "Reuse uv for offline export and source comparison, not as a replacement for original modified 202-record lock or the proposed R4 exact target closure. Stock export retains two known blocked exact dependency versions. No new solver or replacement lock generated.",
+  "local_full_receipt": {
+    "filename": "CODEN_Stock_UV_Export_20261203_REVIEW_ONLY.json",
+    "bytes": 217377,
+    "sha256": "c2c77d1c4ac32a59d8b681aa8312807bbd0cf2aedad5a1f7f1c43d9c20904802"
+  },
+  "source_or_package_executed": false,
+  "package_downloaded": false,
+  "original_lock_recovered": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
