@@ -1,0 +1,62 @@
+{
+  "schema": "coden.review.model-run-evidence.v1",
+  "date": "2026-12-03",
+  "run_id": 47157461301,
+  "job_id": 144435311707,
+  "source_commit": "eaca208760c70fbb2c36f9172d6ff77461a8880f",
+  "artifact": {
+    "id": 15750334063,
+    "bytes": 2156,
+    "sha256": "d315252628f1ae55d7510188a32dd5d2b91d113ea4c8134b33b5bc1028fa8ce9",
+    "expires_at": "2026-12-10T17:01:27Z",
+    "local_crc_checked": true
+  },
+  "original_members": [
+    {
+      "name": "candidate.pyz",
+      "bytes": 2252,
+      "sha256": "c5e05755e32438367c1cdf6f20115c5dafb377dc177be204dbadf114ad1707ca"
+    },
+    {
+      "name": "review.json",
+      "bytes": 209,
+      "sha256": "b5b86d635f8d41d6d2c928d9efc0d965c622d84272f3728c151d87f17df8b470"
+    },
+    {
+      "name": "model_receipt.json",
+      "bytes": 422,
+      "sha256": "31a9a2d64b572ead9bbd7e1153c8373d7ad559de6a41e574f7eccc4323bc152e"
+    },
+    {
+      "name": "synthetic-scale.json",
+      "bytes": 443,
+      "sha256": "adfba08b8ed6018a55843bf687677deab4e4a4df3be986ff904bd4a2789e86b5"
+    }
+  ],
+  "exact_receipts_base64": {
+    "review.json": "eyJyZWxlYXNlX2F1dGhvcml6ZWQiOiBmYWxzZSwgInJldmlld19jYXNlcyI6IDMsICJyZXZpZXdfa2luZCI6ICJhdXRvbWF0ZWQgYXJ0aWZhY3QgYWNjZXB0YW5jZSIsICJzaGEyNTYiOiAiYzVlMDU3NTVlMzI0MzgzNjdjMWNkZjZmMjAxMTVjNWRhZmIzNzdkYzE3N2JlMjA0ZGJhZGYxMTRhZDE3MDdjYSIsICJzdGF0dXMiOiAiYXdhaXRpbmdfaHVtYW5fcmV2aWV3In0=",
+    "model_receipt.json": "ewogICJhcnRpZmFjdF9zaGEyNTYiOiAiYzVlMDU3NTVlMzI0MzgzNjdjMWNkZjZmMjAxMTVjNWRhZmIzNzdkYzE3N2JlMjA0ZGJhZGYxMTRhZDE3MDdjYSIsCiAgImJ1ZGdldF91c2QiOiAwLAogICJldmlkZW5jZV9raW5kIjogImxvY2FsX2NwdV9tb2RlbF93b3JrZmxvd19ldmVudF9hbmRfaW5kZXBlbmRlbnRfYWNjZXB0YW5jZSIsCiAgImluZGVwZW5kZW50X3Jldmlld19jYXNlcyI6IDMsCiAgIm1vZGVsIjogIlF3ZW4yLjUtQ29kZXItMC41Qi1JbnN0cnVjdC1RNF9LX00iLAogICJwYWlkX2NhbGxzIjogMCwKICAicmVsZWFzZV9hdXRob3JpemVkIjogZmFsc2UsCiAgInN0YXR1cyI6ICJhd2FpdGluZ19odW1hbl9yZXZpZXciLAogICJ0YXNrX2lkIjogIkNPREVOLVFVRVVFLVNVTU1BUlktMDQiLAogICJ2ZXJpZmllZF9jYXNlcyI6IDMKfQo=",
+    "synthetic-scale.json": "ewogICJhY3R1YWwiOiB7CiAgICAiYmxvY2tlZCI6IDE2LAogICAgIm5lZWRzX3JldmlldyI6IDE2LAogICAgInF1ZXVlZCI6IDMyCiAgfSwKICAiY2FuZGlkYXRlX3NoYTI1NiI6ICJjNWUwNTc1NWUzMjQzODM2N2MxY2RmNmYyMDExNWM1ZGFmYjM3N2RjMTc3YmUyMDRkYmFkZjExNGFkMTcwN2NhIiwKICAiZXhwZWN0ZWQiOiB7CiAgICAiYmxvY2tlZCI6IDE2LAogICAgIm5lZWRzX3JldmlldyI6IDE2LAogICAgInF1ZXVlZCI6IDMyCiAgfSwKICAia2luZCI6ICJzeW50aGV0aWNfcXVldWVfc3VtbWFyeV9zY2FsZSIsCiAgInBlcm11dGF0aW9uX2NoZWNrX3Bhc3NlZCI6IHRydWUsCiAgInJlYWxfcXVldWVfbW9kaWZpZWQiOiBmYWxzZSwKICAicmVsZWFzZV9hdXRob3JpemVkIjogZmFsc2UsCiAgInN0YXRlc19zaW11bGF0ZWQiOiA5NiwKICAic3RhdHVzIjogInBhc3NlZCIKfQo="
+  },
+  "summary": {
+    "visible_tests_passed": 3,
+    "withheld_tests_passed": 3,
+    "synthetic_states": 96,
+    "counts": {
+      "queued": 32,
+      "blocked": 16,
+      "needs_review": 16
+    },
+    "permutation_check_passed": true,
+    "paid_calls": 0,
+    "repeat_of_existing_task": false,
+    "review_discrepancy": "Generated if/elif, not separate if statements."
+  },
+  "limitations": [
+    "Only raw JSON receipts embedded; executable archive retained separately.",
+    "No real queue access, independent runtime admission or release."
+  ],
+  "candidate_promoted": false,
+  "live_sdk_verified": false,
+  "release_authorized": false
+}
