@@ -44,6 +44,16 @@ class FactoryQueueSummaryQwenTests(unittest.TestCase):
         self.assertNotIn("continue-on-error: true", flow)
         self.assertNotIn("schedule:", flow)
 
+    def test_control_is_separate_and_precedes_model(self):
+        flow = FLOW.read_text(encoding="utf-8")
+        self.assertIn("Operator-authored control only", flow)
+        self.assertIn("--source \"$RUNNER_TEMP/coden-control.py\"", flow)
+        self.assertIn("--output \"$RUNNER_TEMP/coden-control-run\"", flow)
+        self.assertLess(flow.index("Operator-authored control only"),
+                        flow.index("Invoke REAL Qwen model"))
+        self.assertIn("--output \"$RUNNER_TEMP/coden-model-run\"", flow)
+        self.assertIn("No control artifact is promoted", flow)
+
 
 if __name__ == "__main__":
     unittest.main()
