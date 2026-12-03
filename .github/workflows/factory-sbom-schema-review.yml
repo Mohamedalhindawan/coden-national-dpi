@@ -1,0 +1,91 @@
+name: CODEN offline CycloneDX evidence schema review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/factory-sbom-schema-review.yml'
+permissions: {}
+jobs:
+  schema-review:
+    if: github.event.repository.private == false && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: r4-external
+            path: docs/evidence/CODEN_R4_External_Candidates_REVIEW_ONLY.cdx.json
+            blob: 7b532e08bf3e26ac323792265992b62fee9f83d5
+            count: 128
+          - name: upstream-source-lock
+            path: docs/evidence/openhands-077f3fad/source-lock.cdx.json
+            blob: 4bba62e9ad3e832705b1d507c4bca6942a6cc878
+            count: 416
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Validate fixed evidence and reject invalid controls
+        env:
+          EVIDENCE_PATH: ${{ matrix.path }}
+          EVIDENCE_BLOB: ${{ matrix.blob }}
+          EVIDENCE_COUNT: ${{ matrix.count }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I - <<'PY'
+          import copy, hashlib, json, os, importlib.metadata
+          from pathlib import Path
+          from jsonschema import Draft7Validator
+          from referencing import Registry, Resource
+          from referencing.exceptions import NoSuchResource
+          from referencing.jsonschema import DRAFT7
+          def reject_remote(uri):
+              raise NoSuchResource(ref=uri)
+          def read(path, expected):
+              data = Path(path).read_bytes()
+              assert len(data) <= 256 * 1024
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              assert actual == expected, path
+              return json.loads(data)
+          root = Path("docs/evidence/upstream-gap-kit-20261203/cyclonedx-1.5/schema")
+          pins = {"bom-1.5.schema.json": "c149728127117c39317b795032ed6e9a92e2f950",
+                  "spdx.schema.json": "f04d013c74c48de35726e93e367f0f738f51135d",
+                  "jsf-0.82.schema.json": "f46bfb1e52731ad1280123ff3e2bd29bd18d4bc2"}
+          schemas = {name: read(root / name, pin) for name, pin in pins.items()}
+          registry = Registry(retrieve=reject_remote)
+          for schema in schemas.values():
+              Draft7Validator.check_schema(schema)
+              registry = registry.with_resource(schema["$id"], Resource.from_contents(schema, default_specification=DRAFT7))
+          validator = Draft7Validator(schemas["bom-1.5.schema.json"], registry=registry)
+          fixture = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+                     "components": [{"type": "library", "name": "synthetic", "licenses": [{"license": {"id": "MIT"}}]}]}
+          assert validator.is_valid(fixture)
+          controls = []
+          for key, value in [("bomFormat", "invalid"), ("specVersion", "1.2"), ("version", -1)]:
+              item = copy.deepcopy(fixture)
+              item[key] = value
+              controls.append(item)
+          item = copy.deepcopy(fixture)
+          item["components"][0]["licenses"][0]["license"]["id"] = "NOT-A-REAL-SPDX-ID"
+          controls.append(item)
+          item = copy.deepcopy(fixture)
+          item["components"][0]["type"] = "invalid"
+          controls.append(item)
+          assert all(not validator.is_valid(item) for item in controls)
+          data = read(os.environ["EVIDENCE_PATH"], os.environ["EVIDENCE_BLOB"])
+          assert len(data["components"]) == int(os.environ["EVIDENCE_COUNT"])
+          errors = list(validator.iter_errors(data))
+          receipt = {"evidence": os.environ["EVIDENCE_PATH"], "git_blob": os.environ["EVIDENCE_BLOB"],
+                     "components": len(data["components"]), "schema_valid": not errors,
+                     "schema_errors": len(errors), "error_locations": [{"path": list(e.absolute_path), "validator": e.validator} for e in errors[:20]],
+                     "negative_controls_rejected": len(controls), "positive_control_accepted": True,
+                     "validator": importlib.metadata.version("jsonschema"), "remote_resolution_allowed": False,
+                     "installed_inventory_verified": False, "security_approved": False, "independent_approval": False,
+                     "build_authorized": False, "installation_authorized": False, "release_authorized": False}
+          print(json.dumps(receipt, sort_keys=True))
+          if errors:
+              raise SystemExit(1)
+          PY
