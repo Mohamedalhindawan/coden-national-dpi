@@ -1,0 +1,61 @@
+{
+  "schema": "coden.review.model-run-evidence.v1",
+  "date": "2026-12-03",
+  "run_id": 45239038437,
+  "job_id": 144423661894,
+  "source_commit": "ca26c39c92f2dfcdb04eb5cb24c4e6a063554508",
+  "artifact": {
+    "id": 15750461800,
+    "bytes": 2211,
+    "sha256": "d7bb4f57589ad1e260e3cf73ff3c19d22423c7e139d2fd86f26b5cc05122ff29",
+    "expires_at": "2026-12-10T16:45:09Z",
+    "local_crc_checked": true
+  },
+  "original_members": [
+    {
+      "name": "candidate.pyz",
+      "bytes": 2136,
+      "sha256": "e011e317dc06efb6870978d40e4d17263a308c30655a565518006af23b564573"
+    },
+    {
+      "name": "model_receipt.json",
+      "bytes": 431,
+      "sha256": "1381b59b837427d072a6cb675ed2dacf213536b78a42f3453be1f904aa9c0237"
+    },
+    {
+      "name": "review.json",
+      "bytes": 209,
+      "sha256": "2f2b9a856fe0e494a2ead0e336b48492fdae5d6ef726ccf872436eeac453380c"
+    },
+    {
+      "name": "synthetic-scale.json",
+      "bytes": 342,
+      "sha256": "3d346342768860f4f9544287d22301e865168d509924f0b77723ea922ec29269"
+    }
+  ],
+  "exact_receipts_base64": {
+    "model_receipt.json": "ewogICJhcnRpZmFjdF9zaGEyNTYiOiAiZTAxMWUzMTdkYzA2ZWZiNjg3MDk3OGQ0MGU0ZDE3MjYzYTMwOGMzMDY1NWE1NjU1MTgwMDZhZjIzYjU2NDU3MyIsCiAgImJ1ZGdldF91c2QiOiAwLAogICJldmlkZW5jZV9raW5kIjogImxvY2FsX2NwdV9tb2RlbF93b3JrZmxvd19ldmVudF9hbmRfaW5kZXBlbmRlbnRfYWNjZXB0YW5jZSIsCiAgImluZGVwZW5kZW50X3Jldmlld19jYXNlcyI6IDMsCiAgIm1vZGVsIjogIlF3ZW4yLjUtQ29kZXItMC41Qi1JbnN0cnVjdC1RNF9LX00iLAogICJwYWlkX2NhbGxzIjogMCwKICAicmVsZWFzZV9hdXRob3JpemVkIjogZmFsc2UsCiAgInN0YXR1cyI6ICJhd2FpdGluZ19odW1hbl9yZXZpZXciLAogICJ0YXNrX2lkIjogIkNPREVOLU9TUy1BRE1JU1NJT04tQkxPQ0tFUlMtMDIiLAogICJ2ZXJpZmllZF9jYXNlcyI6IDMKfQo=",
+    "review.json": "eyJyZWxlYXNlX2F1dGhvcml6ZWQiOiBmYWxzZSwgInJldmlld19jYXNlcyI6IDMsICJyZXZpZXdfa2luZCI6ICJhdXRvbWF0ZWQgYXJ0aWZhY3QgYWNjZXB0YW5jZSIsICJzaGEyNTYiOiAiZTAxMWUzMTdkYzA2ZWZiNjg3MDk3OGQ0MGU0ZDE3MjYzYTMwOGMzMDY1NWE1NjU1MTgwMDZhZjIzYjU2NDU3MyIsICJzdGF0dXMiOiAiYXdhaXRpbmdfaHVtYW5fcmV2aWV3In0=",
+    "synthetic-scale.json": "ewogICJhY3R1YWxfYmxvY2tlcnMiOiAxNjgsCiAgImNhbmRpZGF0ZV9zaGEyNTYiOiAiZTAxMWUzMTdkYzA2ZWZiNjg3MDk3OGQ0MGU0ZDE3MjYzYTMwOGMzMDY1NWE1NjU1MTgwMDZhZjIzYjU2NDU3MyIsCiAgImV4cGVjdGVkX2Jsb2NrZXJzIjogMTY4LAogICJmbGFnc190ZXN0ZWQiOiAzMzYsCiAgImtpbmQiOiAic3ludGhldGljXzg0X3NvdXJjZV9zY2FsZV90ZXN0IiwKICAicmVhbF9zb3VyY2VfY2F0YWxvZ19tb2RpZmllZCI6IGZhbHNlLAogICJyZWxlYXNlX2F1dGhvcml6ZWQiOiBmYWxzZSwKICAic291cmNlX2VudHJpZXNfc2ltdWxhdGVkIjogODQsCiAgInN0YXR1cyI6ICJwYXNzZWQiCn0K"
+  },
+  "summary": {
+    "visible_tests_passed": 3,
+    "withheld_tests_passed": 3,
+    "synthetic_sources": 84,
+    "flags_tested": 336,
+    "expected_blockers": 168,
+    "actual_blockers": 168,
+    "paid_calls": 0,
+    "transform_imports_or_calls": 0,
+    "repeat_of_existing_task": true
+  },
+  "limitations": [
+    "Synthetic sources and flags only; no actual OSS licenses or vulnerabilities validated.",
+    "No new functionality claimed; rerun of existing bounded task.",
+    "Executable candidate not committed; original archive retained separately."
+  ],
+  "candidate_promoted": false,
+  "source_catalog_modified": false,
+  "live_sdk_verified": false,
+  "release_authorized": false
+}
