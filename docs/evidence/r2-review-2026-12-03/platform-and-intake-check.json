@@ -1,0 +1,61 @@
+{
+  "review_only": true,
+  "release_authorized": false,
+  "manifest_sha256": "b307d4bd91c3e2e9705aaf23872345b4910740deacdc08150ca8e7041a0c4819",
+  "checks": {
+    "glibc_2_34_x86_64_rejected": [],
+    "glibc_2_33_x86_64_rejected": [
+      "caio-0.12.10-cp313-cp313-manylinux_2_34_x86_64.whl",
+      "cryptography-50.0.0-cp311-abi3-manylinux_2_34_x86_64.whl"
+    ],
+    "glibc_2_34_aarch64_rejected": [
+      "MarkupSafe-3.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "aiohttp-3.14.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "caio-0.12.10-cp313-cp313-manylinux_2_34_x86_64.whl",
+      "cffi-2.0.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "charset_normalizer-3.4.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "cryptography-50.0.0-cp311-abi3-manylinux_2_34_x86_64.whl",
+      "fastuuid-0.14.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "frozenlist-1.8.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+      "hf_xet-1.1.10-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "jiter-0.16.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "litellm-1.108.3-cp310-abi3-manylinux_2_28_x86_64.whl",
+      "lupa-2.8-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "multidict-7.2.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "propcache-0.4.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl",
+      "pydantic_core-2.50.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "regex-2025.9.18-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "rpds_py-0.27.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sqlalchemy-2.1.8-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "tiktoken-0.12.0-cp313-cp313-manylinux_2_28_x86_64.whl",
+      "tokenizers-0.23.2-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "tree_sitter-0.26.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "tree_sitter_bash-0.25.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "watchfiles-1.1.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "websockets-15.0.1-cp313-cp313-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "yarl-1.25.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+    ]
+  },
+  "scanner_default_compressed_cap": 8388608,
+  "individually_over_cap": [
+    {
+      "name": "litellm",
+      "bytes": 36341841
+    },
+    {
+      "name": "botocore",
+      "bytes": 16368633
+    }
+  ],
+  "package_count": 126,
+  "method": "CPython 3.13; filename tags only; not runtime/ELF/library verification. No package download, install, build, or execution.",
+  "scope": "Existing strict scanner remains limited to its exact previously retained three wheels.",
+  "sources": [
+    "https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/",
+    "https://github.com/Mohamedalhindawan/coden-national-dpi/blob/7d66a6c1293f4e02f191badc7e0cc08492765abe/ai_factory/factory_wheel_notice_audit.py",
+    "https://github.com/Mohamedalhindawan/coden-national-dpi/issues/162#issuecomment-7170781769"
+  ]
+}
