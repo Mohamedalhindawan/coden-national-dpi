@@ -1,0 +1,81 @@
+{
+  "schema": "coden.review.model-run-evidence.v1",
+  "date": "2026-12-03",
+  "run_id": 45258515280,
+  "job_id": 144420184593,
+  "source_commit": "e462921bfbe6402eecf56e3a9f4e8d72b8f587c1",
+  "artifact": {
+    "id": 15749193718,
+    "bytes": 3935,
+    "sha256": "eb6e5f1f98b7864226a7f21be2c88800040739bc14cc98622a78968f320f4013",
+    "expires_at": "2026-12-10T16:40:20Z",
+    "local_crc_checked": true
+  },
+  "original_members": [
+    {
+      "name": "candidate.pyz",
+      "bytes": 2008,
+      "sha256": "8f5aa70de9688c2cfa2592f90a49775055922d1079a609f1031b3dfa93968ad9"
+    },
+    {
+      "name": "factory-v1-next-work-order.json",
+      "bytes": 3054,
+      "sha256": "ddfa76ec9cdfad2757cc87bddf23cbb94f879818c6371856d75654f303806fad"
+    },
+    {
+      "name": "model_receipt.json",
+      "bytes": 427,
+      "sha256": "a94f022cc4c834720e3b326e8c9a28e51e9a6dd31c17ef1a41ca056e81c61df6"
+    },
+    {
+      "name": "review.json",
+      "bytes": 209,
+      "sha256": "0034e83f37564f4769166bef978a93ca98b821d0a6bc74146eefcf4fb567556b"
+    },
+    {
+      "name": "worker-recovery-synthetic-scale.json",
+      "bytes": 457,
+      "sha256": "803e56e0137778548bf82731f36424f3c916f1d06a72256ac631014e91dcaad9"
+    }
+  ],
+  "exact_receipts_base64": {
+    "model_receipt.json": "ewogICJhcnRpZmFjdF9zaGEyNTYiOiAiOGY1YWE3MGRlOTY4OGMyY2ZhMjU5MmY5MGE0OTc3NTA1NTkyMmQxMDc5YTYwOWYxMDMxYjNkZmE5Mzk2OGFkOSIsCiAgImJ1ZGdldF91c2QiOiAwLAogICJldmlkZW5jZV9raW5kIjogImxvY2FsX2NwdV9tb2RlbF93b3JrZmxvd19ldmVudF9hbmRfaW5kZXBlbmRlbnRfYWNjZXB0YW5jZSIsCiAgImluZGVwZW5kZW50X3Jldmlld19jYXNlcyI6IDMsCiAgIm1vZGVsIjogIlF3ZW4yLjUtQ29kZXItMC41Qi1JbnN0cnVjdC1RNF9LX00iLAogICJwYWlkX2NhbGxzIjogMCwKICAicmVsZWFzZV9hdXRob3JpemVkIjogZmFsc2UsCiAgInN0YXR1cyI6ICJhd2FpdGluZ19odW1hbl9yZXZpZXciLAogICJ0YXNrX2lkIjogIkNPREVOLVYxLVdPUktFUi1SRUNPVkVSWS0wMyIsCiAgInZlcmlmaWVkX2Nhc2VzIjogMwp9Cg==",
+    "review.json": "eyJyZWxlYXNlX2F1dGhvcml6ZWQiOiBmYWxzZSwgInJldmlld19jYXNlcyI6IDMsICJyZXZpZXdfa2luZCI6ICJhdXRvbWF0ZWQgYXJ0aWZhY3QgYWNjZXB0YW5jZSIsICJzaGEyNTYiOiAiOGY1YWE3MGRlOTY4OGMyY2ZhMjU5MmY5MGE0OTc3NTA1NTkyMmQxMDc5YTYwOWYxMDMxYjNkZmE5Mzk2OGFkOSIsICJzdGF0dXMiOiAiYXdhaXRpbmdfaHVtYW5fcmV2aWV3In0=",
+    "worker-recovery-synthetic-scale.json": "ewogICJhY3R1YWxfcmVjb3ZlcnlfYWN0aW9ucyI6IDMyLAogICJjYW5kaWRhdGVfc2hhMjU2IjogIjhmNWFhNzBkZTk2ODhjMmNmYTI1OTJmOTBhNDk3NzUwNTU5MjJkMTA3OWE2MDlmMTAzMWIzZGZhOTM5NjhhZDkiLAogICJleHBlY3RlZF9yZWNvdmVyeV9hY3Rpb25zIjogMzIsCiAgImtpbmQiOiAiYWN0dWFsX3F3ZW5fZ2VuZXJhdGVkX3dvcmtlcl9yZWNvdmVyeV9tZXRyaWMiLAogICJwYWlkX2NhbGxzIjogMCwKICAicGxhbl9zZWN0aW9ucyI6IFsKICAgIDE5LAogICAgMjIsCiAgICA0OSwKICAgIDUxLAogICAgNjMsCiAgICA2NiwKICAgIDcyLAogICAgODAKICBdLAogICJyZWFsX3dvcmtlcl9tdXRhdGVkIjogZmFsc2UsCiAgInJlbGVhc2VfYXV0aG9yaXplZCI6IGZhbHNlLAogICJzYW5kYm94IjogImJ1YmJsZXdyYXAgMC4xMi4wIiwKICAid29ya2VyX3N0YXRlc19zaW11bGF0ZWQiOiA4MAp9Cg=="
+  },
+  "summary": {
+    "visible_tests_passed": 3,
+    "withheld_tests_passed": 3,
+    "synthetic_states": 80,
+    "expected_flags": 32,
+    "actual_flags": 32,
+    "paid_calls": 0,
+    "repeat_of_prior_candidate": true,
+    "review_discrepancy": "Generated if/elif rather than the two independent if statements requested."
+  },
+  "next_steps": [
+    {
+      "ref": 162,
+      "status": "BLOCKED"
+    },
+    {
+      "ref": 140,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "ref": 150,
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "ref": 169,
+      "status": "CANDIDATE_REVIEW_REQUIRED"
+    }
+  ],
+  "limitations": [
+    "Only three raw JSON receipts embedded; full archive retained separately. Work-order and candidate hashes recorded but bytes not embedded.",
+    "Automated tests do not constitute independent admission."
+  ],
+  "candidate_promoted": false,
+  "live_sdk_verified": false,
+  "release_authorized": false
+}
