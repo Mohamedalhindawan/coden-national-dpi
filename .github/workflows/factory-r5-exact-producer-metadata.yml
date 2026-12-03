@@ -1,0 +1,86 @@
+name: CODEN R5 exact producer metadata review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-exact-producer-metadata.yml
+permissions:
+  contents: read
+jobs:
+  public-exact-metadata:
+    if: github.event.action == 'synchronize' && github.event.before == 'e0f5fcd30bfdf11a2d8a52aeb1d419384965bbd8' && github.head_ref == 'review/r5-provenance-subset-20261203' && github.base_ref == 'review/r5-python-remediation-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Fetch bounded public checksum and attestation metadata only
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, re
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlsplit
+          DIGEST="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          NAME="cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          class RestrictedRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  p=urlsplit(newurl)
+                  if p.scheme!="https" or p.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"):
+                      raise ValueError("unapproved redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          opener=build_opener(RestrictedRedirect())
+          def get(url,limit):
+              with opener.open(Request(url,headers={"User-Agent":"CODEN-R5-public-metadata-review","Accept":"application/json" if "api.github.com" in url else "application/octet-stream"}),timeout=30) as r:
+                  body=r.read(limit+1)
+              if len(body)>limit: raise ValueError("metadata bound exceeded")
+              return body
+          out=Path("evidence"); out.mkdir(exist_ok=True)
+          report={"status":"REVIEW_ONLY","checksum_manifest_verified":False,"exact_subject_found":False,"individual_signature_verified":False,"archive_downloaded":False,"independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          try:
+              checks=get("https://github.com/astral-sh/python-build-standalone/releases/download/20261201/SHA256SUMS",142210)
+              assert len(checks)==142210 and hashlib.sha256(checks).hexdigest()=="a051a3a0f56c2c3af4f2cc27c5a169a27ed08262b7b1fda8d1c4fae9386df544"
+              matches=[line for line in checks.decode().splitlines() if line.split()[-1].lstrip("*")==NAME]
+              assert len(matches)==1 and matches[0].split()[0]==DIGEST
+              report["checksum_manifest_verified"]=True
+              report["checksum_manifest_sha256"]=hashlib.sha256(checks).hexdigest()
+              report["checksum_entry"]=matches[0]
+          except Exception as exc:
+              report["checksum_error"]=type(exc).__name__+": "+str(exc)[:240]
+          try:
+              # Public exact-digest metadata only; no user token or archive retrieval.
+              raw=get("https://api.github.com/repos/astral-sh/python-build-standalone/attestations/sha256:"+DIGEST,4*1024*1024)
+              obj=json.loads(raw)
+              entries=obj["attestations"]
+              assert isinstance(entries,list) and 0<len(entries)<=20
+              statements=[]
+              for row in entries:
+                  bundle=row["bundle"]
+                  env=bundle["dsseEnvelope"]
+                  payload=base64.b64decode(env["payload"],validate=True)
+                  assert len(payload)<=2*1024*1024
+                  stmt=json.loads(payload)
+                  matches=[x for x in stmt.get("subject",[]) if x.get("digest",{}).get("sha256")==DIGEST and x.get("name","").split("/")[-1]==NAME]
+                  if matches:
+                      pred=stmt.get("predicate",{})
+                      build=pred.get("buildDefinition",{})
+                      statements.append({"predicate_type":stmt.get("predicateType"),"subject":matches,"builder":pred.get("runDetails",{}).get("builder"),"external_parameters":build.get("externalParameters"),"resolved_dependencies":build.get("resolvedDependencies"),"signature_count":len(env.get("signatures",[])),"transparency_entry_count":len(bundle.get("verificationMaterial",{}).get("tlogEntries",[]))})
+              assert statements
+              report.update(exact_subject_found=True,attestation_response_sha256=hashlib.sha256(raw).hexdigest(),statements=statements)
+              # Do not label decoded signed statements as authenticated until independent
+              # signature, issuer, subject, provenance and transparency verification.
+              (out/"public-attestation-response.json").write_bytes(raw)
+          except Exception as exc:
+              report["attestation_error"]=type(exc).__name__+": "+str(exc)[:240]
+          report["status"]="EXACT_METADATA_MATCH_REVIEW_ONLY" if report["checksum_manifest_verified"] and report["exact_subject_found"] else "PARTIAL_METADATA_REVIEW_BLOCKED"
+          (out/"metadata-receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          # Only emit compact sanitized state, not potentially untrusted statement fields.
+          print("R5_EXACT_METADATA "+json.dumps({k:v for k,v in report.items() if k!="statements"},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-exact-producer-metadata-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
