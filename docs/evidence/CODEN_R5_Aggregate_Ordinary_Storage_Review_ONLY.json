@@ -1,0 +1,104 @@
+{
+  "schema": "coden.review.r5.aggregate-ordinary-storage.v1",
+  "status": "SYNTHETIC_ORDINARY_STORAGE_BOUNDARY_PASS_NOT_ADMITTED",
+  "baseline": "7fad3223449e5afdd2f4bc6f26cabdc89b54cca4",
+  "run": 47204037038,
+  "profiles": [
+    {
+      "profile": "build",
+      "job": 144603176917,
+      "artifact": 15773243754,
+      "zip_bytes": 1191,
+      "zip_sha256": "83eed7762ab9b17dc2e5fa14c0750a87d445673af55fb1b280f35459fe5b87fb",
+      "input_capacity_bytes": 83886080,
+      "writable_capacity_bytes": 922746880,
+      "input_bytes": 78385152,
+      "input_sha256": "992d629750ff64760ac942007d33ebef1da72f251eda7c7e9e9b18ea4497d219",
+      "writable_used_bytes": 456679424,
+      "combined_observed_bytes": 535064576,
+      "headroom_bytes": 471568384,
+      "memory_peak_bytes": 936546304,
+      "artifact_hash_and_crc_verified": true,
+      "input_hash_unchanged": true,
+      "overflow_errno": 28,
+      "child_same_cgroup": true,
+      "detached_child_same_cgroup": true,
+      "cleanup": [
+        "SERVICE_inactive",
+        "CGROUP_REMOVED",
+        "MOUNT_UNMOUNTED_AND_REMOVED",
+        "MOUNT_UNMOUNTED_AND_REMOVED"
+      ],
+      "auxiliary_denials": 7,
+      "pty_denials": 2,
+      "write_denials": 2,
+      "input_inodes": 4096,
+      "writable_inodes": 57344
+    },
+    {
+      "profile": "runtime-noninteractive-storage",
+      "job": 144603177420,
+      "artifact": 15774406369,
+      "zip_bytes": 1200,
+      "zip_sha256": "dcdba4dbef522557e27eb5c3f6fd4c825b850bb1ff41614cec848b3408fef89a",
+      "input_capacity_bytes": 184549376,
+      "writable_capacity_bytes": 822083584,
+      "input_bytes": 180797440,
+      "input_sha256": "b856555a852763a63d33c17e8fea8798d243bdc3d7ba5df23c822f152e5535e5",
+      "writable_used_bytes": 766074880,
+      "combined_observed_bytes": 946872320,
+      "headroom_bytes": 59760640,
+      "memory_peak_bytes": 835174400,
+      "artifact_hash_and_crc_verified": true,
+      "input_hash_unchanged": true,
+      "overflow_errno": 28,
+      "child_same_cgroup": true,
+      "detached_child_same_cgroup": true,
+      "cleanup": [
+        "SERVICE_inactive",
+        "CGROUP_REMOVED",
+        "MOUNT_UNMOUNTED_AND_REMOVED",
+        "MOUNT_UNMOUNTED_AND_REMOVED"
+      ],
+      "auxiliary_denials": 7,
+      "pty_denials": 2,
+      "write_denials": 2,
+      "input_inodes": 4096,
+      "writable_inodes": 57344
+    }
+  ],
+  "limits": {
+    "aggregate_ordinary_bytes": 1006632960,
+    "aggregate_ordinary_inodes": 61440,
+    "cpu": 2,
+    "ram": 4294967296,
+    "swap": 0,
+    "pids": 128,
+    "fixture_seconds": 90
+  },
+  "local_report": {
+    "bytes": 3556,
+    "sha256": "22fda1e230116a61d7b365550916ad2670bd5ba17c17a34a4fbfb37063397239"
+  },
+  "tests": [
+    {
+      "job": 144603175631,
+      "lines": [
+        "2026-12-03T21:12:21.2718715Z Ran 664 tests in 12.504s",
+        "2026-12-03T21:12:21.2718848Z OK (skipped=1)",
+        "2026-12-03T21:12:23.7943063Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "limitations": [
+    "Both ordinary tmpfs capacity ceilings sum to 960 MiB. Read-only input file and writable pre-overflow usage measured from synthetic data, not actual build/install peak.",
+    "Auxiliary aggregate accounting and current target rootless container admission remain unproven. Noninteractive PTY denial is not interactive agent PTY admission.",
+    "No actual package, source build, model or agent execution; original conditional approvals not consumed, replacement inputs not independently approved."
+  ],
+  "actual_build": false,
+  "actual_installation": false,
+  "aggregate_auxiliary_resources_proven": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
