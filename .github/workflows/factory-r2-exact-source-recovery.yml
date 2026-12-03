@@ -1,0 +1,193 @@
+name: CODEN R2 exact source patch recovery (review only)
+
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r2-exact-source-recovery.yml
+
+permissions:
+  contents: read
+
+jobs:
+  source-recovery:
+    if: >-
+      github.event.action == 'opened' &&
+      github.head_ref == 'review/r2-exact-source-recovery-20261203' &&
+      github.base_ref == 'review/r3-runtime-wheel-lock-20261203' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GIT_CONFIG_NOSYSTEM: "1"
+      GIT_CONFIG_GLOBAL: /dev/null
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Read preserved review materials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: review
+      - name: Checkout exact public upstream source for static review only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: OpenHands/software-agent-sdk
+          ref: 077f3fad6d31cd852be5c87176e0a93c3b446126
+          persist-credentials: false
+          fetch-depth: 1
+          path: upstream
+          submodules: false
+          lfs: false
+      - name: Reproduce historical source edits and verify exact patch identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence
+          test "$(git -C upstream rev-parse HEAD)" = 077f3fad6d31cd852be5c87176e0a93c3b446126
+          test -z "$(git -C upstream status --porcelain)"
+          python3 -I -B - <<'PY'
+          import ast, hashlib, json, subprocess, tomllib
+          from pathlib import Path
+          root = Path("upstream")
+          evidence = Path("evidence")
+          def git(*args):
+              return subprocess.check_output(["git", "-C", str(root), *args])
+          def blob(path):
+              raw = path.read_bytes()
+              return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          def edit(path, old, new):
+              raw = path.read_text(encoding="utf-8")
+              assert raw.count(old) == 1, str(path)
+              path.write_text(raw.replace(old, new, 1), encoding="utf-8")
+          sdk = root / "openhands-sdk/pyproject.toml"
+          tools = root / "openhands-tools/pyproject.toml"
+          top = root / "pyproject.toml"
+          server = root / "openhands-agent-server/openhands/agent_server"
+          router = server / "tool_router.py"
+          config = server / "config.py"
+          spec = server / "agent-server.spec"
+          laminar = root / "openhands-sdk/openhands/sdk/observability/laminar.py"
+          original = {
+              top:"89afbb8a0b5a28b51bf6999fb490bb9b8e0c0c83",
+              sdk:"1304f0106a4229451882dcf28501df594a921d15",
+              tools:"a3dcf37c0cc35f2109282b8e682ed96f8f7d744f",
+              router:"c79975f466b2f6fb841ca4b56a863c400f5234b5",
+              config:"a5cddce61e99d6ebf32a1eaca9dc623b19e55151",
+              spec:"9cb330d45e4ba8f49259b571167dfd567cc43430",
+              laminar:"d167cc3b8065159d06ddf9763698a244d6de557f",
+          }
+          assert all(blob(p)==h for p,h in original.items())
+          # Replay the exact recorded producer transformations. Never import or execute upstream.
+          for path, remove in [(sdk, ["lmnr>=0.7.60,<0.8.0"]),
+                               (tools, ["browser-use>=0.8.0", "func-timeout>=4.3.5"])]:
+              for req in remove:
+                  edit(path, '    "'+req+'",\n', "")
+          edit(top, "[tool.uv]\n", "[tool.uv]\nenvironments = [\"sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'\"]\n")
+          edit(tools, '    "tom-swe>=1.0.3",\n', "")
+          edit(tools, "[project.urls]", '[project.optional-dependencies]\ntom-consult = ["tom-swe>=1.0.3"]\n\n[project.urls]')
+          assert blob(sdk) == "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614"
+          assert blob(tools) == "aa80db6e06c55fd8c9842e0fae77ebd150851780"
+          manifests = git("diff", "--", "*pyproject.toml")
+          (evidence/"optional-tom-reconstructed.patch").write_bytes(manifests)
+          expected_manifest = "03975e58f3606f67a9458eae3a28a4076d58296805ab20a537986f03fbe8cf50"
+          manifest_match = hashlib.sha256(manifests).hexdigest() == expected_manifest
+          forbidden = ("openhands.tools.browser_use","openhands.tools.tom_consult","openhands.tools.utils.timeout","browser_use","browser_use_sdk","func_timeout","lmnr","lmnr_claude_code_proxy","tom_swe")
+          for name in ("register_default_tools","register_builtins_agents","register_gemini_tools"):
+              edit(router, name+"(enable_browser=True)",name+"(enable_browser=False)")
+          edit(config,"enable_browser: bool = Field(\n        default=True,","enable_browser: bool = Field(\n        default=False,")
+          edit(config,'    @field_validator("session_api_keys")','    @field_validator("enable_browser")\n    @classmethod\n    def reject_coding_browser(cls, value: bool) -> bool:\n        if value:\n            raise ValueError("Browser is unavailable in the CODEN coding profile")\n        return value\n\n    @field_validator("session_api_keys")')
+          edit(spec,'        *collect_data_files("openhands.tools.browser_use", includes=["js/*.js"]),\n','')
+          edit(spec,'        *collect_submodules("openhands.tools"),','        *collect_submodules("openhands.tools", filter=lambda name: not any(name == prefix or name.startswith(prefix + ".") for prefix in '+repr(forbidden[:3])+')),')
+          edit(spec,"    excludes=[\n","    excludes=[\n"+''.join('        '+repr(n)+',\n' for n in forbidden))
+          raw = laminar.read_text(encoding="utf-8")
+          start=raw.index("def should_enable_observability() -> bool:")
+          end=raw.index("\ndef _is_otel_backend_laminar()",start)
+          body="def should_enable_observability() -> bool:\n    # Laminar unavailable; local operator audit remains independent.\n    if any(get_env(key) for key in _OBSERVABILITY_ENV_KEYS) or 'lmnr' in sys.modules:\n        raise RuntimeError('Laminar unavailable in CODEN coding profile')\n    return False\n\n"
+          laminar.write_text(raw[:start]+body+raw[end:], encoding="utf-8")
+          for p in (router,config,spec,laminar):
+              ast.parse(p.read_text(encoding="utf-8"))
+          for p in (top,sdk,tools):
+              tomllib.loads(p.read_text(encoding="utf-8"))
+          patch = git("diff","--","*pyproject.toml","*.py","*.spec")
+          expected = "0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f"
+          digest = hashlib.sha256(patch).hexdigest()
+          candidate = evidence/"coding-profile-source-reconstructed.patch"
+          candidate.write_bytes(patch)
+          actual = {str(p.relative_to(root)):blob(p) for p in original}
+          report = {"status":"REVIEW_ONLY","upstream_commit":"077f3fad6d31cd852be5c87176e0a93c3b446126",
+                    "original_input_blobs_verified":len(original),"patched_blobs":actual,
+                    "optional_manifest_sha256":hashlib.sha256(manifests).hexdigest(),
+                    "optional_manifest_exact":manifest_match,
+                    "profile_patch_bytes":len(patch),"profile_patch_sha256":digest,
+                    "profile_patch_exact":digest==expected,
+                    "notice_apply_reverse_verified":False,"source_execution":False,
+                    "source_build_authorized":False,"release_authorized":False}
+          def save():
+              (evidence/"reconstruction-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          save()
+          assert set(git("diff","--name-only").decode().splitlines()) == set(actual)
+          git("diff","--check")
+          # A mismatch is evidence, never a substituted pin.
+          assert manifest_match, "historical optional manifest differs"
+          assert len(patch)==6522 and digest==expected, "historical profile patch differs"
+          candidate.rename(evidence/"coding-profile-source.patch")
+          git("apply","--reverse","--check",str((evidence/"coding-profile-source.patch").resolve()))
+          report["base_reverse_check_verified"]=True
+          save()
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Verify notice amendment on exact reconstructed source and reverse
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json,subprocess,tomllib
+          from pathlib import Path
+          root=Path("upstream")
+          evidence=Path("evidence")
+          report_path=evidence/"reconstruction-review.json"
+          report=json.loads(report_path.read_text())
+          assert report["profile_patch_exact"] is True
+          notice=Path("review/docs/evidence/r2-original-metadata/CODEN_R2_Notice_Amendment_PROPOSED.patch").resolve()
+          raw=notice.read_bytes()
+          assert len(raw)==6469 and hashlib.sha256(raw).hexdigest()=="9cc84596a0c04e261aaf30b0b59c3a5ae3c2e26854ac158fbdee512cddb7a655"
+          receipt=json.loads(Path("review/docs/evidence/r2-original-metadata/CODEN_R2_Notice_Amendment_Receipt.json").read_text())
+          roots=receipt["roots"]
+          def blob(p):
+              b=p.read_bytes()
+              return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+          def run(*args):
+              subprocess.run(["git","-C",str(root),*args],check=True)
+          def manifest(r):
+              return tomllib.loads((root/r/"pyproject.toml").read_text())
+          before={r:manifest(r)["project"]["dependencies"] for r in roots}
+          assert {r:blob(root/r/"pyproject.toml") for r in roots}==receipt["source_blobs_after_r2"]
+          assert all(not (root/r/"LICENSE").exists() for r in roots)
+          run("apply","--check",str(notice))
+          run("apply",str(notice))
+          assert {r:blob(root/r/"pyproject.toml") for r in roots}==receipt["source_blobs_after_proposed_notice"]
+          assert all(blob(root/r/"LICENSE")==receipt["source_notice_git_blob"] for r in roots)
+          assert all(manifest(r)["project"]["dependencies"]==before[r] for r in roots)
+          assert all(manifest(r)["project"]["license"]=="MIT" and manifest(r)["project"]["license-files"]==["LICENSE"] for r in roots)
+          run("apply","--reverse","--check",str(notice))
+          run("apply","--reverse",str(notice))
+          assert {r:blob(root/r/"pyproject.toml") for r in roots}==receipt["source_blobs_after_r2"]
+          assert all(not (root/r/"LICENSE").exists() for r in roots)
+          report.update(notice_apply_reverse_verified=True,root_manifest_matches=4,
+                        notice_matches=4,dependencies_unchanged=True,
+                        dependency_declaration_count=sum(map(len,before.values())))
+          report_path.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Preserve only static review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r2-exact-source-recovery-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7

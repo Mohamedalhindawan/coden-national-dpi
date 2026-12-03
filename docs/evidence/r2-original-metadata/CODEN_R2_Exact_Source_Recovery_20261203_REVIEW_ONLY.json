@@ -1,0 +1,56 @@
+{
+  "schema": "coden.review.source-recovery-final.v1",
+  "status": "EXACT_SOURCE_PATCH_RECOVERED_REVIEW_ONLY",
+  "source_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+  "run_id": 47161222148,
+  "job_id": 144448912954,
+  "artifact": {
+    "id": 15753656737,
+    "bytes": 4228,
+    "sha256": "81cd52bf0ca9f2b57546616303957ba0b35b33628f7c23b67f8ad8fdd06b1785",
+    "local_crc_verified": true
+  },
+  "profile_patch": {
+    "bytes": 6522,
+    "sha256": "0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f",
+    "git_blob": "65f796087f3ba0ca053f4eaef479a06cff5f79dd",
+    "remote_commit": "36f891c1b29a0d6584cb0d21c60bec40e26fcf38"
+  },
+  "optional_manifest_patch": {
+    "bytes": 1737,
+    "sha256": "03975e58f3606f67a9458eae3a28a4076d58296805ab20a537986f03fbe8cf50",
+    "git_blob": "7f608bd43a5b3a4726a7eb784589061ffc49a41a",
+    "remote_commit": "9e9291db9817e89aeba739b425c97f8e10e3c336"
+  },
+  "source_input_blobs_verified": 7,
+  "corrected_spec_blob": "db92aa7e47f62f87481f0879964d73e9ac39eea3",
+  "initial_manual_patch_rejected": true,
+  "notice": {
+    "apply_reverse_verified": true,
+    "root_manifest_matches": 4,
+    "notice_matches": 4,
+    "direct_declarations_unchanged": true,
+    "adopted": false
+  },
+  "local_requirements_review": {
+    "direct_version_constraints_passed": 45,
+    "direct_total": 45,
+    "optional_declarations": 6,
+    "total": 51,
+    "build_version_constraints_passed": 8,
+    "build_total": 8,
+    "report_sha256": "f2288ae208dd050537d72e8c41e5fa1f32f896ea0670f68c14a2a53b06b8a625",
+    "method": "Exact-source requirement declarations transcribed into local packaging PEP508/440 checks against R3 selected versions; extras/transitive closure not proven."
+  },
+  "archive": {
+    "bytes": 10430,
+    "sha256": "35b17b71e74a846a9d05cdc80c8f7fdc4e89063eb6d739fe4c38e8f09a27078a"
+  },
+  "remaining": [
+    "Original modified 202-record uv.lock unavailable",
+    "Actual four root wheel builds",
+    "Independent review/admission and verified resource containment"
+  ],
+  "source_build_authorized": false,
+  "release_authorized": false
+}

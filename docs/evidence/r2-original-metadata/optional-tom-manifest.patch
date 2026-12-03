@@ -1,0 +1,43 @@
+diff --git a/openhands-sdk/pyproject.toml b/openhands-sdk/pyproject.toml
+index 1304f01..92a0a21 100644
+--- a/openhands-sdk/pyproject.toml
++++ b/openhands-sdk/pyproject.toml
+@@ -23,7 +23,6 @@ dependencies = [
+     "python-json-logger>=4.2.0",
+     "tenacity>=9.1.2",
+     "websockets>=12",
+-    "lmnr>=0.7.60,<0.8.0",
+     "tree-sitter>=0.26.1",
+     "tree-sitter-bash>=0.25",
+ ]
+diff --git a/openhands-tools/pyproject.toml b/openhands-tools/pyproject.toml
+index a3dcf37..aa80db6 100644
+--- a/openhands-tools/pyproject.toml
++++ b/openhands-tools/pyproject.toml
+@@ -15,11 +15,11 @@ dependencies = [
+     "libtmux>=0.62.0",
+     "psutil>=7.2.2",
+     "pydantic>=2.14.3",
+-    "browser-use>=0.8.0",
+-    "func-timeout>=4.3.5",
+-    "tom-swe>=1.0.3",
+ ]
+ 
++[project.optional-dependencies]
++tom-consult = ["tom-swe>=1.0.3"]
++
+ [project.urls]
+ Source = "https://github.com/OpenHands/software-agent-sdk"
+ Homepage = "https://github.com/OpenHands/software-agent-sdk"
+diff --git a/pyproject.toml b/pyproject.toml
+index 89afbb8..f3132ca 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -4,6 +4,7 @@ members = ["openhands-sdk", "openhands-tools", "openhands-workspace", "openhands
+ 
+ # Security: Apply workspace-wide dependency guardrails.
+ [tool.uv]
++environments = ["sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'"]
+ exclude-newer = "7 days"  # Avoid packages uploaded in the last 7 days.
+ exclude-newer-package = { lmnr = "2026-08-23T00:00:00Z", certifi = "2026-10-21T00:00:00Z", pip = "2026-10-21T00:00:00Z" }  # lmnr: allow 0.7.60 streaming-token fix through the 7-day guardrail; certifi/pip: allow eMudhra CA distrust fix (GHSA-6q48-6c7w-9gw2) through the 7-day guardrail
+ constraint-dependencies = [
