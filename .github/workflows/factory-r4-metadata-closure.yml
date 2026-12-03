@@ -1,0 +1,178 @@
+name: CODEN R4 target dependency closure (review only)
+
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r4-metadata-closure.yml
+
+permissions:
+  contents: read
+
+jobs:
+  closure:
+    if: >-
+      github.event.action == 'opened' &&
+      github.head_ref == 'review/r4-metadata-closure-20261203' &&
+      github.base_ref == 'review/r2-recovery-integrity-tests-20261203' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: OpenHands/software-agent-sdk
+          ref: 077f3fad6d31cd852be5c87176e0a93c3b446126
+          persist-credentials: false
+          fetch-depth: 1
+          path: upstream
+          submodules: false
+          lfs: false
+      - name: Verify exact wheel metadata and target dependency closure
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git -C upstream rev-parse HEAD)" = 077f3fad6d31cd852be5c87176e0a93c3b446126
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, re, tomllib
+          from pathlib import Path
+          from email import policy
+          from email.parser import BytesParser
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlsplit
+          from concurrent.futures import ThreadPoolExecutor
+          try:
+              import packaging
+              from packaging.requirements import Requirement
+              from packaging.utils import canonicalize_name
+              from packaging.version import Version
+              from packaging.specifiers import SpecifierSet
+          except ImportError:
+              from pip._vendor import packaging
+              from pip._vendor.packaging.requirements import Requirement
+              from pip._vendor.packaging.utils import canonicalize_name
+              from pip._vendor.packaging.version import Version
+              from pip._vendor.packaging.specifiers import SpecifierSet
+          ENV={'implementation_name':'cpython','implementation_version':'3.13.15','os_name':'posix','platform_machine':'x86_64','platform_python_implementation':'CPython','platform_release':'','platform_system':'Linux','platform_version':'','python_full_version':'3.13.15','python_version':'3.13','sys_platform':'linux'}
+          def closure(packages, initial):
+              extras={n:set(initial.get(n,())) for n in packages}
+              edges=set(); errors=set()
+              while True:
+                  changed=False
+                  for n,(version,requirements) in sorted(packages.items()):
+                      for raw in requirements:
+                          req=Requirement(raw); marker=str(req.marker or '')
+                          if any(v in marker for v in ('platform_release','platform_version','dependency_groups')):
+                              errors.add((n,raw,'unsupported marker')); continue
+                          if req.marker and not any(req.marker.evaluate({**ENV,'extra':e}) for e in ['']+sorted(extras[n])): continue
+                          target=canonicalize_name(req.name)
+                          if req.url or target not in packages:
+                              errors.add((n,raw,'URL or missing dependency')); continue
+                          if not req.specifier.contains(Version(packages[target][0]),prereleases=True):
+                              errors.add((n,raw,'version mismatch')); continue
+                          edges.add((n,target,raw))
+                          new={canonicalize_name(e) for e in req.extras}-extras[target]
+                          if new: extras[target].update(new); changed=True
+                  if not changed: break
+              return {'edges':[list(e) for e in sorted(edges)],'errors':[list(e) for e in sorted(errors)],'active_extras':sorted([n,e] for n,es in extras.items() for e in es)}
+          assert not closure({'root':('1',['child[feature]>=2']),'child':('2',['leaf==3; extra == "feature"']),'leaf':('3',[])}, {})['errors']
+          assert len(closure({'root':('1',['missing>=1','child>=3']),'child':('2',[])},{})['errors'])==2
+          assert not closure({'root':('1',['missing; sys_platform == "win32"'])},{})['errors']
+          e=Path('review/docs/evidence')
+          def load(path, expected):
+              raw=path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==expected, str(path)
+              return json.loads(raw)
+          r3=load(e/'CODEN_R2_Runtime_Wheel_Lock_R3_REVIEW_ONLY.json','55dd5dc99a938b217b85b42cebc1df3a03007bbe82ea1b30f26872b4c22f6d18')
+          orig=e/'r2-original-metadata'
+          rem=load(orig/'modeb-r2-remediation-candidate.json','35147ce68c413cae772c9afe3782e0f3e3e07c7e9e5ba12a8324b199c7fb98f2')
+          build=load(orig/'root-wheel-build-manifest-UNAPPROVED.json','f396d96fe5e8f3cf1f38c2c786f749929f4bc3cc40cd9470a590c43facb9d19b')
+          assert len(r3['runtime_wheels'])==126 and len(r3['build_tools'])==3
+          m={x['name']:x for x in rem['rows']}
+          b={x['name']:x for x in build['build_tools']}
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError('redirect denied')
+          def metadata(item, scope):
+              n=item['name']; u=item['url']; p=urlsplit(u)
+              assert p.scheme=='https' and p.netloc=='files.pythonhosted.org' and not p.query and not p.fragment
+              assert p.path.startswith('/packages/') and p.path.rsplit('/',1)[-1]==item['filename'] and u.endswith('.whl')
+              assert re.fullmatch('[0-9a-f]{64}',item['sha256'])
+              if scope=='runtime':
+                  ref=m[n]
+                  assert all(item[k]==ref[k] for k in ('name','version','filename','sha256','url','compressed_bytes'))
+                  expected=ref['historical_metadata_sha256']
+              else:
+                  ref=b[n]
+                  assert ref['version']==item['version'] and ref['wheel']['hash']=='sha256:'+item['sha256'] and ref['wheel']['url']==u
+                  expected=next(v for k,v in ref['retained_member_sha256'].items() if k==n+'-'+item['version']+'.dist-info/METADATA')
+              with build_opener(NoRedirect()).open(Request(u+'.metadata',headers={'User-Agent':'CODEN-R4-static-review'}),timeout=15) as resp:
+                  raw=resp.read(524289)
+              assert len(raw)<=524288
+              actual=hashlib.sha256(raw).hexdigest()
+              assert actual==expected, 'metadata hash mismatch'
+              msg=BytesParser(policy=policy.default).parsebytes(raw)
+              assert canonicalize_name(msg['Name'])==n and Version(msg['Version'])==Version(item['version'])
+              rp=str(msg.get('Requires-Python',''))
+              assert SpecifierSet(rp).contains(Version(ENV['python_full_version']),prereleases=True)
+              return {**item,'metadata_sha256':actual,'requires_python':rp,'requires_dist':list(map(str,msg.get_all('Requires-Dist',[]))),'provides_extra':list(map(str,msg.get_all('Provides-Extra',[])))}
+          out=Path('evidence'); out.mkdir(exist_ok=True)
+          jobs=[(x,'runtime') for x in r3['runtime_wheels']]+[(x,'build') for x in r3['build_tools']]
+          def guarded(job):
+              try: return (job[1],metadata(*job),None)
+              except Exception as exc: return (job[1],None,{'name':job[0]['name'],'scope':job[1],'error':type(exc).__name__+': '+str(exc)[:250]})
+          with ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(guarded,jobs))
+          errors=[x[2] for x in results if x[2]]
+          report={'status':'BLOCKED' if errors else 'METADATA_VERIFIED','metadata_verified':len(results)-len(errors),'metadata_total':len(results),'errors':errors,'wheel_downloaded':False,'installation_authorized':False,'build_authorized':False,'release_authorized':False}
+          (out/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('R4_METADATA '+json.dumps(report,sort_keys=True))
+          assert not errors, 'metadata verification failed; no new lock'
+          roots=[]
+          patched={'openhands-sdk':'92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614','openhands-tools':'aa80db6e06c55fd8c9842e0fae77ebd150851780'}
+          def gitblob(raw): return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+          for row in r3['workspace_roots']:
+              n=row['name']; p=Path('upstream')/n/'pyproject.toml'
+              assert gitblob(p.read_bytes())==row['pyproject_blob']
+              if n in patched: p=e/'r2-reconstructed-manifests'/n/'pyproject.toml'
+              raw=p.read_bytes(); assert gitblob(raw)==patched.get(n,row['pyproject_blob'])
+              doc=tomllib.loads(raw.decode()); project=doc['project']
+              assert project['name']==n and project['version']==row['version']
+              roots.append({**row,'effective_pyproject_blob':gitblob(raw),'requires_dist':project['dependencies'],'requires_python':project['requires-python'],'build_requires':doc['build-system']['requires']})
+          runtime=[x[1] for x in results if x[0]=='runtime']; tools=[x[1] for x in results if x[0]=='build']
+          assert sum(len(x['requires_dist']) for x in roots)==45
+          def graph(rows): return {x['name']:(x['version'],x['requires_dist']) for x in rows}
+          g=closure(graph(runtime+roots),{})
+          bg=closure(graph(tools),{})
+          for root in roots:
+              for raw in root['build_requires']:
+                  req=Requirement(raw); n=canonicalize_name(req.name)
+                  if n not in graph(tools) or not req.specifier.contains(graph(tools)[n][0],prereleases=True):
+                      bg['errors'].append([root['name'],raw,'build requirement not met'])
+          extras=sorted([x for x in g['active_extras']])
+          declared={x['name']:set(map(canonicalize_name,x.get('provides_extra',[]))) for x in runtime}
+          unknown=[x for x in extras if x[1] not in declared.get(x[0],set())]
+          report.update(runtime_edges=len(g['edges']),build_edges=len(bg['edges']),runtime_errors=g['errors'],build_errors=bg['errors'],unknown_extras=unknown,extras_match=extras==sorted(r3['active_extras']))
+          ok=not(g['errors'] or bg['errors'] or unknown) and report['extras_match']
+          report['status']='TARGET_DEPENDENCY_CLOSURE_VERIFIED_REVIEW_ONLY' if ok else 'BLOCKED_CLOSURE'
+          (out/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('R4_RESULT '+json.dumps(report,sort_keys=True))
+          assert ok, 'dependency closure not proven; no new lock'
+          lock={'schema':'coden.review.target-dependency-lock.v1','status':'PROPOSED_R4_REVIEW_ONLY','target':ENV,'source_r3_sha256':'55dd5dc99a938b217b85b42cebc1df3a03007bbe82ea1b30f26872b4c22f6d18','original_uv_lock_sha256':r3['original_uv_lock_sha256'],'equivalent_to_original_uv_lock':False,'profile_patch_sha256':r3['profile_patch_sha256'],'runtime_wheels':runtime,'workspace_roots':roots,'build_tools':tools,'runtime_graph':g,'build_graph':bg,'metadata_receipt':report,'packaging_version':packaging.__version__,'limitations':['Target-specific selected-pin validation, not universal uv.lock or fresh optimization','Four root wheels remain unbuilt; no ABI/import/provenance/legal/security approval'],'installation_authorized':False,'build_authorized':False,'release_authorized':False}
+          raw=(json.dumps(lock,sort_keys=True,indent=2)+'\n').encode()
+          (out/'CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json').write_bytes(raw)
+          print('R4_LOCK_SHA256 '+hashlib.sha256(raw).hexdigest())
+          encoded=base64.b64encode(raw).decode()
+          for i in range(0,len(encoded),3000): print('R4_DATA '+str(i//3000)+' '+encoded[i:i+3000])
+          PY
+      - name: Preserve static review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r4-target-dependency-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
