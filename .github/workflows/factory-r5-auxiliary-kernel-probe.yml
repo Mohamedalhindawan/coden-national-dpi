@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   synthetic-r5-staging-pressure:
     # One-shot generated data only; no candidate wheels, interpreter, model or build.
-    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '5aa1527e4b7f9dc6b733d1632efe5404eb6e6d0d' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '0917b8e1c0c13ab45623f5b5a0c6d78a3f138a01' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -219,7 +219,7 @@ jobs:
           # Do not treat pseudo/device paths as ordinary writable storage.
           # Return discovered paths for independent disposition; no approval.
           fixture=scratch/"home"/"probe.sh"
-          fixture.write_text("#!/bin/sh\\nprintf CODEN_EXEC_OK\\n")
+          fixture.write_bytes(b"#!/bin/sh"+bytes([10])+b"printf CODEN_EXEC_OK"+bytes([10]))
           fixture.chmod(0o700)
           assert subprocess.check_output([str(fixture)],timeout=3)==b"CODEN_EXEC_OK"
           fixture.unlink()
