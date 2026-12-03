@@ -1,0 +1,126 @@
+{
+  "schema": "coden.review.r4-build-handoff.v1",
+  "status": "PROPOSED_REVIEW_ONLY_NOT_ADMITTED",
+  "baseline": "73e0a2f61caccc930296b9c41894f09934d61626",
+  "lock": {
+    "path": "docs/evidence/CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json",
+    "sha256": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296",
+    "git_blob": "27f57820ad3e47e258aa6a9ce4b4e8ba87dea7e1",
+    "equivalent_to_original_uv_lock": false
+  },
+  "source": {
+    "upstream_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+    "profile_patch_sha256": "0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f",
+    "expected_patched_tree": "5a974f15a38a6f972c5cc021b45980f14a0fdbc3",
+    "proposed_notice_patch_sha256": "9cc84596a0c04e261aaf30b0b59c3a5ae3c2e26854ac158fbdee512cddb7a655",
+    "expected_proposed_notice_tree": "02271a017d25ff4c3f3dc31adaf772fde176c46f",
+    "notice_adopted": false
+  },
+  "interpreter": {
+    "compressed_bytes": 118484282,
+    "expanded_regular_bytes": 386276509,
+    "sha256": "45816a2653b47a6cc48d8ada4ea1185758a4c2db389d012b31e0205e5ccb548b",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20260814/cpython-3.13.15%2B20260814-x86_64-unknown-linux-gnu-install_only.tar.gz"
+  },
+  "root_build_order": [
+    "openhands-sdk",
+    "openhands-tools",
+    "openhands-agent-server",
+    "openhands-workspace"
+  ],
+  "root_outputs": [
+    {
+      "name": "openhands-agent-server",
+      "version": "1.63.1",
+      "expected_effective_manifest_blob": "c7ee2951a30227a1dd67b6d64f17032e8f550a52",
+      "artifact_sha256": null,
+      "required_output_receipts": [
+        "wheel_sha256",
+        "wheel_size",
+        "full_RECORD",
+        "METADATA_requires_dist_comparison",
+        "LICENSE_NOTICE",
+        "SBOM",
+        "source_tree_and_patch_identity",
+        "build_logs_and_resource_peak"
+      ]
+    },
+    {
+      "name": "openhands-sdk",
+      "version": "1.63.1",
+      "expected_effective_manifest_blob": "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614",
+      "artifact_sha256": null,
+      "required_output_receipts": [
+        "wheel_sha256",
+        "wheel_size",
+        "full_RECORD",
+        "METADATA_requires_dist_comparison",
+        "LICENSE_NOTICE",
+        "SBOM",
+        "source_tree_and_patch_identity",
+        "build_logs_and_resource_peak"
+      ]
+    },
+    {
+      "name": "openhands-tools",
+      "version": "1.63.1",
+      "expected_effective_manifest_blob": "aa80db6e06c55fd8c9842e0fae77ebd150851780",
+      "artifact_sha256": null,
+      "required_output_receipts": [
+        "wheel_sha256",
+        "wheel_size",
+        "full_RECORD",
+        "METADATA_requires_dist_comparison",
+        "LICENSE_NOTICE",
+        "SBOM",
+        "source_tree_and_patch_identity",
+        "build_logs_and_resource_peak"
+      ]
+    },
+    {
+      "name": "openhands-workspace",
+      "version": "1.63.1",
+      "expected_effective_manifest_blob": "3da2c0bdc2c818d9b3aedc3ae7f64a30b0a31034",
+      "artifact_sha256": null,
+      "required_output_receipts": [
+        "wheel_sha256",
+        "wheel_size",
+        "full_RECORD",
+        "METADATA_requires_dist_comparison",
+        "LICENSE_NOTICE",
+        "SBOM",
+        "source_tree_and_patch_identity",
+        "build_logs_and_resource_peak"
+      ]
+    }
+  ],
+  "wheel_sets": {
+    "runtime_count": 126,
+    "build_count": 3,
+    "unique_external_count": 128,
+    "unique_compressed_bytes": 104123465,
+    "runtime_projection": "docs/evidence/CODEN_R3_runtime_REVIEW_ONLY.requirements.txt",
+    "build_projection": "docs/evidence/CODEN_R3_build_REVIEW_ONLY.requirements.txt",
+    "scope_separation_required": true
+  },
+  "constraints": {
+    "cpu": 2,
+    "network": "offline after separately approved staging",
+    "output": "exact four roots, no arbitrary dependencies or upgrades",
+    "pids": 128,
+    "ram_bytes": 4294967296,
+    "scratch_bytes": 1006632960,
+    "seconds": 600
+  },
+  "remaining": [
+    "Independent review of R4 replacement and legacy preflight changes; no repin here",
+    "Source, package, vendored/native notices and provenance; current OS signing-key disposition",
+    "Actual staged wheel and interpreter bytes plus immutable mounting and aggregate isolation proof",
+    "Conditional operator approval scope must be confirmed for replacement inputs",
+    "Four actual root builds and output validation",
+    "Offline installation, import and separate local Conversation approval"
+  ],
+  "installation_authorized": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

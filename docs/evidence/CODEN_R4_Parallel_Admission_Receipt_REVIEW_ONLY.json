@@ -1,0 +1,71 @@
+{
+  "schema": "coden.review.r4.parallel-admission-receipt.v1",
+  "status": "STATIC_REVIEW_PASS_NOT_RUNTIME_ADMISSION",
+  "baseline": "9e71f9586118e6077489210443b83beca52e546a",
+  "workflow_run_id": 47170696444,
+  "lock_sha256": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296",
+  "evidence": {
+    "source": {
+      "job_id": 144482930390,
+      "log_timestamp_utc": "2026-12-03T18:10:19.6457085Z",
+      "receipt": {
+        "actual_patched_tree": "5a974f15a38a6f972c5cc021b45980f14a0fdbc3",
+        "actual_proposed_notice_tree": "02271a017d25ff4c3f3dc31adaf772fde176c46f",
+        "build_authorized": false,
+        "clean_restore": true,
+        "notice_adopted": false,
+        "original_tree": "012b6a2fccff37b3df9416d746eee26037219049",
+        "release_authorized": false,
+        "status": "EXACT_TREE_APPLY_REVERSE_VERIFIED",
+        "upstream_code_executed": false
+      }
+    },
+    "lock": {
+      "job_id": 144482930904,
+      "log_timestamp_utc": "2026-12-03T18:10:22.7633515Z",
+      "receipt": {
+        "actual_native_abi_verified": false,
+        "build_authorized": false,
+        "build_edges": 1,
+        "build_nodes": 3,
+        "independent_human_review": false,
+        "release_authorized": false,
+        "root_outputs_built": 0,
+        "runtime_edges": 252,
+        "runtime_nodes": 130,
+        "status": "STATIC_TARGET_REVIEW_PASS",
+        "unique_external": 128,
+        "wheel_tags_glibc_2_39": 128,
+        "wheel_tags_glibc_2_41": 128
+      }
+    },
+    "advisory": {
+      "job_id": 144482929868,
+      "log_timestamp_utc": "2026-12-03T18:10:14.5022803Z",
+      "receipt": {
+        "affected_packages": 0,
+        "findings": [],
+        "installed_inventory_scanned": false,
+        "legal_approved": false,
+        "native_or_vendor_components_scanned": false,
+        "queried": 128,
+        "release_authorized": false,
+        "response_sha256": "fd65c46bd0306800bd0131b9801416be53ac0f4c996f0c5bee12c34dc72ed00e",
+        "responses": 128,
+        "security_approved": false,
+        "status": "ADVISORY_LOOKUP_REVIEW_ONLY"
+      }
+    }
+  },
+  "limitations": [
+    "Recorded actual Git tree identity, not source archive or built wheel identity",
+    "Declared wheel tag eligibility is not native ELF/ABI execution proof",
+    "OSV results cover only queried external PyPI identities, not complete native, vendored, OS or installed inventory",
+    "Independent human legal/security review and R4 replacement approval remain outstanding",
+    "Original conditional OS/build attempts remain unconsumed"
+  ],
+  "installation_authorized": false,
+  "build_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

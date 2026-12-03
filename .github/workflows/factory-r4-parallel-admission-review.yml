@@ -1,0 +1,204 @@
+name: CODEN R4 parallel admission evidence (review only)
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r4-parallel-admission-review.yml
+permissions:
+  contents: read
+jobs:
+  source-tree:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-build-admission-materials-20261203' && github.base_ref == 'review/r4-metadata-closure-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: OpenHands/software-agent-sdk
+          ref: 077f3fad6d31cd852be5c87176e0a93c3b446126
+          persist-credentials: false
+          fetch-depth: 1
+          path: upstream
+          submodules: false
+          lfs: false
+      - name: Verify exact actual Git trees without executing upstream
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence
+          test "$(git -C upstream rev-parse HEAD)" = 077f3fad6d31cd852be5c87176e0a93c3b446126
+          test -z "$(git -C upstream status --porcelain)"
+          patch="$PWD/review/docs/evidence/r2-original-metadata/coding-profile-source.patch"
+          notice="$PWD/review/docs/evidence/r2-original-metadata/CODEN_R2_Notice_Amendment_PROPOSED.patch"
+          printf '%s  %s\n' '0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f' "$patch" | sha256sum -c -
+          printf '%s  %s\n' '9cc84596a0c04e261aaf30b0b59c3a5ae3c2e26854ac158fbdee512cddb7a655' "$notice" | sha256sum -c -
+          original=$(git -C upstream write-tree)
+          test "$original" = 012b6a2fccff37b3df9416d746eee26037219049
+          git -C upstream apply --index --check "$patch"
+          git -C upstream apply --index "$patch"
+          patched=$(git -C upstream write-tree)
+          echo "R4_ACTUAL_PATCHED_TREE $patched"
+          test "$patched" = 5a974f15a38a6f972c5cc021b45980f14a0fdbc3
+          git -C upstream apply --index --check "$notice"
+          git -C upstream apply --index "$notice"
+          combined=$(git -C upstream write-tree)
+          echo "R4_ACTUAL_NOTICE_TREE $combined"
+          test "$combined" = 02271a017d25ff4c3f3dc31adaf772fde176c46f
+          git -C upstream apply --index --reverse "$notice"
+          test "$(git -C upstream write-tree)" = "$patched"
+          git -C upstream apply --index --reverse "$patch"
+          test "$(git -C upstream write-tree)" = "$original"
+          test -z "$(git -C upstream status --porcelain)"
+          python3 -I -B - "$original" "$patched" "$combined" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r={'status':'EXACT_TREE_APPLY_REVERSE_VERIFIED','original_tree':sys.argv[1],'actual_patched_tree':sys.argv[2],'actual_proposed_notice_tree':sys.argv[3],'clean_restore':True,'notice_adopted':False,'upstream_code_executed':False,'build_authorized':False,'release_authorized':False}
+          Path('evidence/source-tree.json').write_text(json.dumps(r,indent=2)+'\n')
+          print('R4_SOURCE '+json.dumps(r,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-source-tree-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
+  lock-audit:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-build-admission-materials-20261203' && github.base_ref == 'review/r4-metadata-closure-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Recompute reachable closure and declared wheel tags
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          try:
+              from packaging.requirements import Requirement
+              from packaging.utils import canonicalize_name, parse_wheel_filename
+              from packaging.specifiers import SpecifierSet
+              from packaging.tags import cpython_tags, compatible_tags
+              from packaging.version import Version
+          except ImportError:
+              from pip._vendor.packaging.requirements import Requirement
+              from pip._vendor.packaging.utils import canonicalize_name, parse_wheel_filename
+              from pip._vendor.packaging.specifiers import SpecifierSet
+              from pip._vendor.packaging.tags import cpython_tags, compatible_tags
+              from pip._vendor.packaging.version import Version
+          e=Path('docs/evidence')
+          raw=(e/'CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296'
+          l=json.loads(raw); h=json.loads((e/'CODEN_R4_Build_Handoff_REVIEW_ONLY.json').read_bytes())
+          b=json.loads((e/'CODEN_R4_External_Candidates_REVIEW_ONLY.cdx.json').read_bytes())
+          assert all(h[k] is False and l[k] is False for k in ('installation_authorized','build_authorized','release_authorized'))
+          assert h['lock']['sha256']==hashlib.sha256(raw).hexdigest()
+          env=l['target']
+          def verify_graph(rows, seeds, expected):
+              by={r['name']:r for r in rows}
+              assert len(by)==len(rows)
+              active={n:set() for n in seeds}
+              edges=set(); todo=set(seeds)
+              while todo:
+                  parent=todo.pop(); row=by[parent]
+                  assert SpecifierSet(row['requires_python']).contains(Version(env['python_full_version']))
+                  for raw_req in row['requires_dist']:
+                      req=Requirement(raw_req)
+                      if req.marker and not any(req.marker.evaluate(dict(env,extra=x)) for x in active[parent]|{''}): continue
+                      child=canonicalize_name(req.name)
+                      assert req.url is None and child in by
+                      assert req.specifier.contains(Version(by[child]['version']),prereleases=True)
+                      edges.add((parent,child,raw_req))
+                      if child not in active: active[child]=set(); todo.add(child)
+                      new={canonicalize_name(x) for x in req.extras}-active[child]
+                      if new:
+                          assert new <= {canonicalize_name(x) for x in by[child].get('provides_extra',[])}
+                          active[child].update(new); todo.add(child)
+              assert set(active)==set(by)
+              assert edges=={tuple(x) for x in expected['edges']}
+              assert sorted((n,x) for n,es in active.items() for x in es)==sorted(map(tuple,expected['active_extras']))
+              return len(active),len(edges)
+          roots=l['workspace_roots']; runtime=l['runtime_wheels']; build=l['build_tools']
+          r_count,r_edges=verify_graph(roots+runtime,[x['name'] for x in roots],l['runtime_graph'])
+          b_count,b_edges=verify_graph(build,[x['name'] for x in build],l['build_graph'])
+          assert all(x['wheel_sha256'] is None for x in roots)
+          assert set(x['name'] for x in runtime).isdisjoint({'browser-use','browser-use-sdk','lmnr-claude-code-proxy','lmnr','func-timeout'})
+          for scope,rows in [('runtime',runtime),('build',build)]:
+              actual=[s for s in (e/f'CODEN_R3_{scope}_REVIEW_ONLY.requirements.txt').read_text().splitlines() if s and not s.startswith('#')]
+              assert actual==['--no-index','--only-binary :all:','--require-hashes']+[f"{x['name']}=={x['version']} --hash=sha256:{x['sha256']}" for x in rows]
+          unique={(x['name'],x['version']):x for x in runtime+build}
+          assert len(unique)==h['wheel_sets']['unique_external_count']==128
+          assert sum(x['compressed_bytes'] for x in unique.values())==h['wheel_sets']['unique_compressed_bytes']
+          assert {(x['name'],x['version'],x['hashes'][0]['content']) for x in b['components']}=={(x['name'],x['version'],x['sha256']) for x in unique.values()}
+          def check_tags(glibc_minor):
+              platforms=[f'manylinux_2_{n}_x86_64' for n in range(glibc_minor,4,-1)]+['manylinux2014_x86_64','manylinux2010_x86_64','manylinux1_x86_64']
+              allowed=set(cpython_tags((3,13),['cp313'],platforms))|set(compatible_tags((3,13),'cp313',platforms))
+              count=0
+              for row in unique.values():
+                  name,version,_,tags=parse_wheel_filename(row['filename'])
+                  assert name==row['name'] and version==Version(row['version'])
+                  assert allowed & tags, row['filename']
+                  count+=1
+              return count
+          report={'status':'STATIC_TARGET_REVIEW_PASS','runtime_nodes':r_count,'runtime_edges':r_edges,'build_nodes':b_count,'build_edges':b_edges,'unique_external':len(unique),'wheel_tags_glibc_2_39':check_tags(39),'wheel_tags_glibc_2_41':check_tags(41),'root_outputs_built':0,'actual_native_abi_verified':False,'independent_human_review':False,'build_authorized':False,'release_authorized':False}
+          Path('evidence').mkdir(exist_ok=True)
+          Path('evidence/lock-audit.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('R4_AUDIT '+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-lock-audit
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
+  public-advisory-review:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-build-admission-materials-20261203' && github.base_ref == 'review/r4-metadata-closure-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check public advisory metadata (no distribution acquisition)
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError('redirect denied')
+          raw=Path('docs/evidence/CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296'
+          l=json.loads(raw)
+          items=sorted({(x['name'],x['version']) for x in l['runtime_wheels']+l['build_tools']})
+          assert len(items)==128
+          queries=[{'package':{'name':n,'ecosystem':'PyPI'},'version':v} for n,v in items]
+          req=Request('https://api.osv.dev/v1/querybatch',data=json.dumps({'queries':queries}).encode(),headers={'Content-Type':'application/json','User-Agent':'CODEN-static-advisory-review'},method='POST')
+          with build_opener(NoRedirect()).open(req,timeout=45) as response:
+              raw=response.read(2097153)
+          assert len(raw)<=2097152
+          res=json.loads(raw)['results']
+          assert len(res)==len(items)
+          assert not any(r.get('next_page_token') for r in res), 'incomplete paginated results'
+          findings=[{'name':n,'version':v,'ids':sorted({a['id'] for a in row.get('vulns',[])})} for (n,v),row in zip(items,res) if row.get('vulns')]
+          report={'status':'ADVISORY_LOOKUP_REVIEW_ONLY','queried':len(items),'responses':len(res),'affected_packages':len(findings),'findings':findings,'response_sha256':hashlib.sha256(raw).hexdigest(),'installed_inventory_scanned':False,'native_or_vendor_components_scanned':False,'legal_approved':False,'security_approved':False,'release_authorized':False}
+          Path('evidence').mkdir(exist_ok=True)
+          Path('evidence/osv-review.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('R4_OSV '+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-osv-advisory-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
