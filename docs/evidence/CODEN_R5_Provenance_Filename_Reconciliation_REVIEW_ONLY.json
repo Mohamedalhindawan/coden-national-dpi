@@ -1,0 +1,164 @@
+{
+  "schema": "coden.review.r5.provenance-filename-reconciliation.v1",
+  "status": "BOTH_ATTESTATION_TYPES_IDENTIFIED_SIGNATURE_REVIEW_BLOCKED",
+  "baseline": "9e20cca2b3f8fcfbb08fd250b999d93c90086c81",
+  "inventory_run": 47177190942,
+  "inventory_job": 144506175432,
+  "inventory": {
+    "available_verifiers": {
+      "cosign": null,
+      "gh": {
+        "exit": 0,
+        "sha256": "8b9e0e460b7373a42296b83d2683b12af7f2c6e0c7007d01252fc066acbf83cb",
+        "version": "gh version 2.106.0 (2026-11-25)\nhttps://github.com/cli/cli/releases/tag/v2.106.0\n"
+      },
+      "openssl": {
+        "exit": 0,
+        "sha256": "b4f547c0f16272d1cc7f870330a6f2c243710c335e7a99c734ff7a0c6fdb2503",
+        "version": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)\n"
+      }
+    },
+    "build_authorized": false,
+    "build_provenance_verified": false,
+    "individual_signature_verified": false,
+    "installation_authorized": false,
+    "release_authorized": false,
+    "response_sha256": "816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759",
+    "statements": [
+      {
+        "certificate_inspection": "subject=\nissuer=O = sigstore.dev, CN = sigstore-intermediate\nX509v3 Subject Alternative Name: critical\n    URI:https://github.com/astral-sh/python-build-standalone/.github/workflows/release.yml@refs/heads/main\n",
+        "certificate_present": true,
+        "decoded_filename_match": false,
+        "digest_matches": [
+          "cpython-3.13.18-x86_64-unknown-linux-gnu-install_only-20261201T0941.tar.gz"
+        ],
+        "index": 0,
+        "payload_sha256": "a9ded8e40a776d7e689321292d2acc57bcad47f2312680412d383fd4136ae82f",
+        "predicate_type": "https://slsa.dev/provenance/v1",
+        "resolved_dependencies": [
+          {
+            "digest": {
+              "gitCommit": "f629dd15aab2fc16cfaf0ac089b620702e08d379"
+            },
+            "uri": "git+https://github.com/astral-sh/python-build-standalone@refs/heads/main"
+          }
+        ],
+        "signatures": 1,
+        "source_commit_match": true,
+        "subject_count": 990,
+        "transparency_entries": 1
+      },
+      {
+        "certificate_inspection": "subject=O = \"GitHub, Inc.\", CN = Attester\nissuer=O = \"GitHub, Inc.\", CN = Fulcio Intermediate l1\nX509v3 Subject Alternative Name: \n    URI:https://dotcom.releases.github.com\n",
+        "certificate_present": true,
+        "decoded_filename_match": true,
+        "digest_matches": [
+          "cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+        ],
+        "index": 1,
+        "payload_sha256": "36a9557247e7e2ae59de1b3a5913279dc977693f1309279699f13e5e0cd4928e",
+        "predicate_type": "https://in-toto.io/attestation/release/v0.2",
+        "release_purl": "pkg:github/astral-sh/python-build-standalone@20261201",
+        "signatures": 1,
+        "subject_count": 992,
+        "transparency_entries": 0
+      }
+    ],
+    "status": "UNAUTHENTICATED_ATTESTATION_INVENTORY_REVIEW_ONLY"
+  },
+  "producer": {
+    "commit": "f629dd15aab2fc16cfaf0ac089b620702e08d379",
+    "release_run": 46702320369,
+    "release_job": 142840246695,
+    "rename_source_path": "src/release.rs",
+    "rename_source_blob": "e92c73b654c18bba0284e141dbc6b2bccd85da59",
+    "rename_source_lines": [
+      426,
+      427
+    ],
+    "local_name": "cpython-3.13.18-x86_64-unknown-linux-gnu-install_only-20261201T0941.tar.gz",
+    "published_name": "cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",
+    "producer_log_prepared_at": "2026-12-01T17:31:02.6755487Z",
+    "producer_log_upload_at": "2026-12-01T17:34:48.5021866Z",
+    "same_digest_reported_in_both_statements": true,
+    "cryptographic_identity_verified": false
+  },
+  "prior_failures": [
+    {
+      "run": 47176541999,
+      "job": 144503841826,
+      "cause": "Assumption that exactly one SLSA statement matches published filename; zero actual eligible statements."
+    },
+    {
+      "run": 47176779537,
+      "job": 144504700276,
+      "cause": "Exact filename belongs to release predicate; SLSA uses timestamped producer filename."
+    }
+  ],
+  "stage_comparison": {
+    "run": 47176541999,
+    "job": 144503842154,
+    "receipt": {
+      "actual_expanded_bytes": null,
+      "actual_inode_count": null,
+      "actual_peak_bytes": null,
+      "build_authorized": false,
+      "candidate_bytes_verified": false,
+      "compressed_reduction_bytes": 41139903,
+      "independent_approval": false,
+      "installation_authorized": false,
+      "old_build_binary_bytes": 119521058,
+      "previous_pins_preserved": true,
+      "proposed_build_binary_bytes": 78381155,
+      "proposed_build_only_inputs": [
+        {
+          "bytes": 77344379,
+          "filename": "cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",
+          "sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+        },
+        {
+          "bytes": 129956,
+          "filename": "packaging-26.3-py3-none-any.whl",
+          "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+        },
+        {
+          "bytes": 876263,
+          "filename": "setuptools-84.2.1-py3-none-any.whl",
+          "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+        },
+        {
+          "bytes": 30557,
+          "filename": "wheel-0.46.3-py3-none-any.whl",
+          "sha256": "4b399d56c9d9338230118d705d9737a2a468ccca63d5e813e2a4fc7815d8bc4d"
+        }
+      ],
+      "release_authorized": false,
+      "runtime_external_wheels_unchanged": 126,
+      "runtime_graph_edges_unchanged": 252,
+      "schema": "coden.review.r5.proposed-stage-comparison.v1",
+      "source_metadata_sha256": {
+        "r4_lock": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296",
+        "r4_stage": "b9479b827a4b999f29112dc5d469bb3a3392553ea003a8baf76f298c64dcfbb6",
+        "r5_candidate": "dad35cfdf31296462f6c24a42f38f49889031da99cb3d28828ad5b966fcaff7e",
+        "r5_reconciliation": "a490d366435aa10873ce0fce351f594398b288b82dee5c25048e7b2264431299"
+      },
+      "status": "PROPOSED_NOT_ADOPTED"
+    }
+  },
+  "verifier_limits": {
+    "cosign_preinstalled": false,
+    "gh_version": "2.106.0",
+    "gh_source_repository": "cli/cli",
+    "gh_source_ref": "v2.106.0",
+    "gh_verify_source_blob": "4f04c4d21cc256ecf2093112d42e6f1ed9f90dab",
+    "gh_verify_requires_actual_file_or_oci_artifact": true,
+    "openssl_certificate_inspection_is_not_sigstore_verification": true
+  },
+  "next": "Use a separately reviewed bounded exact binary acquisition and existing gh verifier with pinned repository, workflow, source digest and SLSA predicate; verify raw bytes, cryptographic signature, source digest, transparency and negative controls. No substitution of release registry signature for build provenance; keep separate policy for registry release attestation. Alternatively independently authorize a pinned digest-capable verifier. No new binary or verifier acquired by this review.",
+  "candidate_archive_acquired": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
