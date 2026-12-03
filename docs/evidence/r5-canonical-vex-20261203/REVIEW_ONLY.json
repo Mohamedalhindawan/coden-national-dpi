@@ -1,0 +1,115 @@
+{
+  "schema": "coden.review.canonical-vex-osv-reconciliation.v1",
+  "status": "VENDOR_METADATA_MATCH_NOT_REMEDIATION",
+  "baseline": "06a43710e79b733bdd35ce8fba6bd114cd564ba4",
+  "source": {
+    "repository": "canonical/ubuntu-security-notices",
+    "commit": "13b564b217e4f5e669146186fe9206281279416c",
+    "commit_timestamp": "2026-12-03T15:01:55Z",
+    "target": "Ubuntu 24.04 noble amd64"
+  },
+  "candidate_manifest": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+  "scanner_receipt_blob": "fd9c58bd4f789ebffe647a054d0a946a4bbe1771",
+  "unique_cves": 27,
+  "source_vex_records_retrieved": 27,
+  "scanner_rows": 42,
+  "exact_vex_rows": 38,
+  "exact_vex_status_counts": {
+    "affected": 21,
+    "under_investigation": 17
+  },
+  "unmatched_exact_vex_rows": 4,
+  "unmatched_reason": "OpenSSL VEX records enumerate 3.0.13-0ubuntu3.17, while inspected candidate has 3.0.13-0ubuntu3.16. Do not transfer a VEX assertion to a different PURL.",
+  "osv_complement": [
+    {
+      "id": "CVE-2026-107493",
+      "blob": "1f1502ac3fa8dc6598e106da07e4347291d854e5",
+      "source_package": "openssl",
+      "ecosystem": "Ubuntu:24.04:LTS",
+      "inspected_source_version": "3.0.13-0ubuntu3.16",
+      "explicit_in_osv_versions": true,
+      "events": [
+        {
+          "introduced": "0"
+        }
+      ],
+      "latest_listed_binary": "libssl3t64@3.0.13-0ubuntu3.17",
+      "fixed_event_observed": false
+    },
+    {
+      "id": "CVE-2026-107496",
+      "blob": "bbd6b67ba25b874d90b21581cd19c7e0dc6b9253",
+      "source_package": "openssl",
+      "ecosystem": "Ubuntu:24.04:LTS",
+      "inspected_source_version": "3.0.13-0ubuntu3.16",
+      "explicit_in_osv_versions": true,
+      "events": [
+        {
+          "introduced": "0"
+        }
+      ],
+      "latest_listed_binary": "libssl3t64@3.0.13-0ubuntu3.17",
+      "fixed_event_observed": false
+    },
+    {
+      "id": "CVE-2026-121482",
+      "blob": "13c0560b6e972e497982c56e77e558e039430b76",
+      "source_package": "openssl",
+      "ecosystem": "Ubuntu:24.04:LTS",
+      "inspected_source_version": "3.0.13-0ubuntu3.16",
+      "explicit_in_osv_versions": true,
+      "events": [
+        {
+          "introduced": "0"
+        }
+      ],
+      "latest_listed_binary": "libssl3t64@3.0.13-0ubuntu3.17",
+      "fixed_event_observed": false
+    },
+    {
+      "id": "CVE-2026-84786",
+      "blob": "8bfc24b11a6696aa92700883da7ab79e43f9a47e",
+      "source_package": "openssl",
+      "ecosystem": "Ubuntu:24.04:LTS",
+      "inspected_source_version": "3.0.13-0ubuntu3.16",
+      "explicit_in_osv_versions": true,
+      "events": [
+        {
+          "introduced": "0"
+        }
+      ],
+      "latest_listed_binary": "libssl3t64@3.0.13-0ubuntu3.17",
+      "fixed_event_observed": false
+    }
+  ],
+  "util_linux": {
+    "id": "CVE-2026-76642",
+    "osv_blob": "36d252eb38f4ca6ad9e6f299e5e7df682e26ff8b",
+    "source_version": "2.39.3-9ubuntu6.6",
+    "source_version_in_osv": true,
+    "observed_bsdutils_binary": "1:2.39.3-9ubuntu6.6",
+    "scanner_proposed_fix": "2.39.3-9ubuntu6.7",
+    "proposed_fixed_binary_epoch_unverified": true
+  },
+  "usn_files_at_pinned_commit": [
+    {
+      "id": "USN-9444-1",
+      "result": "404"
+    },
+    {
+      "id": "USN-9466-1",
+      "result": "404"
+    }
+  ],
+  "limitations": [
+    "VEX metadata source snapshot does not independently confirm recent scanner-proposed fixed versions. Neither absence nor under_investigation means safe.",
+    "No signed apt package index, package binaries, installation, fresh vulnerability scan, actual OS remediation or legal approval.",
+    "Four OSV source records complement, not replace, exact binary VEX evidence."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
