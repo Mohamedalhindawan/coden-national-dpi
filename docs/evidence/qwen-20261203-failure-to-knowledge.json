@@ -1,0 +1,52 @@
+{
+  "schema": "coden.review.failure-to-knowledge.v1",
+  "id": "F2K-QUEUE-SUMMARY-20261203-01",
+  "status": "PROPOSED_REVIEW_ONLY",
+  "task_id": "CODEN-QUEUE-SUMMARY-04",
+  "observations": [
+    {
+      "job": 144428663149,
+      "outcome": "FAIL",
+      "stage": "testing",
+      "error_type": "RuntimeError"
+    },
+    {
+      "job": 144432355596,
+      "outcome": "FAIL",
+      "stage": "testing",
+      "error_type": "RuntimeError",
+      "unintended_repeat": true
+    },
+    {
+      "job": 144432995633,
+      "outcome": "FAIL",
+      "control_passed": true,
+      "error_type": "RuntimeError"
+    },
+    {
+      "job": 144435311707,
+      "outcome": "PASS",
+      "control_passed": true,
+      "visible": 3,
+      "withheld": 3,
+      "states": 96
+    }
+  ],
+  "intervention": {
+    "changed": "Task description: separate scalar counters, assemble dictionary after loop",
+    "unchanged": [
+      "Six acceptance cases",
+      "Model and runtime pins",
+      "Sandbox",
+      "AST/Ruff gate",
+      "Output interface"
+    ]
+  },
+  "hypothesis": "Explicit scalar-counter instructions may improve this small model on simple fixed-label aggregation tasks.",
+  "confidence": "Single-task observed improvement; exact earlier error cause unknown; not generalized.",
+  "review_note": "if/elif is semantically adequate for mutually exclusive string labels, but instruction discrepancy requires review.",
+  "reuse_policy": "Review suggestion only. Do not change active prompts, runtime, evaluator or automatic retry. Preserve hidden cases and assess on distinct future tasks before any adoption.",
+  "existing_runtime_overlap": "queue_health.snapshot already provides aggregate counts for real queue; do not replace it with generated code.",
+  "automatically_applied": false,
+  "release_authorized": false
+}
