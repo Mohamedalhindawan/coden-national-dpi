@@ -1,0 +1,90 @@
+{
+  "id": "CODEN-QUEUE-SUMMARY-04",
+  "title": "Summarize synthetic CODEN queue review states separately",
+  "description": "Given value, a list of synthetic queue status strings, return a Python dictionary with exactly three keys: 'queued', 'blocked', 'needs_review'. Each value is the number of occurrences of that exact status. Always include all three keys, even when zero. Ignore other statuses. Initialize the three keys to zero, loop through value and use three separate equality if statements to increment the matching dictionary entry, then return the dictionary. Do not use imports, membership comparisons, boolean combined conditions, network, filesystem, or helpers. This is a read-only synthetic metric, not task admission.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "queued": 0,
+        "blocked": 0,
+        "needs_review": 0
+      }
+    },
+    {
+      "input": [
+        "queued",
+        "queued",
+        "blocked",
+        "needs_review"
+      ],
+      "expected": {
+        "queued": 2,
+        "blocked": 1,
+        "needs_review": 1
+      }
+    },
+    {
+      "input": [
+        "done",
+        "running",
+        "cancelled"
+      ],
+      "expected": {
+        "queued": 0,
+        "blocked": 0,
+        "needs_review": 0
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        "needs_review",
+        "needs_review",
+        "queued",
+        "blocked",
+        "done"
+      ],
+      "expected": {
+        "queued": 1,
+        "blocked": 1,
+        "needs_review": 2
+      }
+    },
+    {
+      "input": [
+        "blocked",
+        "BLOCKED",
+        "blocked ",
+        "queued",
+        "queued",
+        "needs_review"
+      ],
+      "expected": {
+        "queued": 2,
+        "blocked": 1,
+        "needs_review": 1
+      }
+    },
+    {
+      "input": [
+        "blocked",
+        "blocked",
+        "blocked",
+        "unknown"
+      ],
+      "expected": {
+        "queued": 0,
+        "blocked": 3,
+        "needs_review": 0
+      }
+    }
+  ]
+}
