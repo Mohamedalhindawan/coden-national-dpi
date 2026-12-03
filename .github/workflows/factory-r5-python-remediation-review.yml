@@ -1,0 +1,198 @@
+name: CODEN R5 Python remediation metadata review
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r5-python-remediation-review.yml
+permissions:
+  contents: read
+jobs:
+  patch-version-compatibility:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-python-remediation-20261203' && github.base_ref == 'review/r4-byte-preflight-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Recheck all lock markers and version constraints
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          try:
+              from packaging.requirements import Requirement
+              from packaging.version import Version
+              from packaging.specifiers import SpecifierSet
+              from packaging.utils import canonicalize_name
+          except ImportError:
+              from pip._vendor.packaging.requirements import Requirement
+              from pip._vendor.packaging.version import Version
+              from pip._vendor.packaging.specifiers import SpecifierSet
+              from pip._vendor.packaging.utils import canonicalize_name
+          e=Path("docs/evidence")
+          raw=(e/"CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296"
+          l=json.loads(raw)
+          c=json.loads((e/"CODEN_R5_Python_Remediation_Candidate_REVIEW_ONLY.json").read_bytes())
+          new=c["candidate"]["version"]
+          assert new=="3.13.18"
+          old=l["target"]; updated=dict(old,python_full_version=new,implementation_version=new)
+          def check(rows, graph):
+              by={r["name"]:r for r in rows}
+              extras={n:{""} for n in by}
+              for n,x in graph["active_extras"]: extras[n].add(x)
+              edges=set(); changed=[]; errors=[]
+              for n,r in by.items():
+                  if not SpecifierSet(r["requires_python"]).contains(Version(new),prereleases=True): errors.append([n,"Requires-Python",r["requires_python"]])
+                  for req in map(Requirement,r["requires_dist"]):
+                      def active(env): return req.marker is None or any(req.marker.evaluate(dict(env,extra=x)) for x in extras[n])
+                      was,now=active(old),active(updated)
+                      if was!=now: changed.append([n,str(req),was,now])
+                      if now:
+                          child=canonicalize_name(req.name)
+                          if req.url or child not in by or not req.specifier.contains(Version(by[child]["version"]),prereleases=True): errors.append([n,str(req)])
+              # Existing graph remains valid if every raw requirement activation is unchanged,
+              # every selected version remains valid, and all active extras are unchanged.
+              return {"nodes":len(by),"existing_edges":len(graph["edges"]),"changed_marker_activations":changed,"errors":errors}
+          runtime=check(l["runtime_wheels"]+l["workspace_roots"],l["runtime_graph"])
+          build=check(l["build_tools"],l["build_graph"])
+          assert not(runtime["errors"] or build["errors"] or runtime["changed_marker_activations"] or build["changed_marker_activations"])
+          r={"status":"PATCH_VERSION_METADATA_COMPATIBLE_REVIEW_ONLY","old":old["python_full_version"],"new":new,"runtime":runtime,"build":build,"lock_changed":False,"actual_native_abi_verified":False,"interpreter_executed":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/compat.json").write_text(json.dumps(r,indent=2)+"\n")
+          print("R5_COMPAT "+json.dumps(r,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-patch-version-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  vendor-remediation:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-python-remediation-20261203' && github.base_ref == 'review/r4-byte-preflight-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Compare proposed upstream pip vendor versions and advisory aliases
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib,json,urllib.request
+          from pathlib import Path
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): raise ValueError("redirect denied")
+          opener=urllib.request.build_opener(NoRedirect())
+          def fetch(url,body=None):
+              req=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),headers={"Content-Type":"application/json","User-Agent":"CODEN-review-only"})
+              with opener.open(req,timeout=25) as response: raw=response.read(2097153)
+              assert len(raw)<=2097152
+              return json.loads(raw),hashlib.sha256(raw).hexdigest()
+          e=Path("docs/evidence")
+          c=json.loads((e/"CODEN_R5_Python_Remediation_Candidate_REVIEW_ONLY.json").read_bytes())
+          old=json.loads((e/"CODEN_R4_Stage_Byte_Vendor_Receipt_REVIEW_ONLY.json").read_bytes())["evidence"]["vendor_advisories"]["receipt"]
+          versions=sorted(c["pip"]["vendor_versions"].items())+[("pip",c["pip"]["version"])]
+          result,digest=fetch("https://api.osv.dev/v1/querybatch",{"queries":[{"package":{"name":n,"ecosystem":"PyPI"},"version":v} for n,v in versions]})
+          rs=result["results"]
+          assert len(rs)==len(versions)==19 and not any(x.get("next_page_token") for x in rs)
+          new=[{"name":n,"version":v,"ids":sorted({a["id"] for a in r.get("vulns",[])})} for (n,v),r in zip(versions,rs) if r.get("vulns")]
+          ids=sorted({i for x in old["findings"]+new for i in x["ids"]})
+          assert len(ids)<=40
+          details=[]
+          from concurrent.futures import ThreadPoolExecutor
+          def lookup(i):
+              assert i.startswith(("GHSA-","PYSEC-","CVE-"))
+              d,h=fetch("https://api.osv.dev/v1/vulns/"+i)
+              assert d["id"]==i
+              return {"id":i,"aliases":d.get("aliases",[]),"summary":d.get("summary",""),"severity":d.get("severity",[]),"affected":[{"package":a.get("package"),"ranges":a.get("ranges",[])} for a in d.get("affected",[])],"withdrawn":d.get("withdrawn"),"sha256":h}
+          with ThreadPoolExecutor(max_workers=4) as pool: details=list(pool.map(lookup,ids))
+          # Group aliases to avoid counting multiple database IDs as different flaws.
+          groups=[]
+          for row in details:
+              g={row["id"],*row["aliases"]}
+              hits=[x for x in groups if x & g]
+              for x in hits: g |= x; groups.remove(x)
+              groups.append(g)
+          compare=[]
+          for row in old["findings"]:
+              match=next((x for x in new if x["name"]==row["name"]),None)
+              compare.append({"name":row["name"],"old_version":row["version"],"candidate_version":c["pip"]["vendor_versions"][row["name"]],"candidate_returned_ids":match["ids"] if match else [],"disposition":"REVIEW_REQUIRED" if match else "NO_OSV_MATCH_FOR_CANDIDATE_VERSION"})
+          receipt={"status":"CANDIDATE_VENDOR_ADVISORY_COMPARISON_REVIEW_ONLY","queried":len(versions),"affected":len(new),"candidate_findings":new,"comparison":compare,"alias_groups":[sorted(g) for g in groups],"details":details,"response_sha256":digest,"exact_binary_membership_verified":False,"security_approved":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/vendor-compare.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          print("R5_VENDOR "+json.dumps({k:v for k,v in receipt.items() if k!="details"},sort_keys=True))
+          print("R5_DETAILS "+json.dumps(details,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-vendor-advisory-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  producer-source:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-python-remediation-20261203' && github.base_ref == 'review/r4-byte-preflight-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: producer
+          repository: astral-sh/python-build-standalone
+          ref: f629dd15aab2fc16cfaf0ac089b620702e08d379
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: pip-src
+          repository: pypa/pip
+          ref: 191854fba83d1c69534f974564af85632372d995
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Verify producer source metadata only, no interpreter acquisition
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence
+          python3 -I -B - <<'PY'
+          import hashlib,json,re,subprocess
+          from pathlib import Path
+          c=json.loads(Path("review/docs/evidence/CODEN_R5_Python_Remediation_Candidate_REVIEW_ONLY.json").read_bytes())
+          def blob(raw): return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+          def head(path): return subprocess.check_output(["git","-C",path,"rev-parse","HEAD"]).decode().strip()
+          assert head("producer")==c["candidate"]["commit"]
+          assert head("pip-src")==c["pip"]["source_commit"]
+          d=Path("producer/pythonbuild/downloads.json").read_bytes()
+          v=Path("pip-src/src/pip/_vendor/vendor.txt").read_bytes()
+          assert blob(d)==c["producer_downloads_blob"] and blob(v)==c["pip"]["vendor_blob"]
+          d=json.loads(d)
+          assert d["cpython-3.13"]["version"]==c["candidate"]["version"]
+          assert d["pip"]["version"]==c["pip"]["version"] and d["pip"]["sha256"]==c["pip"]["wheel_sha256"]
+          assert d["openssl-3.5"]["version"]==c["native_producer_versions"]["openssl"]
+          assert d["libffi"]["version"]==c["native_producer_versions"]["libffi"]
+          versions={re.sub(r"[-_.]+","-",n).lower():v for n,v in (line.strip().split("==") for line in v.decode().splitlines() if line.strip())}
+          assert versions==c["pip"]["vendor_versions"]
+          r={"status":"PINNED_PRODUCER_SOURCE_METADATA_MATCH","python":d["cpython-3.13"]["version"],"pip":d["pip"]["version"],"vendor_count":len(versions),"source_blobs_verified":2,"new_compressed_bytes":c["candidate"]["bytes"],"old_compressed_bytes":c["previous"]["bytes"],"archive_bytes_verified":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence/producer.json").write_text(json.dumps(r,indent=2)+"\n")
+          print("R5_PRODUCER "+json.dumps(r,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-producer-metadata-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
