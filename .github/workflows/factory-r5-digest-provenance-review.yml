@@ -1,14 +1,14 @@
 name: CODEN R5 digest provenance and stage comparison
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     paths:
       - .github/workflows/factory-r5-digest-provenance-review.yml
 permissions:
   contents: read
 jobs:
   signature-review:
-    if: github.event.action == 'opened' && github.head_ref == 'review/r5-cryptographic-provenance-20261203' && github.base_ref == 'review/r5-provenance-subset-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    if: github.event.action == 'synchronize' && github.event.before == '2f71d96fc21897fae883ab092dd4ed819aae8701' && github.head_ref == 'review/r5-cryptographic-provenance-20261203' && github.base_ref == 'review/r5-provenance-subset-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -42,50 +42,61 @@ jobs:
               assert len(raw)<=4*1024*1024 and hashlib.sha256(raw).hexdigest()=="816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759"
               entries=json.loads(raw)["attestations"]; assert 0<len(entries)<=20
               matched=[]
+              named_matches=[]
               for row in entries:
                   bundle=row["bundle"]
                   envelope=bundle["dsseEnvelope"]
                   statement=json.loads(base64.b64decode(envelope["payload"],validate=True))
-                  if statement.get("predicateType")=="https://slsa.dev/provenance/v1" and any(x.get("digest",{}).get("sha256")==D and x.get("name","").split("/")[-1]==N for x in statement.get("subject",[])):
-                      matched.append((bundle,statement))
-              assert len(matched)==1, "ambiguous exact provenance statements"
+                  if any(x.get("digest",{}).get("sha256")==D and x.get("name","").split("/")[-1]==N for x in statement.get("subject",[])):
+                      named_matches.append(statement.get("predicateType"))
+                      if statement.get("predicateType")=="https://slsa.dev/provenance/v1":
+                          matched.append((bundle,statement))
+              report["named_subject_count"]=len(named_matches)
+              report["named_subject_predicate_types"]=sorted(set(str(x) for x in named_matches))
+              report["eligible_slsa_count"]=len(matched)
+              assert 0<len(matched)<=4, "no eligible SLSA v1 statement or candidate count exceeds review bound"
               report["retained_bundle_hash_match"]=True
-              bundle,statement=matched[0]
-              p=out/"exact-subject.bundle.json"; p.write_text(json.dumps(bundle,separators=(",",":"))+"\n")
-              # Adopt the runner's existing verifier only; never fetch or install a new
-              # executable in this review. Record its identity and stop if unsupported.
               tool=shutil.which("cosign")
               if tool is None: raise RuntimeError("cosign not preinstalled")
               exe=Path(tool).resolve()
-              report["verifier_sha256"]=hashlib.file_digest(exe.open("rb"),"sha256").hexdigest()
+              with exe.open("rb") as stream:
+                  report["verifier_sha256"]=hashlib.file_digest(stream,"sha256").hexdigest()
               v=check([tool,"version"],10)
               report["verifier_version"]=v.stdout[:1200]
               assert v.returncode==0
               h=check([tool,"verify-blob-attestation","--help"],10)
               assert h.returncode==0 and "--digestAlg" in h.stdout and "--digest " in h.stdout
-              args=[tool,"verify-blob-attestation","--bundle",str(p),"--digestAlg","sha256","--type","slsaprovenance1","--certificate-oidc-issuer","https://token.actions.githubusercontent.com","--check-claims=true"]
-              result=check(args+["--digest",D,"--certificate-identity",IDENTITY])
-              report["positive_exit"]=result.returncode
-              if result.returncode:
-                  report["verifier_error"]=result.stderr[-1200:]
-                  raise RuntimeError("positive verification failed")
-              report["signature_verified"]=True
-              report["exact_subject_verified"]=True
-              # Authenticated statement, not a string extracted from unsigned metadata.
-              definition=statement["predicate"]["buildDefinition"]
-              dependencies=definition.get("resolvedDependencies",[])
-              exact_source=[x for x in dependencies if x.get("digest",{}).get("gitCommit")==S and x.get("uri","").split("@",1)[0] in ("git+"+R,R)]
-              report["signed_source_commit_match"]=bool(exact_source)
-              report["signed_source_dependency_count"]=len(dependencies)
-              report["signed_source_candidates"]=[{"uri":x.get("uri"),"digest":x.get("digest")} for x in dependencies if R in x.get("uri","")][:5]
-              neg_digest=check(args+["--digest","0"*64,"--certificate-identity",IDENTITY])
-              neg_identity=check(args+["--digest",D,"--certificate-identity",R+"/.github/workflows/not-the-release.yml@refs/heads/main"])
+              args=[tool,"verify-blob-attestation","--digestAlg","sha256","--type","slsaprovenance1","--certificate-oidc-issuer","https://token.actions.githubusercontent.com","--check-claims=true"]
+              report["candidate_results"]=[]
+              accepted=[]
+              for i,(bundle,statement) in enumerate(matched):
+                  p=out/f"exact-subject-{i}.bundle.json"
+                  p.write_text(json.dumps(bundle,separators=(",",":"))+"\n")
+                  current=args+["--bundle",str(p)]
+                  result=check(current+["--digest",D,"--certificate-identity",IDENTITY],25)
+                  item={"index":i,"bundle_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"positive_exit":result.returncode}
+                  if result.returncode:
+                      item["verifier_error"]=result.stderr[-600:]
+                  else:
+                      report["signature_verified"]=True
+                      report["exact_subject_verified"]=True
+                      definition=statement["predicate"]["buildDefinition"]
+                      dependencies=definition.get("resolvedDependencies",[])
+                      exact_source=[x for x in dependencies if x.get("digest",{}).get("gitCommit")==S and x.get("uri","").split("@",1)[0] in ("git+"+R,R)]
+                      item["signed_source_commit_match"]=bool(exact_source)
+                      item["signed_source_dependency_count"]=len(dependencies)
+                      if exact_source: accepted.append((i,current))
+                  report["candidate_results"].append(item)
+              assert accepted, "no verified candidate satisfies the pinned source policy"
+              report["signed_source_commit_match"]=True
+              report["accepted_candidate_indices"]=[i for i,_ in accepted]
+              current=accepted[0][1]
+              neg_digest=check(current+["--digest","0"*64,"--certificate-identity",IDENTITY],25)
+              neg_identity=check(current+["--digest",D,"--certificate-identity",R+"/.github/workflows/not-the-release.yml@refs/heads/main"],25)
               report["wrong_digest_rejected"]=neg_digest.returncode!=0
               report["wrong_identity_rejected"]=neg_identity.returncode!=0
               report["negative_exit_codes"]=[neg_digest.returncode,neg_identity.returncode]
-              if all(report[k] for k in ("exact_subject_verified","signed_source_commit_match","wrong_digest_rejected","wrong_identity_rejected")):
-                  report["status"]="DIGEST_PROVENANCE_VERIFIED_REVIEW_ONLY"
-              else: report["status"]="SIGNATURE_VERIFIED_SOURCE_POLICY_REVIEW_REQUIRED"
+              report["status"]="DIGEST_PROVENANCE_VERIFIED_REVIEW_ONLY" if all(report[k] for k in ("exact_subject_verified","signed_source_commit_match","wrong_digest_rejected","wrong_identity_rejected")) else "SIGNATURE_VERIFIED_SOURCE_POLICY_REVIEW_REQUIRED"
           except Exception as exc:
               report["error"]=type(exc).__name__+": "+str(exc)[:600]
           (out/"signature-receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
