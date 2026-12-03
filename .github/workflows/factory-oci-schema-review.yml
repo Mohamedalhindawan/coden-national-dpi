@@ -93,3 +93,54 @@ jobs:
                             "build_authorized":False,"installation_authorized":False,
                             "live_conversation_authorized":False,"release_authorized":False}, sort_keys=True))
           PY
+
+      - name: Check CODEN synthetic envelope invariants (review only)
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I - <<'PY'
+          import copy, json
+          from pathlib import Path
+          from jsonschema import Draft4Validator
+          path = Path("docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/coden-synthetic-envelope.schema.json")
+          raw = path.read_bytes()
+          assert len(raw) <= 16384
+          schema = json.loads(raw)
+          Draft4Validator.check_schema(schema)
+          validator = Draft4Validator(schema)
+          config = {"ociVersion":"1.1.0", "root":{"path":"rootfs","readonly":True},
+                    "process":{"cwd":"/","args":["/bin/true"],"user":{"uid":65534,"gid":65534},"noNewPrivileges":True},
+                    "linux":{"namespaces":[{"type":n} for n in ["pid","network","ipc","mount","user","cgroup"]],
+                             "resources":{"cpu":{"quota":200000,"period":100000},
+                                          "memory":{"limit":4294967296,"swap":4294967296},"pids":{"limit":128}}}}
+          assert validator.is_valid(config)
+          changes = [
+              ("writable_root", ["root","readonly"], False),
+              ("root_uid", ["process","user","uid"], 0),
+              ("root_gid", ["process","user","gid"], 0),
+              ("no_new_privileges_disabled", ["process","noNewPrivileges"], False),
+              ("unlimited_pids", ["linux","resources","pids","limit"], -1),
+              ("cpu_limit_removed", ["linux","resources","cpu"], {}),
+              ("cpu_limit_widened", ["linux","resources","cpu","quota"], 300000),
+              ("memory_limit_widened", ["linux","resources","memory","limit"], 8589934592),
+              ("swap_widened", ["linux","resources","memory","swap"], 8589934592),
+              ("network_namespace_removed", ["linux","namespaces"], [{"type":"pid"}]),
+              ("network_namespace_joined", ["linux","namespaces"], [{"type":n} for n in ["pid","ipc","mount","user","cgroup"]]+[{"type":"network","path":"/proc/1/ns/net"}]),
+              ("duplicate_namespace", ["linux","namespaces"], [{"type":n} for n in ["pid","pid","ipc","mount","user","cgroup"]]),
+              ("unified_override", ["linux","resources"], {"cpu":{"quota":200000,"period":100000},"memory":{"limit":4294967296,"swap":4294967296},"pids":{"limit":128},"unified":{"pids.max":"max"}}),
+              ("missing_user", ["process","user"], {}),
+          ]
+          rejected = []
+          for name, keys, value in changes:
+              item = copy.deepcopy(config)
+              target = item
+              for key in keys[:-1]:
+                  target = target[key]
+              target[keys[-1]] = value
+              assert not validator.is_valid(item), name
+              rejected.append(name)
+          print(json.dumps({"review_scope":"SYNTHETIC_CONFIG_INVARIANTS_ONLY",
+                            "positive_control_accepted":True,"rejected":rejected,
+                            "actual_runtime_config_verified":False,"kernel_isolation_verified":False,
+                            "independent_approval":False,"build_authorized":False,
+                            "live_conversation_authorized":False,"release_authorized":False},sort_keys=True))
+          PY
