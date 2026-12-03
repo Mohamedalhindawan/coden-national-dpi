@@ -1,0 +1,171 @@
+name: CODEN R4 source payload and stage input review
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r4-source-payload-stage.yml
+permissions:
+  contents: read
+jobs:
+  source-payload:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-source-payload-stage-20261203' && github.base_ref == 'review/r4-build-admission-materials-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: OpenHands/software-agent-sdk
+          ref: 077f3fad6d31cd852be5c87176e0a93c3b446126
+          persist-credentials: false
+          fetch-depth: 1
+          path: upstream
+          submodules: false
+          lfs: false
+      - name: Recover source payload and produce review-only archives from exact Git objects
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import gzip, hashlib, io, json, os, stat, subprocess, tarfile
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path("review").resolve()))
+          from ai_factory import factory_root_inventory as inv
+          from ai_factory import factory_r2_build_preflight as preflight
+          root=Path("upstream")
+          out=Path("evidence"); out.mkdir(exist_ok=True)
+          def git(*args):
+              return subprocess.check_output(["git","-C",str(root),*args])
+          def apply(path, reverse=False):
+              flags=["--index","--reverse"] if reverse else ["--index"]
+              subprocess.check_call(["git","-C",str(root),"apply",*flags,"--check",str(path)])
+              subprocess.check_call(["git","-C",str(root),"apply",*flags,str(path)])
+          def archive(label, tree, count):
+              assert git("write-tree").decode().strip()==tree
+              records=[]
+              for item in git("ls-files","--stage","-z").split(b"\0"):
+                  if not item: continue
+                  meta,name=item.split(b"\t",1)
+                  mode,digest,stage=meta.decode().split()
+                  name=name.decode("utf-8")
+                  assert mode in ("100644","100755") and stage=="0"
+                  assert all(p not in ("",".","..",".git") for p in name.split("/"))
+                  assert not any(ord(c)<32 or ord(c)==127 for c in name) and "\\" not in name
+                  records.append((name,mode,digest))
+              assert len(records)==count and len({x[0].casefold() for x in records})==count
+              payload={n:{} for n in inv.ROOTS}; total=0; rounded=0
+              target=out/label
+              with target.open("wb") as output,gzip.GzipFile(filename="",mode="wb",fileobj=output,mtime=0,compresslevel=9) as gz,tarfile.open(fileobj=gz,mode="w|",format=tarfile.PAX_FORMAT) as tar:
+                  for name,mode,digest in sorted(records):
+                      p=root/name
+                      assert stat.S_ISREG(p.lstat().st_mode)
+                      body=p.read_bytes()
+                      assert hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()==digest
+                      total+=len(body); rounded+=(len(body)+4095)//4096*4096
+                      assert total<=64*1024**2
+                      member=tarfile.TarInfo("source/"+name)
+                      member.size=len(body); member.mode=0o755 if mode=="100755" else 0o644
+                      tar.addfile(member,io.BytesIO(body))
+                      parts=name.split("/")
+                      if len(parts)>=4 and parts[0] in inv.ROOTS and parts[1:3]==["openhands",inv.ROOTS[parts[0]]]:
+                          rel="/".join(parts[1:])
+                          payload[parts[0]][rel]={"sha256":hashlib.sha256(body).hexdigest(),"bytes":len(body),"required":inv._required(parts[0],rel)}
+              raw=target.read_bytes()
+              assert len(raw)<8*1024**2
+              with tarfile.open(fileobj=io.BytesIO(raw),mode="r:gz") as tar:
+                  rows=tar.getmembers()
+                  assert len(rows)==count and all(x.isfile() for x in rows)
+                  for item,(name,mode,digest) in zip(rows,sorted(records)):
+                      assert item.name=="source/"+name and item.mode==(0o755 if mode=="100755" else 0o644)
+                      with tar.extractfile(item) as stream: body=stream.read()
+                      assert hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()==digest
+              return {"filename":label,"tree":tree,"files":count,"expanded_bytes":total,"page_rounded_bytes":rounded,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},payload
+          assert git("rev-parse","HEAD").decode().strip()=="077f3fad6d31cd852be5c87176e0a93c3b446126"
+          assert not git("status","--porcelain")
+          patch=Path("review/docs/evidence/r2-original-metadata/coding-profile-source.patch").resolve()
+          notice=Path("review/docs/evidence/r2-original-metadata/CODEN_R2_Notice_Amendment_PROPOSED.patch").resolve()
+          assert hashlib.sha256(patch.read_bytes()).hexdigest()=="0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f"
+          assert hashlib.sha256(notice.read_bytes()).hexdigest()=="9cc84596a0c04e261aaf30b0b59c3a5ae3c2e26854ac158fbdee512cddb7a655"
+          a,_=archive("CODEN_R4_Original_Source_REVIEW_ONLY.tar.gz","012b6a2fccff37b3df9416d746eee26037219049",2297)
+          apply(patch)
+          b,roots=archive("CODEN_R4_Patched_Source_REVIEW_ONLY.tar.gz","5a974f15a38a6f972c5cc021b45980f14a0fdbc3",2297)
+          assert sum(map(len,roots.values()))==inv.PAYLOAD_FILES
+          inventory={"status":"ROOT_SOURCE_PAYLOAD_EXPECTATIONS_REVIEW_ONLY","r2_tree":b["tree"],"proposed_tree":"02271a017d25ff4c3f3dc31adaf772fde176c46f","roots":roots,"build_authorized":False,"installation_authorized":False,"release_authorized":False,"source_code_executed":False}
+          raw=(json.dumps(inventory,indent=2,sort_keys=True)+"\n").encode()
+          digest=hashlib.sha256(raw).hexdigest()
+          assert digest==inv.EXPECTED_SHA256, "historical payload contract does not match actual patched Git blobs"
+          (out/"CODEN_R4_Root_Source_Payload_REVIEW_ONLY.json").write_bytes(raw)
+          apply(notice)
+          c,notice_roots=archive("CODEN_R4_Proposed_Notice_Source_REVIEW_ONLY.tar.gz","02271a017d25ff4c3f3dc31adaf772fde176c46f",2301)
+          assert roots==notice_roots
+          apply(notice,True); apply(patch,True)
+          assert not git("status","--porcelain")
+          assert git("write-tree").decode().strip()==a["tree"]
+          for row,pin in zip((a,b,c),preflight.SOURCE_PINS.values()):
+              row["historical_archive_match"]=(row["bytes"],row["sha256"])==pin
+          receipt={"status":"SOURCE_ARCHIVES_AND_HISTORICAL_PAYLOAD_REVIEW_ONLY","archives":[a,b,c],"payload_bytes":len(raw),"payload_sha256":digest,"historical_payload_exact":True,"payload_files":sum(map(len,roots.values())),"required_payload_files":sum(x["required"] for items in roots.values() for x in items.values()),"root_counts":{k:len(v) for k,v in roots.items()},"notice_payload_unchanged":True,"clean_restore":True,"source_executed":False,"notice_adopted":False,"build_authorized":False,"release_authorized":False}
+          (out/"source-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print("R4_SOURCE_STAGE "+json.dumps(receipt,sort_keys=True))
+          import base64
+          encoded=base64.b64encode(raw).decode()
+          for i in range(0,len(encoded),3000): print("R4_PAYLOAD "+str(i//3000)+" "+encoded[i:i+3000])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-source-payload-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  build-stage-inputs:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r4-source-payload-stage-20261203' && github.base_ref == 'review/r4-build-admission-materials-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Reconcile separate R4 build inputs with existing pins
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from ai_factory import factory_build_materials as old
+          e=Path("docs/evidence")
+          def exact(path,digest):
+              raw=path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==digest
+              return raw
+          lraw=exact(e/"CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json","9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296")
+          l=json.loads(lraw)
+          h=json.loads((e/"CODEN_R4_Build_Handoff_REVIEW_ONLY.json").read_bytes())
+          assert len(l["build_tools"])==3 and len(l["runtime_wheels"])==126
+          assert all(l[k] is False and h[k] is False for k in ("build_authorized","installation_authorized","release_authorized"))
+          assert h["lock"]["sha256"]==hashlib.sha256(lraw).hexdigest()
+          build={r["filename"]:(r["compressed_bytes"],r["sha256"]) for r in l["build_tools"]}
+          assert all(old.PINS[n]==pin for n,pin in build.items())
+          assert sum(v[0] for v in build.values())==1036776
+          pname="cpython-3.13.15+20260814-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          assert old.PINS[pname]==(h["interpreter"]["compressed_bytes"],h["interpreter"]["sha256"])
+          assert "pyo3-candidate.lock" in old.PINS
+          for scope,rows in (("build",l["build_tools"]),("runtime",l["runtime_wheels"])):
+              lines=[x for x in (e/f"CODEN_R3_{scope}_REVIEW_ONLY.requirements.txt").read_text().splitlines() if x and not x.startswith("#")]
+              assert lines==["--no-index","--only-binary :all:","--require-hashes"]+[f"{x['name']}=={x['version']} --hash=sha256:{x['sha256']}" for x in rows]
+          manifest={"schema":"coden.review.r4-stage-inputs.v1","status":"PROPOSED_SEPARATE_BUILD_STAGE_REVIEW_ONLY","original_r2_pin_preserved":True,"replacement_lock":{"filename":"CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json","bytes":len(lraw),"sha256":hashlib.sha256(lraw).hexdigest()},"build_only_binary_inputs":[{"filename":n,"bytes":p[0],"sha256":p[1]} for n,p in sorted({**build,pname:old.PINS[pname]}.items())],"build_binary_compressed_bytes":sum(p[0] for p in build.values())+old.PINS[pname][0],"runtime_external_count":126,"runtime_external_compressed_bytes":sum(r["compressed_bytes"] for r in l["runtime_wheels"]),"runtime_staged_during_build":False,"root_outputs_built":0,"actual_input_bytes_verified":False,"immutable_mount_verified":False,"independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          (out/"stage-inputs.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
+          print("R4_STAGE_INPUTS "+json.dumps(manifest,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r4-build-stage-inputs-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
