@@ -1,0 +1,73 @@
+{
+  "schema": "coden.review.upstream-adopt-first.v1",
+  "status": "UPSTREAM_BUILD_REFERENCES_RETRIEVED_REVIEW_ONLY",
+  "baseline": "2300063029bcdfe51a361492c2c27ab3e156847f",
+  "upstream_files": [
+    {
+      "local_path": "docs/evidence/upstream-build-references-20261203/uv-package-guide.txt",
+      "repository": "astral-sh/uv",
+      "commit": "316c827e058c16b71d5c507a20729c2995a7bcce",
+      "source_path": "docs/guides/package.md",
+      "git_blob": "03de12a13b4443d7440cedb8b6302e9cf12d641b",
+      "exact_copy": true
+    },
+    {
+      "local_path": "docs/evidence/upstream-build-references-20261203/uv-LICENSE-MIT.txt",
+      "repository": "astral-sh/uv",
+      "commit": "316c827e058c16b71d5c507a20729c2995a7bcce",
+      "source_path": "LICENSE-MIT",
+      "git_blob": "014835144877ea9c926d027ece3e1a26290cf481",
+      "exact_copy": true
+    }
+  ],
+  "openhands": {
+    "source_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+    "version": "1.63.1",
+    "already_present_in_recovered_source_archives": [
+      {
+        "path": "Makefile",
+        "blob": "8b8cecb03795877a7fa2370d4ca4f78caeb45e0d"
+      },
+      {
+        "path": ".github/workflows/pypi-release.yml",
+        "blob": "b6c5ca99c0190de5dfe28a5cbced78f8b8023e8d"
+      },
+      {
+        "path": "openhands-agent-server/openhands/agent_server/docker/Dockerfile",
+        "blob": "474869e58844958ae00be466a6003cf501a0ed38"
+      }
+    ],
+    "official_build_method": "uv build --package for four roots; reference only",
+    "stock_workflow_rejected_for_direct_execution": [
+      "uses latest uv",
+      "publishes to PyPI",
+      "actions write permission",
+      "requires publish token"
+    ],
+    "stock_dockerfile_rejected_for_direct_execution": [
+      "broad dependency sync",
+      "floating base tags",
+      "full image stage includes passwordless sudo"
+    ],
+    "official_release": "https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.63.1",
+    "stock_binary": {
+      "name": "agent-server-1.63.1-linux-x86_64",
+      "bytes": 186080872,
+      "sha256": "7a05e1f62251ee91fdcb76a193e9649d1b3143fd3f63c3549b0837aa0d83152a",
+      "downloaded": false
+    },
+    "checksum_asset_fetch": "404 via connector; metadata only",
+    "openapi_asset": {
+      "bytes": 1196946,
+      "sha256": "277b5c99473a8fc5d9bd771bd0de1473a5afd2513760394b339c46d907ae7db3",
+      "downloaded": false
+    }
+  },
+  "decision": "Reuse existing four-root build envelope and upstream packaging approach; no new build engine. Official stock binary is not equivalent to reduced CODEN profile. No broad upstream workflow or stock image activation. Use pinned references only for independent review of offline build inputs and output validation.",
+  "legacy_lock_recovered": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
