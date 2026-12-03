@@ -1,0 +1,77 @@
+{
+  "schema": "coden.review.source-recovery.v1",
+  "status": "RECONSTRUCTED_REVIEW_ONLY",
+  "source_commit": "077f3fad6d31cd852be5c87176e0a93c3b446126",
+  "original_profile_patch_sha256": "0609700a143b3fc8b0439f7ff2c74b75aa41c220fa9ba4294db35bac54b8f70f",
+  "original_profile_patch_recovered": false,
+  "inputs_verified_git_blob": 7,
+  "historical_patched_blobs_verified": 2,
+  "reconstruction_jobs": [
+    138643258848,
+    138677808814,
+    138730623007
+  ],
+  "historical_artifact": {
+    "id": 14958188932,
+    "retrieval": "HTTP_404"
+  },
+  "files": [
+    {
+      "path": "pyproject.toml",
+      "upstream_git_blob": "89afbb8a0b5a28b51bf6999fb490bb9b8e0c0c83",
+      "reconstructed_git_blob": "f3132ca9ac05e57fc134e4aefb6def2698940386",
+      "bytes": 5410,
+      "historical_patched_blob": null
+    },
+    {
+      "path": "openhands-sdk/pyproject.toml",
+      "upstream_git_blob": "1304f0106a4229451882dcf28501df594a921d15",
+      "reconstructed_git_blob": "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614",
+      "bytes": 1801,
+      "historical_patched_blob": "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614"
+    },
+    {
+      "path": "openhands-tools/pyproject.toml",
+      "upstream_git_blob": "a3dcf37c0cc35f2109282b8e682ed96f8f7d744f",
+      "reconstructed_git_blob": "aa80db6e06c55fd8c9842e0fae77ebd150851780",
+      "bytes": 1192,
+      "historical_patched_blob": "aa80db6e06c55fd8c9842e0fae77ebd150851780"
+    },
+    {
+      "path": "openhands-agent-server/openhands/agent_server/tool_router.py",
+      "upstream_git_blob": "c79975f466b2f6fb841ca4b56a863c400f5234b5",
+      "reconstructed_git_blob": "5a28e3d769cbbd651c311a6dbcc7771612b6e7f6",
+      "bytes": 2765,
+      "historical_patched_blob": null
+    },
+    {
+      "path": "openhands-agent-server/openhands/agent_server/config.py",
+      "upstream_git_blob": "a5cddce61e99d6ebf32a1eaca9dc623b19e55151",
+      "reconstructed_git_blob": "5ed34667ee489539833bd13386b9042e31d9b5ff",
+      "bytes": 26112,
+      "historical_patched_blob": null
+    },
+    {
+      "path": "openhands-agent-server/openhands/agent_server/agent-server.spec",
+      "upstream_git_blob": "9cb330d45e4ba8f49259b571167dfd567cc43430",
+      "reconstructed_git_blob": "291b4753cf9573496c440da8f419a412b206fd03",
+      "bytes": 9750,
+      "historical_patched_blob": null
+    },
+    {
+      "path": "openhands-sdk/openhands/sdk/observability/laminar.py",
+      "upstream_git_blob": "d167cc3b8065159d06ddf9763698a244d6de557f",
+      "reconstructed_git_blob": "b2291326262c1bcd6680693fad62be5c4211db6e",
+      "bytes": 24768,
+      "historical_patched_blob": null
+    }
+  ],
+  "method": "Exact pinned source text transformed with literal unique replacements transcribed from three historical producer job logs. SHA1 Git object identity checked for all original files; two patched pyproject files compared to historical pins. No actual source execution.",
+  "limitations": [
+    "Five reconstructed target blob identities lack independent historical comparison.",
+    "Original serialized 6522-byte patch SHA256 has not been verified.",
+    "Not an authorized build input. Do not substitute for original lock or patch."
+  ],
+  "source_build_authorized": false,
+  "release_authorized": false
+}
