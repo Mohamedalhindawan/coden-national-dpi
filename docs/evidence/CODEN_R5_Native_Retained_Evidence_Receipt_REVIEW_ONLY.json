@@ -1,0 +1,273 @@
+{
+  "schema": "coden.review.r5.native-retained-evidence.v1",
+  "status": "NATIVE_NAME_AND_NOTICE_REVIEW_PASS_NOT_ADMITTED",
+  "baseline": "213dc964e2a2f47719fc09845c9bf34f2de2a7ee",
+  "run": 47179154029,
+  "all_three_jobs_success": true,
+  "evidence": {
+    "native": {
+      "job_id": 144513228442,
+      "time_utc": "2026-12-03T18:55:11.9194736Z",
+      "receipt": {
+        "actual_loader_resolution_verified": false,
+        "actual_os_image_verified": false,
+        "all_elf_provider_exports_verified": false,
+        "archive_bytes_verified": true,
+        "archive_sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c",
+        "build_authorized": false,
+        "candidate_executed": false,
+        "compiled_membership_verified": false,
+        "dependency_categories": {
+          "archive_local_candidate": 3,
+          "historical_os_name_candidate": 31,
+          "unresolved_name": 0
+        },
+        "elf_bytes": 237522682,
+        "elf_count": 9,
+        "exact_pkg_resources_source_members": {
+          "/pip/_vendor/pkg_resources/LICENSE": {
+            "expected": "1bb5a44356f00884a71ceeefd24ded6caaba2418",
+            "git_blob": "1bb5a44356f00884a71ceeefd24ded6caaba2418",
+            "matches": true,
+            "path": "python/lib/python3.13/site-packages/pip/_vendor/pkg_resources/LICENSE",
+            "sha256": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741"
+          },
+          "/pip/_vendor/pkg_resources/__init__.py": {
+            "expected": "72f2b03514d9f3f0717b0f9b83a89e418140db0b",
+            "git_blob": "72f2b03514d9f3f0717b0f9b83a89e418140db0b",
+            "matches": true,
+            "path": "python/lib/python3.13/site-packages/pip/_vendor/pkg_resources/__init__.py",
+            "sha256": "bdb4c9d3faee5201b1423944aacaee16688d3d5ca1dadf6afb3c930d3d39df12"
+          }
+        },
+        "glibc_version_need_references": 96,
+        "highest_numeric_glibc_need": "GLIBC_2.17",
+        "historical_os_glibc": "2.39",
+        "independent_approval": false,
+        "interpreter_paths": [
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "lexically_missing_link_count": 0,
+        "lexically_missing_link_targets": [],
+        "lexically_unsafe_links": [],
+        "link_count": 1048,
+        "machines": [
+          "Advanced Micro Devices X86-64"
+        ],
+        "needed_references": 34,
+        "numeric_version_ceiling_compatible": true,
+        "prior_inventory_exact_match": true,
+        "release_authorized": false,
+        "search_paths": [
+          {
+            "path": "python/bin/python3.13",
+            "rpath": [
+              "$ORIGIN/../lib"
+            ],
+            "runpath": []
+          },
+          {
+            "path": "python/lib/libtcl9.0.so",
+            "rpath": [],
+            "runpath": [
+              "/tools/deps/lib"
+            ]
+          },
+          {
+            "path": "python/lib/libtcl9tk9.0.so",
+            "rpath": [],
+            "runpath": [
+              "/tools/deps/lib:/tools/deps/lib"
+            ]
+          },
+          {
+            "path": "python/lib/python3.13/lib-dynload/_tkinter.cpython-313-x86_64-linux-gnu.so",
+            "rpath": [
+              "$ORIGIN/../.."
+            ],
+            "runpath": []
+          }
+        ],
+        "status": "NATIVE_STATIC_REVIEW_ONLY",
+        "temporary_archive_removed": true,
+        "unresolved_names": []
+      }
+    },
+    "notice_capacity": {
+      "job_id": 144513228304,
+      "time_utc": "2026-12-03T18:55:11.8006222Z",
+      "receipt": {
+        "actual_build_peak_proven": false,
+        "actual_runtime_peak_proven": false,
+        "build_authorized": false,
+        "build_model": {
+          "actual_peak_build_capacity_proven": false,
+          "build_authorized": false,
+          "fits_model": true,
+          "headroom_bytes": 471573943,
+          "reclaim_assumed": false,
+          "release_authorized": false,
+          "required_bytes": 535059017
+        },
+        "declared_license_files": 22,
+        "declared_notice_records_found": 21,
+        "duplicate_vendor_notice_copies": 20,
+        "duplicate_vendor_notice_matches": 20,
+        "historical_runtime_payload_model_bytes": 974927650,
+        "legal_approved": false,
+        "not_in_retained_text_filter": [
+          "AUTHORS.txt"
+        ],
+        "pip_license_expression": "MIT",
+        "release_authorized": false,
+        "runtime_headroom_before_four_root_wheels_and_other_overhead_bytes": 59768438,
+        "runtime_model_root_outputs_included": false,
+        "status": "RETAINED_NOTICE_AND_CAPACITY_REVIEW_ONLY",
+        "text_records_rehashed": 44,
+        "updated_runtime_payload_model_bytes": 812646794
+      }
+    },
+    "fixture_preservation": {
+      "job_id": 144513227866,
+      "time_utc": "2026-12-03T18:55:09.7687461Z",
+      "receipt": {
+        "actual_openhands_build": false,
+        "artifact_id": 15241771418,
+        "build_authorized": false,
+        "members": [
+          {
+            "base64": "U0VSVklDRV9pbmFjdGl2ZQpNT1VOVF9VTk1PVU5URURfQU5EX1JFTU9WRUQKTU9VTlRfVU5NT1VOVEVEX0FORF9SRU1PVkVECg==",
+            "bytes": 73,
+            "path": "cleanup.txt",
+            "sha256": "99551e571953a5d39c13e72fdfe3906801f895b36046c256bff234db533ba166"
+          },
+          {
+            "base64": "YWQ3ZmFjYjI1ODZmYzZlOTY2YzAwNGQ3ZDFkMTZiMDI0ZjU4MDVmZjdjYjQ3YzdhODVkYWJkOGI0ODg5MmNhNwo=",
+            "bytes": 65,
+            "path": "input-after.sha256",
+            "sha256": "5acc2fbdc256b70e1447a3096eb36402e2cd68ee3bc502c54cfd3a5c238875d4"
+          },
+          {
+            "base64": "YWQ3ZmFjYjI1ODZmYzZlOTY2YzAwNGQ3ZDFkMTZiMDI0ZjU4MDVmZjdjYjQ3YzdhODVkYWJkOGI0ODg5MmNhNwo=",
+            "bytes": 65,
+            "path": "input-before.sha256",
+            "sha256": "5acc2fbdc256b70e1447a3096eb36402e2cd68ee3bc502c54cfd3a5c238875d4"
+          },
+          {
+            "base64": "eyJhY3R1YWxfb3BlbmhhbmRzX2J1aWxkIjogZmFsc2UsICJhZ2dyZWdhdGVfYXV4aWxpYXJ5X3Jlc291cmNlc19wcm92ZW4iOiBmYWxzZSwgImF1eGlsaWFyeV9kZW5pYWxzIjogWyJuZXR3b3JrLWZhbWlseS0yIiwgIm5ldHdvcmstZmFtaWx5LTEwIiwgInNobWdldCIsICJtc2dnZXQiLCAic2VtZ2V0IiwgIi9kZXYvc2htL2NvZGVuLWF1eC1maXh0dXJlIiwgIi9ydW4vY29kZW4tYXV4LWZpeHR1cmUiXSwgImJ1aWxkX2F1dGhvcml6ZWQiOiBmYWxzZSwgImJ1aWxkcyI6IDgsICJpbnB1dF9zaGEyNTYiOiAiYWQ3ZmFjYjI1ODZmYzZlOTY2YzAwNGQ3ZDFkMTZiMDI0ZjU4MDVmZjdjYjQ3YzdhODVkYWJkOGI0ODg5MmNhNyIsICJtZW1vcnlfcGVha19ieXRlcyI6IDUxMDQwMjU2LCAicHl0aG9uIjogIjMuMTIuMyIsICJyZWxlYXNlX2F1dGhvcml6ZWQiOiBmYWxzZSwgInJvb3RzIjogW3siYnl0ZXMiOiAxMjM4LCAicmVwcm9kdWNpYmxlIjogdHJ1ZSwgInJvb3QiOiAic2RrIiwgInNoYTI1NiI6ICI3ZDhhZDgwMTVhN2JmN2ZhZDk2ZDk1MGZjNWUzMTVmNWE0YWYzNzFkOWY1ODE3NGZmMWQ5OWFmMDUyNDJlNmUzIn0sIHsiYnl0ZXMiOiAxMjYyLCAicmVwcm9kdWNpYmxlIjogdHJ1ZSwgInJvb3QiOiAidG9vbHMiLCAic2hhMjU2IjogIjZkN2I3M2M4YmVmZWRmYWRlMmQ4NmVkMjQ0ZGE5YzhhY2I5NDBlNmFiNWM0Y2I0Njk5MzcxMmNiYTI2ZTVlNmYifSwgeyJieXRlcyI6IDEzMTQsICJyZXByb2R1Y2libGUiOiB0cnVlLCAicm9vdCI6ICJ3b3Jrc3BhY2UiLCAic2hhMjU2IjogIjY5MjY5ZmNlZjhmZmMzOTkwN2VjY2IxYWJjODVmYzI5YmJiYzI3NzYyNmE3MDQ2ZWZhNjg1MzZhYmU2NzEwMzAifSwgeyJieXRlcyI6IDEyNzgsICJyZXByb2R1Y2libGUiOiB0cnVlLCAicm9vdCI6ICJzZXJ2ZXIiLCAic2hhMjU2IjogImUwMzlmMGRjMjE5NGRjN2FiYWFiZjUwODM3YTIxMTExYzMyYTg3ZWM3ZWQzZWIxZThlZGU2NTIzZDNmMmM1NTYifV0sICJzY3JhdGNoX3VzZWRfYnl0ZXMiOiAyNjYyNDAsICJzZXR1cHRvb2xzIjogIjY4LjEuMiIsICJzdGF0dXMiOiAiU1lOVEhFVElDX0ZPVVJfUk9PVF9CVUlMRF9QQVNTIiwgIndoZWVsIjogIjAuNDIuMCIsICJ3cm9uZ19pZGVudGl0eV9yZWplY3RlZCI6IDR9Cg==",
+            "bytes": 1132,
+            "path": "review.json",
+            "sha256": "c44a146823b29bbacf8ac7d6eb3217a18ec31d7dd104bbf1dafd43e4774bb88e"
+          }
+        ],
+        "original_zip_sha256_registry": "7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8",
+        "outer_zip_rehashed": false,
+        "release_authorized": false,
+        "source_run": 46092068616,
+        "status": "HISTORICAL_SYNTHETIC_FIXTURE_PRESERVED",
+        "synthetic_result": {
+          "actual_openhands_build": false,
+          "aggregate_auxiliary_resources_proven": false,
+          "auxiliary_denials": [
+            "network-family-2",
+            "network-family-10",
+            "shmget",
+            "msgget",
+            "semget",
+            "/dev/shm/coden-aux-fixture",
+            "/run/coden-aux-fixture"
+          ],
+          "build_authorized": false,
+          "builds": 8,
+          "input_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+          "memory_peak_bytes": 51040256,
+          "python": "3.12.3",
+          "release_authorized": false,
+          "roots": [
+            {
+              "bytes": 1238,
+              "reproducible": true,
+              "root": "sdk",
+              "sha256": "7d8ad8015a7bf7fad96d950fc5e315f5a4af371d9f58174ff1d99af05242e6e3"
+            },
+            {
+              "bytes": 1262,
+              "reproducible": true,
+              "root": "tools",
+              "sha256": "6d7b73c8befedfade2d86ed244da9c8acb940e6ab5c4cb46993712cba26e5e6f"
+            },
+            {
+              "bytes": 1314,
+              "reproducible": true,
+              "root": "workspace",
+              "sha256": "69269fcef8ffc39907eccb1abc85fc29bbbc277626a7046efa68536abe671030"
+            },
+            {
+              "bytes": 1278,
+              "reproducible": true,
+              "root": "server",
+              "sha256": "e039f0dc2194dc7abaabf50837a21111c32a87ec7ed3eb1e8ede6523d3f2c556"
+            }
+          ],
+          "scratch_used_bytes": 266240,
+          "setuptools": "68.1.2",
+          "status": "SYNTHETIC_FOUR_ROOT_BUILD_PASS",
+          "wheel": "0.42.0",
+          "wrong_identity_rejected": 4
+        }
+      }
+    }
+  },
+  "tests": {
+    "run": 47179153513,
+    "job": 144513224665,
+    "lines": [
+      "2026-12-03T18:55:24.0687989Z Ran 654 tests in 15.715s",
+      "2026-12-03T18:55:24.0688346Z OK (skipped=1)",
+      "2026-12-03T18:55:26.7779347Z api/openapi.yaml: OK"
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 15762846395,
+      "name": "r5-native-review",
+      "bytes": 116321,
+      "digest": "sha256:7767cadea115149ad0346bbf353445044aa42c6aa8dc6b72ae4487f75cfa42d8",
+      "expires": "2027-01-02T18:55:12Z"
+    },
+    {
+      "id": 15762511746,
+      "name": "r5-notice-capacity",
+      "bytes": 613,
+      "digest": "sha256:88dfcfd55b0df992992fd90f35ddc25c5014bd81ddcc725aa53f324016984046",
+      "expires": "2027-01-02T18:55:11Z"
+    },
+    {
+      "id": 15761378259,
+      "name": "r5-fixture-preserve",
+      "bytes": 2265,
+      "digest": "sha256:ea09d44972ad6c8cd2c01bf543c023be006f81a3267ba17dfc0232e08ff5e566",
+      "expires": "2027-01-02T18:55:09Z"
+    }
+  ],
+  "decisive_findings": [
+    "R5 archive exactly matches earlier observed inventory. Nine ELF x86-64 objects; maximum numeric GLIBC need 2.17, 34 DT_NEEDED name references, 3 archive-local and 31 historical OS name candidates. Actual provider/version/symbol and loader closure not proven.",
+    "New _tkinter DT_RPATH $ORIGIN/../.. points to python/lib, unlike retained R2 direct search-path gap. Tcl/Tk retain /tools/deps/lib DT_RUNPATH; actual search scope and environment unverified.",
+    "Actual retained pkg_resources module and license match exact producer Git blobs; full-setuptools affected implementation absent in previous archive inventory. No final applicability or rights decision.",
+    "44 retained text records rehashed; all 20 duplicated vendor notices match. AUTHORS.txt missing only from retained scanner scope, not established absent.",
+    "Recomputed build headroom 471573943 B; illustrative runtime model headroom 59768438 B before four root outputs or additional overhead; no actual measured build/install peak.",
+    "Four historical synthetic fixture member files preserved as base64 plus size/hash before expiry; outer ZIP hash registry metadata only. Synthetic 8 builds, 4 reproducible pairs, 4 wrong identity rejections, 7 denials, actual OpenHands build false."
+  ],
+  "limits": [
+    "Second distinct read-only archive acquisition for native examination, exact bytes verified, temporary file removed. Individual ELF objects copied to private non-executable temporary data files for readelf only; no candidate execution or extraction of installed tree.",
+    "Historical provider artifact runs no longer expose artifacts; current ABI proof needs exact OS candidate data; numeric maximum glibc check not ABI admission.",
+    "No independent reviewer, no R5 repin, no OS trial, no root build, no install or agent run; previous conditional attempts unchanged."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
