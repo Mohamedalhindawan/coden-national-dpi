@@ -1,0 +1,91 @@
+{
+  "schema": "coden.review.r5.native-wheel-provider-reconciliation.v1",
+  "status": "STATIC_CANDIDATE_MATCH_NOT_RUNTIME_ABI_ADMISSION",
+  "baseline": "0e2efebe9b6c31a2e71db28aeb571112e97855d8",
+  "run": 47198128137,
+  "shards": [
+    {
+      "shard": 0,
+      "job": 144581880452,
+      "artifact": 15770133687,
+      "sha256": "64695b0e0fdc45082b19be7863166c682a1e7d27540388aaf64e30e096484b92",
+      "elf": 18
+    },
+    {
+      "shard": 1,
+      "job": 144581880860,
+      "artifact": 15771232384,
+      "sha256": "29de3e8adb286e48ac63e4177abe5c37af71409fdb7af5bd1070628fe93f2646",
+      "elf": 34
+    },
+    {
+      "shard": 2,
+      "job": 144581879921,
+      "artifact": 15769004468,
+      "sha256": "2f3132b83e6db099df1874799e6b2caa14249113b2bc72cc7c983b083e691be5",
+      "elf": 13
+    },
+    {
+      "shard": 3,
+      "job": 144581880611,
+      "artifact": 15769599000,
+      "sha256": "757a8880d4f870acfe4aa18ec40ec7f98e916eb5ca16bd1683e77995fcca5815",
+      "elf": 8
+    }
+  ],
+  "observed": {
+    "wheels": 28,
+    "compressed_bytes": 73084149,
+    "elf_read_pass": 73,
+    "elf_read_fail": 0,
+    "artifact_hash_crc_matches": 4,
+    "os_provider_artifact": 15761303402,
+    "python_elf_artifact": 15762846395,
+    "os_provider_count": 10,
+    "bundled_provider_count": 18,
+    "python_elf_count": 9,
+    "needed_edges": 225,
+    "missing_needed_names": 0,
+    "version_needs": 350,
+    "missing_version_definitions": 0,
+    "global_versioned_symbols": 2345,
+    "named_provider_matches": 2043,
+    "other_provider_candidates": 302,
+    "other_provider_all_match_libc": true,
+    "other_provider_named_counts": {
+      "libpthread.so.0": 289,
+      "libdl.so.2": 8,
+      "librt.so.1": 5
+    },
+    "global_unversioned_symbols": 6512,
+    "unversioned_union_matches": 6512,
+    "no_union_candidate": 0
+  },
+  "method": "Local recomputation from six exact ZIPs; parsed complete contiguous readelf dynsym row indices (including hexadecimal sizes), matched version need indices and exact named exported GLOBAL/WEAK/UNIQUE DEFAULT/PROTECTED symbol names. Unversioned lookup considers default-version exports and nonversioned exports across provider and Python union. No loader scope/order, relocation type, weak undefined or actual binding certification.",
+  "local_report": {
+    "filename": "CODEN_R5_Native_Wheel_Static_Compatibility_20261203.json",
+    "sha256": "728030dcb224a37683bae958cba4b3399bfe262c7424fcb4cdd3d469222d35f9",
+    "bytes": 1242
+  },
+  "tests": [
+    {
+      "id": 144581879017,
+      "lines": [
+        "2026-12-03T20:39:16.5048916Z Ran 654 tests in 17.102s",
+        "2026-12-03T20:39:16.5049171Z OK (skipped=1)",
+        "2026-12-03T20:39:20.0436571Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "limitations": [
+    "All 302 alternate candidates found in libc; not proof of actual runtime binding.",
+    "Exact OS provider set is the previously reviewed candidate, not an installed updated image. Native wheels were not installed or executed. Historical full native archives expired.",
+    "No full transitive native membership, legal approval, immutable staging, root wheel build or independent admission."
+  ],
+  "native_abi_verified": false,
+  "actual_loader_verified": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "release_authorized": false
+}
