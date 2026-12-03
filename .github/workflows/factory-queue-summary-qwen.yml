@@ -20,7 +20,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.base_ref == 'feat/factory-v1-worker-recovery-real-model-20261123' &&
       github.run_attempt == 1 &&
-      github.event.before == 'a535c594a0b90a1fca5d2d6f4c63af6f110e833c'
+      github.event.before == '9aa7f7f498d59162b2b3b6c9f6c193ad77d7fdd7'
     runs-on: ubuntu-22.04
     timeout-minutes: 12
     env:
