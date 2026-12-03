@@ -1,0 +1,626 @@
+{
+  "schema": "coden.review.r4.python-remediation.v1",
+  "status": "REFRESH_CANDIDATE_PARTIAL_ADVISORY_REMEDIATION_NOT_ADMITTED",
+  "baseline": "6c36fd5df3f5216953d083cc46f56231c539220a",
+  "workflow_run": 47174339007,
+  "old_python": {
+    "version": "3.13.15",
+    "compressed_bytes": 118484282
+  },
+  "candidate": {
+    "version": "3.13.18",
+    "compressed_bytes": 77344379,
+    "release_url": "https://github.com/astral-sh/python-build-standalone/releases/tag/20261201",
+    "asset_registry_id": 818492913,
+    "asset_sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c",
+    "asset_bytes_verified": false
+  },
+  "evidence": {
+    "advisories": {
+      "job_id": 144495985729,
+      "timestamp_utc": "2026-12-03T18:29:25.9240624Z",
+      "receipt": {
+        "alias_groups": 9,
+        "applicability_verified": false,
+        "build_authorized": false,
+        "details": [
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "78.1.1"
+                ],
+                "package": "setuptools"
+              }
+            ],
+            "aliases": [
+              "BIT-setuptools-2025-47273",
+              "CVE-2025-47273",
+              "PYSEC-2025-49"
+            ],
+            "id": "GHSA-5rjg-fvgr-3xxf",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N/E:P",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "99cc798af07a42c551a3ee661d6ae690dc728571f1e081636f487096284f162c",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2026.10.18"
+                ],
+                "package": "certifi"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-144304",
+              "PYSEC-2026-4320"
+            ],
+            "id": "GHSA-6q48-6c7w-9gw2",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "8924256217914952203459e93d09dfe089e11bd347ed62bcd9cc1b2856685475",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "1.2.1"
+                ],
+                "package": "msgpack"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-57585",
+              "PYSEC-2026-3625"
+            ],
+            "id": "GHSA-6v7p-g79w-8964",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "b42a7b48fdf2c0c75c6990859b38d9c1ff79a2c5f957d13e87ce1452f322a243",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97687",
+              "PYSEC-2026-4175"
+            ],
+            "id": "GHSA-8988-9cw3-xx77",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "bbe57e93305c873e3d3c8ddf4b103d0a3438daef41a21b3435944a0bc31af088",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97688",
+              "PYSEC-2026-4176"
+            ],
+            "id": "GHSA-gh4c-6fx4-qh6g",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "f0d0779f7737ebf210e130713cccd93c4a4c5600ab2a5f0f71806630743623fa",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "83.0.0"
+                ],
+                "package": "setuptools"
+              }
+            ],
+            "aliases": [
+              "BIT-setuptools-2026-59890",
+              "CVE-2026-59890",
+              "PYSEC-2026-3447"
+            ],
+            "id": "GHSA-h35f-9h28-mq5c",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "0e609d6606bfe5e4508a0059cb7bb62a5b7b00497f06c205ffa2eb1fedbf1686",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "1.2.3"
+                ],
+                "package": "msgpack"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-114613"
+            ],
+            "id": "GHSA-j586-36cw-2gc2",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "739a48cf115e650567f8d2826ebbde2712ea23532e4750d0e81e97425ab0032c",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97689",
+              "PYSEC-2026-4177"
+            ],
+            "id": "GHSA-vxq7-64xx-v4gw",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "8f14dbcfeb4374dde23143784c9d6f97753c607a5fd994bfb97beb26e6693296",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "84.1.0"
+                ],
+                "package": "setuptools"
+              }
+            ],
+            "aliases": [],
+            "id": "GHSA-xmj3-9gf7-h52w",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:L/AC:H/AT:P/PR:L/UI:A/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "77745a64f2cb4b46f5ebca74b01b1813a4d36351a7e75f6232d2218c244dda76",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "250a6d17978f9f6ac3ac887091f2d32886fbbb0b",
+                  "78.1.1"
+                ],
+                "package": "setuptools"
+              }
+            ],
+            "aliases": [
+              "BIT-setuptools-2025-47273",
+              "CVE-2025-47273",
+              "GHSA-5rjg-fvgr-3xxf"
+            ],
+            "id": "PYSEC-2025-49",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "3888c381ddd1a41d9daa05f77c2a23cd65ec7628d0478e8e029544adb5e88b0f",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "83.0.0"
+                ],
+                "package": "setuptools"
+              }
+            ],
+            "aliases": [
+              "BIT-setuptools-2026-59890",
+              "CVE-2026-59890",
+              "GHSA-h35f-9h28-mq5c"
+            ],
+            "id": "PYSEC-2026-3447",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "e1c11dec8038932a21d576c16fe50d09e3a87540c114f6d280576a7027d3e055",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "1.2.1"
+                ],
+                "package": "msgpack"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-57585",
+              "GHSA-6v7p-g79w-8964"
+            ],
+            "id": "PYSEC-2026-3625",
+            "severity": [
+              {
+                "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "type": "CVSS_V3"
+              }
+            ],
+            "sha256": "89cabf44111479b38262f2299e6ec49fb903cf2062ff36109f97069028094331",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97687",
+              "GHSA-8988-9cw3-xx77"
+            ],
+            "id": "PYSEC-2026-4175",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "b0b0123f8b644c3a740ece40b1b06b8b70d7f3b9bd4f29bbd4a92aa9fc66d93b",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97688",
+              "GHSA-gh4c-6fx4-qh6g"
+            ],
+            "id": "PYSEC-2026-4176",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "96720ae538ce0ed07cace0c5f1aeb16cefea981cb9404df718cf232df610b24f",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2.8.0"
+                ],
+                "package": "urllib3"
+              }
+            ],
+            "aliases": [
+              "CVE-2026-97689",
+              "GHSA-vxq7-64xx-v4gw"
+            ],
+            "id": "PYSEC-2026-4177",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "4c888e2e5494d117811c5ad58f7fd09a78bf55613a15ab87b87420f9244556e6",
+            "withdrawn": null
+          },
+          {
+            "affected": [
+              {
+                "fixed": [
+                  "2026.10.18"
+                ],
+                "package": "certifi"
+              }
+            ],
+            "aliases": [
+              "GHSA-6q48-6c7w-9gw2"
+            ],
+            "id": "PYSEC-2026-4320",
+            "severity": [
+              {
+                "score": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                "type": "CVSS_V4"
+              }
+            ],
+            "sha256": "f1a933abbf8836a1d0dd21bb29c1c4b6983193651bb027661288a70be508eb1e",
+            "withdrawn": null
+          }
+        ],
+        "groups": [
+          [
+            "CVE-2026-114613",
+            "GHSA-j586-36cw-2gc2"
+          ],
+          [
+            "GHSA-xmj3-9gf7-h52w"
+          ],
+          [
+            "BIT-setuptools-2025-47273",
+            "CVE-2025-47273",
+            "GHSA-5rjg-fvgr-3xxf",
+            "PYSEC-2025-49"
+          ],
+          [
+            "BIT-setuptools-2026-59890",
+            "CVE-2026-59890",
+            "GHSA-h35f-9h28-mq5c",
+            "PYSEC-2026-3447"
+          ],
+          [
+            "CVE-2026-57585",
+            "GHSA-6v7p-g79w-8964",
+            "PYSEC-2026-3625"
+          ],
+          [
+            "CVE-2026-97687",
+            "GHSA-8988-9cw3-xx77",
+            "PYSEC-2026-4175"
+          ],
+          [
+            "CVE-2026-97688",
+            "GHSA-gh4c-6fx4-qh6g",
+            "PYSEC-2026-4176"
+          ],
+          [
+            "CVE-2026-97689",
+            "GHSA-vxq7-64xx-v4gw",
+            "PYSEC-2026-4177"
+          ],
+          [
+            "CVE-2026-144304",
+            "GHSA-6q48-6c7w-9gw2",
+            "PYSEC-2026-4320"
+          ]
+        ],
+        "queried": 16,
+        "release_authorized": false,
+        "status": "ADVISORY_DETAILS_REVIEW_ONLY"
+      }
+    },
+    "python_refresh": {
+      "job_id": 144495985079,
+      "timestamp_utc": "2026-12-03T18:29:33.8205129Z",
+      "receipt": {
+        "artifact_bytes_downloaded": false,
+        "binary_membership_verified": false,
+        "build_authorized": false,
+        "build_edges": 1,
+        "build_nodes": 3,
+        "candidate_requires_repin": true,
+        "findings": [
+          {
+            "ids": [
+              "GHSA-5rjg-fvgr-3xxf",
+              "GHSA-h35f-9h28-mq5c",
+              "GHSA-xmj3-9gf7-h52w",
+              "PYSEC-2025-49",
+              "PYSEC-2026-3447"
+            ],
+            "name": "setuptools",
+            "version": "70.3.0"
+          }
+        ],
+        "native_abi_verified": false,
+        "pip": {
+          "sha256": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13",
+          "size": 1950951,
+          "url": "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl",
+          "version": "26.3"
+        },
+        "pip_source_commit": "191854fba83d1c69534f974564af85632372d995",
+        "provenance_admitted": false,
+        "python": "3.13.18",
+        "python_asset": {
+          "bytes": 77344379,
+          "filename": "cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",
+          "sha256": "74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+        },
+        "queried": 30,
+        "release": "20261201",
+        "release_authorized": false,
+        "release_source_commit": "f629dd15aab2fc16cfaf0ac089b620702e08d379",
+        "response_sha256": "5987062a2d38c2d6e25a4ac8e60c1c5986bc4345a201de5af98327d3e2f7667d",
+        "runtime_edges": 252,
+        "runtime_nodes": 130,
+        "security_approved": false,
+        "status": "PYTHON_REFRESH_METADATA_CANDIDATE_REVIEW_ONLY",
+        "vendor_rows": [
+          [
+            "autocommand",
+            "2.2.2"
+          ],
+          [
+            "backports-tarfile",
+            "1.2.0"
+          ],
+          [
+            "cachecontrol",
+            "0.14.4"
+          ],
+          [
+            "certifi",
+            "2026.10.23"
+          ],
+          [
+            "distlib",
+            "0.4.4"
+          ],
+          [
+            "distro",
+            "1.9.0"
+          ],
+          [
+            "idna",
+            "3.20"
+          ],
+          [
+            "importlib-metadata",
+            "8.7.1"
+          ],
+          [
+            "jaraco-context",
+            "6.1.0"
+          ],
+          [
+            "jaraco-functools",
+            "4.4.0"
+          ],
+          [
+            "jaraco-text",
+            "4.0.0"
+          ],
+          [
+            "more-itertools",
+            "10.8.0"
+          ],
+          [
+            "msgpack",
+            "1.2.4"
+          ],
+          [
+            "packaging",
+            "26.3"
+          ],
+          [
+            "pip",
+            "26.3"
+          ],
+          [
+            "platformdirs",
+            "4.12.4"
+          ],
+          [
+            "platformdirs",
+            "4.4.0"
+          ],
+          [
+            "pygments",
+            "2.21.0"
+          ],
+          [
+            "pyproject-hooks",
+            "1.3.3"
+          ],
+          [
+            "requests",
+            "2.34.2"
+          ],
+          [
+            "resolvelib",
+            "1.2.1"
+          ],
+          [
+            "rich",
+            "15.0.0"
+          ],
+          [
+            "setuptools",
+            "70.3.0"
+          ],
+          [
+            "tomli",
+            "2.3.2"
+          ],
+          [
+            "tomli",
+            "2.4.0"
+          ],
+          [
+            "tomli-w",
+            "1.2.0"
+          ],
+          [
+            "truststore",
+            "0.10.5"
+          ],
+          [
+            "urllib3",
+            "2.8.0"
+          ],
+          [
+            "wheel",
+            "0.46.3"
+          ],
+          [
+            "zipp",
+            "3.23.0"
+          ]
+        ]
+      }
+    }
+  },
+  "decision": "Retain original R4 and R2 pins. Candidate metadata resolves three previously flagged nested identities; remaining setuptools 70.3.0 is the pip vendored subset, NOT the external setuptools 84.2.1 build tool. Do not blindly replace bundled files or treat source declarations as exact compiled membership. Independent applicability decision or a separately reviewed supported installer alternative required. Candidate interpreter needs exact artifact, provenance, vendor/native rights, OS ABI and resource review; rerun lock validation before explicit repin.",
+  "candidate_binary_acquired": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
