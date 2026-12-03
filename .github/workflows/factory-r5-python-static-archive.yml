@@ -1,0 +1,157 @@
+name: CODEN R5 bounded Python archive review
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r5-python-static-archive.yml
+permissions:
+  contents: read
+jobs:
+  exact-public-archive-review:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-python-static-archive-20261203' && github.base_ref == 'review/r5-cryptographic-provenance-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47175796248
+          name: r5-exact-producer-metadata-review
+          path: input
+      - name: One bounded public archive fetch and parallel static/provenance review
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import base64, concurrent.futures, hashlib, json, os, shutil, subprocess, tarfile, tempfile
+          from pathlib import Path, PurePosixPath
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.parse import urlsplit
+          from ai_factory.factory_python_archive import inventory
+          D="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          N="cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          SIZE=77344379
+          URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          S="f629dd15aab2fc16cfaf0ac089b620702e08d379"
+          R="astral-sh/python-build-standalone"
+          CERT="https://github.com/"+R+"/.github/workflows/release.yml@refs/heads/main"
+          out=Path("evidence"); out.mkdir(exist_ok=True)
+          class RestrictedRedirect(HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  p=urlsplit(newurl)
+                  if p.scheme!="https" or p.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"):
+                      raise ValueError("unapproved archive redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def download(target):
+              h=hashlib.sha256(); count=0
+              opener=build_opener(RestrictedRedirect())
+              with opener.open(Request(URL,headers={"User-Agent":"CODEN-R5-read-only-archive-review","Accept":"application/octet-stream"}),timeout=40) as r, target.open("xb") as f:
+                  while True:
+                      block=r.read(min(1024*1024,SIZE+1-count))
+                      if not block: break
+                      count+=len(block)
+                      if count>SIZE: raise ValueError("archive exceeds exact length")
+                      h.update(block);f.write(block)
+              if count!=SIZE or h.hexdigest()!=D: raise ValueError("archive byte identity mismatch")
+              target.chmod(0o400)
+              return {"bytes":count,"sha256":h.hexdigest(),"archive_bytes_verified":True}
+          def static(target):
+              raw=target.read_bytes()
+              inv=inventory(raw,D)
+              (out/"python-static-inventory.json").write_text(json.dumps(inv,indent=2,sort_keys=True)+"\n")
+              candidate=json.loads(Path("docs/evidence/CODEN_R5_Python_Remediation_Candidate_REVIEW_ONLY.json").read_text())
+              vendors=[x for x in inv["text_evidence"] if x["path"].endswith("/pip/_vendor/vendor.txt")]
+              assert len(vendors)==1
+              actual={}
+              for line in base64.b64decode(vendors[0]["base64"]).decode().splitlines():
+                  line=line.strip()
+                  if not line or line.startswith("#"):continue
+                  name,v=line.split("==",1)
+                  import re
+                  name=re.sub(r"[-_.]+","-",name).lower()
+                  assert name not in actual
+                  actual[name]=v
+              pip_metadata=[x for x in inv["text_evidence"] if x["path"].endswith("/pip-26.3.dist-info/METADATA")]
+              vendor_match=actual==candidate["pip"]["vendor_versions"]
+              members=[]
+              with tarfile.open(target,"r:gz") as tar:
+                  for m in tar:
+                      if len(members)>=100000: raise ValueError("member ceiling")
+                      members.append(m.name)
+              retained=[n for n in members if "/pip/_vendor/pkg_resources/" in n and not n.endswith("/pkg_resources/")]
+              full_setuptools=[n for n in members if "/pip/_vendor/setuptools/" in n or n.endswith("/pip/_vendor/setuptools")]
+              affected=[n for n in members if "/pip/_vendor/setuptools/" in n and n.endswith(("/package_index.py","/command/egg_info.py","/unicode_utils.py","/wheel.py"))]
+              notice=[x["path"] for x in inv["text_evidence"] if "license" in x["path"].lower() or "notice" in x["path"].lower() or "copyright" in x["path"].lower()]
+              return {"status":"STATIC_INVENTORY_REVIEW_ONLY","archive_bytes_verified":True,"member_count":inv["member_count"],"regular_files":inv["regular_files"],"expanded_regular_bytes":inv["expanded_regular_bytes"],"native_counts":{k:sum(x["kind"]==k for x in inv["native"]) for k in ("ELF","archive","PE_candidate")},"link_count":len(inv["links"]),"text_evidence_count":len(inv["text_evidence"]),"notice_candidate_count":len(notice),"pip_vendor_versions":actual,"vendor_recipe_match":vendor_match,"pip_26_3_metadata_found":len(pip_metadata)==1,"retained_pkg_resources_paths":retained[:40],"full_setuptools_vendor_paths":full_setuptools[:40],"affected_full_module_paths":affected[:40],"source_version_declarations_not_compiled_membership":True,"native_abi_verified":False,"legal_approved":False,"security_approved":False}
+          def verify(target,work):
+              raw=Path("input/public-attestation-response.json").read_bytes()
+              assert len(raw)<=4*1024*1024 and hashlib.sha256(raw).hexdigest()=="816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759"
+              matched=[]
+              for row in json.loads(raw)["attestations"]:
+                  b=row["bundle"]
+                  st=json.loads(base64.b64decode(b["dsseEnvelope"]["payload"],validate=True))
+                  if st.get("predicateType")=="https://slsa.dev/provenance/v1" and any(x.get("name")=="cpython-3.13.18-x86_64-unknown-linux-gnu-install_only-20261201T0941.tar.gz" and x.get("digest",{}).get("sha256")==D for x in st.get("subject",[])):
+                      matched.append((b,st))
+              assert len(matched)==1
+              bundle,statement=matched[0]
+              p=work/"slsa.bundle.json"; p.write_text(json.dumps(bundle,separators=(",",":"))+"\n")
+              tool=shutil.which("gh")
+              assert tool
+              with Path(tool).resolve().open("rb") as stream: exe_digest=hashlib.file_digest(stream,"sha256").hexdigest()
+              if exe_digest!="8b9e0e460b7373a42296b83d2683b12af7f2c6e0c7007d01252fc066acbf83cb":
+                  return {"status":"VERIFIER_IDENTITY_CHANGED","verifier_sha256":exe_digest,"signature_verified":False}
+              home=work/"gh-home";home.mkdir(mode=0o700)
+              env={"PATH":os.environ["PATH"],"HOME":str(home),"GH_CONFIG_DIR":str(home),"GH_PROMPT_DISABLED":"1","GH_NO_UPDATE_NOTIFIER":"1","LANG":"C.UTF-8"}
+              args=[tool,"attestation","verify",str(target),"--repo",R,"--bundle",str(p),"--predicate-type","https://slsa.dev/provenance/v1","--cert-oidc-issuer","https://token.actions.githubusercontent.com","--source-digest",S,"--source-ref","refs/heads/main","--format","json"]
+              def run(a):
+                  return subprocess.run(a,capture_output=True,text=True,timeout=45,env=env)
+              r=run(args+["--cert-identity",CERT])
+              result={"status":"SIGNATURE_BLOCKED","verifier_sha256":exe_digest,"positive_exit":r.returncode,"signature_verified":False,"signed_source_commit_match":False,"wrong_digest_rejected":False,"wrong_identity_rejected":False,"wrong_source_digest_rejected":False}
+              if r.returncode:
+                  result["verification_error"]=r.stderr[-1500:]
+                  return result
+              (out/"authenticated-slsa-verification.json").write_text(r.stdout)
+              result["verification_output_sha256"]=hashlib.sha256(r.stdout.encode()).hexdigest()
+              result["signature_verified"]=True
+              result["signed_source_commit_match"]=any(x.get("digest",{}).get("gitCommit")==S and x.get("uri")=="git+https://github.com/"+R+"@refs/heads/main" for x in statement["predicate"]["buildDefinition"]["resolvedDependencies"])
+              fixture=work/"wrong-digest.txt"; fixture.write_bytes(b"CODEN negative control only")
+              a=list(args);a[3]=str(fixture)
+              neg=run(a+["--cert-identity",CERT])
+              badid=run(args+["--cert-identity","https://github.com/"+R+"/.github/workflows/not-the-release.yml@refs/heads/main"])
+              wrong=list(args);wrong[wrong.index("--source-digest")+1]="0"*40
+              badsource=run(wrong+["--cert-identity",CERT])
+              result.update(wrong_digest_rejected=neg.returncode!=0,wrong_identity_rejected=badid.returncode!=0,wrong_source_digest_rejected=badsource.returncode!=0,negative_exit_codes=[neg.returncode,badid.returncode,badsource.returncode])
+              result["status"]="EXACT_ARCHIVE_SLSA_VERIFIED_REVIEW_ONLY" if all(result[k] for k in ("signature_verified","signed_source_commit_match","wrong_digest_rejected","wrong_identity_rejected","wrong_source_digest_rejected")) else "SIGNATURE_POLICY_INCOMPLETE"
+              return result
+          report={"status":"BLOCKED","acquisition_attempted":False,"archive_bytes_verified":False,"archive_extracted":False,"candidate_executed":False,"independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          try:
+              with tempfile.TemporaryDirectory(prefix="coden-r5-review-",dir=os.environ["RUNNER_TEMP"]) as tmp:
+                  work=Path(tmp); target=work/N
+                  report["acquisition_attempted"]=True
+                  report.update(download(target))
+                  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                      jobs={"static":pool.submit(static,target),"provenance":pool.submit(verify,target,work)}
+                      for k,f in jobs.items():
+                          try:report[k]=f.result()
+                          except Exception as exc:report[k]={"status":"BLOCKED","error":type(exc).__name__+": "+str(exc)[:800]}
+                  report["status"]="STATIC_AND_PROVENANCE_REVIEW_ONLY" if report.get("static",{}).get("status")=="STATIC_INVENTORY_REVIEW_ONLY" and report.get("provenance",{}).get("status")=="EXACT_ARCHIVE_SLSA_VERIFIED_REVIEW_ONLY" else "PARTIAL_REVIEW_BLOCKED"
+              report["temporary_archive_removed"]=True
+          except Exception as exc:
+              report["error"]=type(exc).__name__+": "+str(exc)[:800]
+          (out/"python-archive-review-receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_ARCHIVE "+json.dumps(report,sort_keys=True))
+          if report["status"]!="STATIC_AND_PROVENANCE_REVIEW_ONLY":raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-python-static-archive-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
