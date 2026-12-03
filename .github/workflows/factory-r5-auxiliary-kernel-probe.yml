@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   synthetic-r5-staging-pressure:
     # One-shot generated data only; no candidate wheels, interpreter, model or build.
-    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '0917b8e1c0c13ab45623f5b5a0c6d78a3f138a01' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '204d9cd61a98ae4e11cfdadf686f8c7043781bc2' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -216,7 +216,7 @@ jobs:
           for target in writable_roots:
               if os.stat(target).st_dev!=scratch_dev:
                   unexpected.append(target)
-          # Do not treat pseudo/device paths as ordinary writable storage.
+          # Require zero additional writable mount roots for this fixture.
           # Return discovered paths for independent disposition; no approval.
           fixture=scratch/"home"/"probe.sh"
           fixture.write_bytes(b"#!/bin/sh"+bytes([10])+b"printf CODEN_EXEC_OK"+bytes([10]))
@@ -249,17 +249,17 @@ jobs:
             -p 'TemporaryFileSystem=/run:ro' -p 'TemporaryFileSystem=/dev/shm:ro' \
             -p "BindPaths=$scratch/tmp:/tmp $scratch/tmp:/var/tmp" -p "ReadWritePaths=$scratch /tmp /var/tmp" \
             -p RestrictSUIDSGID=yes -p RestrictAddressFamilies=AF_UNIX \
-            -p 'InaccessiblePaths=/dev/pts' \
+            -p 'InaccessiblePaths=/dev/pts /dev/mqueue' -p MemoryPressureWatch=off \
             -p 'SystemCallFilter=~ipc memfd_create mq_getsetattr mq_notify mq_open mq_timedreceive mq_timedreceive_time64 mq_timedsend mq_timedsend_time64 mq_unlink msgctl msgget msgrcv msgsnd process_madvise process_vm_readv process_vm_writev semctl semget semop semtimedop semtimedop_time64 shmat shmctl shmdt shmget' -p SystemCallErrorNumber=EPERM \
             -p LimitCORE=0 -p LimitMEMLOCK=0 -p LimitNOFILE=256 -p LimitMSGQUEUE=65536 \
             /usr/bin/env -i PATH=/usr/bin:/bin "HOME=$scratch/home" TMPDIR=/tmp LC_ALL=C /usr/bin/python3 -I -B -c "$script" "$store" "$scratch" "$host_ns" "$host_ipc" "$INPUT_BYTES" "$WRITABLE_BYTES" "$PROFILE" > "$ev/review.json"
           sha256sum "$store/input.bin" | awk '{print $1}' > "$ev/input-after.sha256"
           cmp "$ev/input-before.sha256" "$ev/input-after.sha256"
-          jq -e --arg h "$(cat "$ev/input-before.sha256")" '.status=="SYNTHETIC_AUXILIARY_PROBE_COMPLETE" and (.new_denials|length)==2 and .fd_exhaustion_errno==24 and .unix_socketpair==true and .executable_scratch==true and .input_sha256==$h and .ordinary_capacity_bytes==1006632960 and .release_authorized==false' "$ev/review.json"
+          jq -e --arg h "$(cat "$ev/input-before.sha256")" '.status=="SYNTHETIC_AUXILIARY_PROBE_COMPLETE" and (.new_denials|length)==2 and .fd_exhaustion_errno==24 and .unix_socketpair==true and .executable_scratch==true and .input_sha256==$h and .ordinary_capacity_bytes==1006632960 and (.other_writable_mount_roots|length)==0 and .release_authorized==false' "$ev/review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: r5-auxiliary-kernel-probe
+          name: r5-auxiliary-kernel-probe-tightened
           path: evidence/
           if-no-files-found: error
           retention-days: 7
