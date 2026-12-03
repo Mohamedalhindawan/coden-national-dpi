@@ -1,0 +1,151 @@
+name: CODEN R5 digest provenance and stage comparison
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r5-digest-provenance-review.yml
+permissions:
+  contents: read
+jobs:
+  signature-review:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-cryptographic-provenance-20261203' && github.base_ref == 'review/r5-provenance-subset-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47175796248
+          name: r5-exact-producer-metadata-review
+          path: input
+      - name: Verify exact digest with existing Sigstore verifier and negative controls
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+          D="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          N="cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          R="https://github.com/astral-sh/python-build-standalone"
+          S="f629dd15aab2fc16cfaf0ac089b620702e08d379"
+          IDENTITY=R+"/.github/workflows/release.yml@refs/heads/main"
+          out=Path("evidence"); out.mkdir(exist_ok=True)
+          report={"status":"BLOCKED","exact_subject_verified":False,"signature_verified":False,"wrong_digest_rejected":False,"wrong_identity_rejected":False,"signed_source_commit_match":False,"archive_downloaded":False,"independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          def check(args,limit=45):
+              return subprocess.run(args,capture_output=True,text=True,timeout=limit,check=False)
+          try:
+              raw=Path("input/public-attestation-response.json").read_bytes()
+              assert len(raw)<=4*1024*1024 and hashlib.sha256(raw).hexdigest()=="816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759"
+              entries=json.loads(raw)["attestations"]; assert 0<len(entries)<=20
+              matched=[]
+              for row in entries:
+                  bundle=row["bundle"]
+                  envelope=bundle["dsseEnvelope"]
+                  statement=json.loads(base64.b64decode(envelope["payload"],validate=True))
+                  if statement.get("predicateType")=="https://slsa.dev/provenance/v1" and any(x.get("digest",{}).get("sha256")==D and x.get("name","").split("/")[-1]==N for x in statement.get("subject",[])):
+                      matched.append((bundle,statement))
+              assert len(matched)==1, "ambiguous exact provenance statements"
+              report["retained_bundle_hash_match"]=True
+              bundle,statement=matched[0]
+              p=out/"exact-subject.bundle.json"; p.write_text(json.dumps(bundle,separators=(",",":"))+"\n")
+              # Adopt the runner's existing verifier only; never fetch or install a new
+              # executable in this review. Record its identity and stop if unsupported.
+              tool=shutil.which("cosign")
+              if tool is None: raise RuntimeError("cosign not preinstalled")
+              exe=Path(tool).resolve()
+              report["verifier_sha256"]=hashlib.file_digest(exe.open("rb"),"sha256").hexdigest()
+              v=check([tool,"version"],10)
+              report["verifier_version"]=v.stdout[:1200]
+              assert v.returncode==0
+              h=check([tool,"verify-blob-attestation","--help"],10)
+              assert h.returncode==0 and "--digestAlg" in h.stdout and "--digest " in h.stdout
+              args=[tool,"verify-blob-attestation","--bundle",str(p),"--digestAlg","sha256","--type","slsaprovenance1","--certificate-oidc-issuer","https://token.actions.githubusercontent.com","--check-claims=true"]
+              result=check(args+["--digest",D,"--certificate-identity",IDENTITY])
+              report["positive_exit"]=result.returncode
+              if result.returncode:
+                  report["verifier_error"]=result.stderr[-1200:]
+                  raise RuntimeError("positive verification failed")
+              report["signature_verified"]=True
+              report["exact_subject_verified"]=True
+              # Authenticated statement, not a string extracted from unsigned metadata.
+              definition=statement["predicate"]["buildDefinition"]
+              dependencies=definition.get("resolvedDependencies",[])
+              exact_source=[x for x in dependencies if x.get("digest",{}).get("gitCommit")==S and x.get("uri","").split("@",1)[0] in ("git+"+R,R)]
+              report["signed_source_commit_match"]=bool(exact_source)
+              report["signed_source_dependency_count"]=len(dependencies)
+              report["signed_source_candidates"]=[{"uri":x.get("uri"),"digest":x.get("digest")} for x in dependencies if R in x.get("uri","")][:5]
+              neg_digest=check(args+["--digest","0"*64,"--certificate-identity",IDENTITY])
+              neg_identity=check(args+["--digest",D,"--certificate-identity",R+"/.github/workflows/not-the-release.yml@refs/heads/main"])
+              report["wrong_digest_rejected"]=neg_digest.returncode!=0
+              report["wrong_identity_rejected"]=neg_identity.returncode!=0
+              report["negative_exit_codes"]=[neg_digest.returncode,neg_identity.returncode]
+              if all(report[k] for k in ("exact_subject_verified","signed_source_commit_match","wrong_digest_rejected","wrong_identity_rejected")):
+                  report["status"]="DIGEST_PROVENANCE_VERIFIED_REVIEW_ONLY"
+              else: report["status"]="SIGNATURE_VERIFIED_SOURCE_POLICY_REVIEW_REQUIRED"
+          except Exception as exc:
+              report["error"]=type(exc).__name__+": "+str(exc)[:600]
+          (out/"signature-receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_SIGNATURE "+json.dumps(report,sort_keys=True))
+          # Workflow result reflects actual verification policy, not just artifact creation.
+          if report["status"]!="DIGEST_PROVENANCE_VERIFIED_REVIEW_ONLY": raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-digest-provenance-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+  stage-comparison:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-cryptographic-provenance-20261203' && github.base_ref == 'review/r5-provenance-subset-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Compare exact proposed build input pins without adopting them
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          e=Path("docs/evidence")
+          def read(n):
+              raw=(e/n).read_bytes()
+              return json.loads(raw),hashlib.sha256(raw).hexdigest()
+          c,csha=read("CODEN_R5_Python_Remediation_Candidate_REVIEW_ONLY.json")
+          r,rsha=read("CODEN_R5_Python_Remediation_Reconciliation_REVIEW_ONLY.json")
+          l,lsha=read("CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json")
+          s,ssha=read("CODEN_R4_Separate_Build_Stage_REVIEW_ONLY.json")
+          assert lsha=="9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296"
+          assert c["candidate"]["sha256"]=="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          assert c["candidate"]["bytes"]==77344379 and c["previous"]["bytes"]==118484282
+          assert all(x["build_authorized"] is False and x["release_authorized"] is False for x in (c,r,l,s))
+          assert r["evidence"]["compatibility"]["receipt"]["runtime"]["errors"]==[]
+          assert r["evidence"]["compatibility"]["receipt"]["runtime"]["changed_marker_activations"]==[]
+          assert r["evidence"]["compatibility"]["receipt"]["build"]["errors"]==[]
+          assert r["evidence"]["compatibility"]["receipt"]["build"]["changed_marker_activations"]==[]
+          old=s["build_only_binary_inputs"]
+          tools=[x for x in old if x["filename"].endswith(".whl")]
+          assert len(tools)==3 and sum(x["bytes"] for x in tools)==1036776
+          assert {x["filename"]:(x["bytes"],x["sha256"]) for x in tools}=={x["filename"]:(x["compressed_bytes"],x["sha256"]) for x in l["build_tools"]}
+          candidate=c["candidate"]
+          total=candidate["bytes"]+sum(x["bytes"] for x in tools)
+          report={"schema":"coden.review.r5.proposed-stage-comparison.v1","status":"PROPOSED_NOT_ADOPTED","source_metadata_sha256":{"r5_candidate":csha,"r5_reconciliation":rsha,"r4_lock":lsha,"r4_stage":ssha},"old_build_binary_bytes":s["build_binary_compressed_bytes"],"proposed_build_binary_bytes":total,"compressed_reduction_bytes":s["build_binary_compressed_bytes"]-total,"proposed_build_only_inputs":[{"filename":candidate["filename"],"bytes":candidate["bytes"],"sha256":candidate["sha256"]}]+tools,"runtime_external_wheels_unchanged":126,"runtime_graph_edges_unchanged":252,"actual_expanded_bytes":None,"actual_inode_count":None,"actual_peak_bytes":None,"previous_pins_preserved":True,"candidate_bytes_verified":False,"independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          (out/"proposed-stage-comparison.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_STAGE "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-proposed-stage-comparison
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
