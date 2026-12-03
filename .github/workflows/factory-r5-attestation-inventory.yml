@@ -1,0 +1,90 @@
+name: CODEN R5 retained attestation inventory
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-attestation-inventory.yml
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.event.action == 'synchronize' && github.event.before == '335a3c305cd658b9ff38ba53937b026a499b75ba' && github.head_ref == 'review/r5-cryptographic-provenance-20261203' && github.base_ref == 'review/r5-provenance-subset-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47175796248
+          name: r5-exact-producer-metadata-review
+          path: input
+      - name: Inventory signed statement types and available verifier without trust claims
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, subprocess, shutil
+          from pathlib import Path
+          from urllib.parse import unquote
+          D="74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"
+          N="cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          R="https://github.com/astral-sh/python-build-standalone"
+          S="f629dd15aab2fc16cfaf0ac089b620702e08d379"
+          raw=Path("input/public-attestation-response.json").read_bytes()
+          assert len(raw)<=4*1024*1024 and hashlib.sha256(raw).hexdigest()=="816d780f6fe2afee1915a0aeb73031f14765ea699d6cd532cfbc1aaf1013b759"
+          rows=json.loads(raw)["attestations"]
+          assert 0<len(rows)<=20
+          out=Path("evidence"); out.mkdir(exist_ok=True)
+          reports=[]
+          for i,row in enumerate(rows):
+              b=row["bundle"]; env=b["dsseEnvelope"]
+              payload=base64.b64decode(env["payload"],validate=True)
+              assert len(payload)<=2*1024*1024
+              st=json.loads(payload); pred=st.get("predicate",{})
+              subjects=st.get("subject",[])
+              hits=[s for s in subjects if s.get("digest",{}).get("sha256")==D]
+              names=[s.get("name") for s in hits]
+              assert len(names)<=20
+              m=b.get("verificationMaterial",{})
+              c=m.get("certificate",{}).get("rawBytes")
+              if not c:
+                  chain=m.get("x509CertificateChain",{}).get("certificates",[])
+                  c=chain[0].get("rawBytes") if chain else None
+              item={"index":i,"predicate_type":st.get("predicateType"),"subject_count":len(subjects),"digest_matches":names,"decoded_filename_match":any(unquote(n).split("/")[-1]==N for n in names if isinstance(n,str)),"payload_sha256":hashlib.sha256(payload).hexdigest(),"certificate_present":bool(c),"signatures":len(env.get("signatures",[])),"transparency_entries":len(m.get("tlogEntries",[]))}
+              if c:
+                  cert=base64.b64decode(c,validate=True)
+                  assert len(cert)<=65536
+                  p=out/f"certificate-{i}.der";p.write_bytes(cert)
+                  proc=subprocess.run(["openssl","x509","-inform","DER","-in",str(p),"-noout","-subject","-issuer","-ext","subjectAltName"],capture_output=True,text=True,timeout=5)
+                  item["certificate_inspection"]=proc.stdout[:1500]
+              if st.get("predicateType")=="https://slsa.dev/provenance/v1":
+                  bd=pred.get("buildDefinition",{})
+                  item["resolved_dependencies"]=bd.get("resolvedDependencies",[])[:10]
+                  item["source_commit_match"]=any(x.get("digest",{}).get("gitCommit")==S and x.get("uri","").split("@",1)[0] in ("git+"+R,R) for x in bd.get("resolvedDependencies",[]))
+              elif st.get("predicateType")=="https://in-toto.io/attestation/release/v0.2":
+                  item["release_purl"]=pred.get("purl")
+              reports.append(item)
+              (out/f"bundle-{i}.json").write_text(json.dumps(b,separators=(",",":"))+"\n")
+          tools={}
+          for name in ("cosign","gh","openssl"):
+              exe=shutil.which(name)
+              if exe:
+                  p=Path(exe).resolve()
+                  with p.open("rb") as stream: digest=hashlib.file_digest(stream,"sha256").hexdigest()
+                  proc=subprocess.run([exe,"version" if name!="gh" else "--version"],capture_output=True,text=True,timeout=10)
+                  tools[name]={"sha256":digest,"version":proc.stdout[:1000],"exit":proc.returncode}
+              else: tools[name]=None
+          report={"status":"UNAUTHENTICATED_ATTESTATION_INVENTORY_REVIEW_ONLY","response_sha256":hashlib.sha256(raw).hexdigest(),"statements":reports,"available_verifiers":tools,"individual_signature_verified":False,"build_provenance_verified":False,"release_authorized":False,"build_authorized":False,"installation_authorized":False}
+          (out/"inventory-receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_INVENTORY "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-retained-attestation-inventory
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
