@@ -1,0 +1,99 @@
+name: CODEN R5 retained build input quarantine
+# Adopt prior R2 exact-byte quarantine; replacement Python pin reviewed but not admitted.
+# No candidate imports, extraction, installation, execution, build, or permission changes.
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-build-input-quarantine.yml
+permissions: {}
+jobs:
+  r5-retain-build-inputs-quarantine:
+    # Operator requested provision of these four exact files for review.
+    # Static byte retention only: no extraction, execution, installation,
+    # independent admission, source build, or use of candidate tools.
+    if: github.event.repository.private == false && github.event.action == 'synchronize' && github.event.before == '84816b3c113c49bce6040120b37c0580df0ca228' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [interpreter, build-tools]
+    env:
+      SCOPE: ${{ matrix.scope }}
+    steps:
+      - name: Retain exact public publisher artifacts as unadmitted bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 quarantine
+          python3 -I -B - <<'PY'
+          import concurrent.futures, hashlib, json, os, pathlib, urllib.request, urllib.parse
+          pins = [
+            ("cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz",77344379,"74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c","https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"),
+            ("setuptools-84.2.1-py3-none-any.whl",876263,"ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2","https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"),
+            ("wheel-0.46.3-py3-none-any.whl",30557,"4b399d56c9d9338230118d705d9737a2a468ccca63d5e813e2a4fc7815d8bc4d","https://files.pythonhosted.org/packages/87/22/b76d483683216dde3d67cba61fb2444be8d5be289bf628c13fc0fd90e5f9/wheel-0.46.3-py3-none-any.whl"),
+            ("packaging-26.3-py3-none-any.whl",129956,"d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c","https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl")]
+          scope=os.environ["SCOPE"]
+          assert scope in ("interpreter","build-tools")
+          assert sum(p[1] for p in pins)==78381155
+          pins=pins[:1] if scope=="interpreter" else pins[1:]
+          root=pathlib.Path("quarantine")
+          class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  old=urllib.parse.urlsplit(req.full_url)
+                  new=urllib.parse.urlsplit(newurl)
+                  if old.netloc!="github.com" or new.scheme!="https" or new.netloc not in ("release-assets.githubusercontent.com","objects.githubusercontent.com") or new.fragment:
+                      raise ValueError("unapproved artifact redirect")
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          def collect(pin):
+              name,size,digest,url=pin
+              part=root/(name+".part")
+              target=root/name
+              count=0
+              hashobj=hashlib.sha256()
+              try:
+                  opener=urllib.request.build_opener(RestrictedRedirect(), urllib.request.ProxyHandler({}))
+                  with opener.open(urllib.request.Request(url,headers={"User-Agent":"CODEN-static-byte-review","Accept-Encoding":"identity"}),timeout=30) as response, part.open("xb") as out:
+                      assert response.status==200
+                      assert response.headers.get("Content-Encoding","identity")=="identity"
+                      if response.headers.get("Content-Length") is not None:
+                          assert int(response.headers["Content-Length"])==size
+                      while True:
+                          block=response.read(min(1024*1024,size-count+1))
+                          if not block: break
+                          count+=len(block)
+                          if count>size: raise ValueError("artifact exceeds pinned size")
+                          hashobj.update(block)
+                          out.write(block)
+                      out.flush()
+                      os.fsync(out.fileno())
+                  if count!=size or hashobj.hexdigest()!=digest:
+                      raise ValueError("artifact identity mismatch")
+                  with part.open("rb") as check:
+                      assert hashlib.file_digest(check,"sha256").hexdigest()==digest
+                  part.rename(target)
+                  target.chmod(0o400)
+                  return {"filename":name,"bytes":count,"sha256":digest,"status":"QUARANTINED_HASH_MATCH"}
+              except Exception as e:
+                  part.unlink(missing_ok=True)
+                  return {"filename":name,"status":"BLOCKED","error_type":type(e).__name__}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              rows=list(executor.map(collect,pins))
+          matched=[r for r in rows if r["status"]=="QUARANTINED_HASH_MATCH"]
+          report={"status":"R5_BUILD_INPUTS_QUARANTINED_REVIEW_ONLY" if len(matched)==len(pins) else "PARTIAL_QUARANTINE_BLOCKED","scope":scope,"records":rows,"matched":len(matched),"expected":len(pins),"matched_bytes":sum(r["bytes"] for r in matched),"static_retention_only":True,"independent_review":False,"artifact_admitted":False,"extracted":False,"executed":False,"installation_authorized":False,"build_authorized":False,"release_authorized":False}
+          (root/"review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(report,sort_keys=True))
+          assert len(matched)==len(pins)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-${{ matrix.scope }}-QUARANTINE-NOT-ADMITTED
+          path: quarantine/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
