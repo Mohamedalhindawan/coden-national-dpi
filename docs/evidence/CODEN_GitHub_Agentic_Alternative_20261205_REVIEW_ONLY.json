@@ -1,5 +1,5 @@
 {
-  "status": "BINARY_MODULE_RECONCILIATION_PASS_SBOM_RESCAN_PENDING",
+  "status": "LOCAL_EXACT_REPORT_RECONCILIATION_PASS_CI_PENDING",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -37,5 +37,31 @@
     "Module metadata is not proof of full binary source reproducibility.",
     "Go stdlib, native dependencies, complete license obligations and standalone SLSA not yet verified.",
     "Prerelease acceptance and engine entitlement required; no activation."
-  ]
+  ],
+  "second_run": {
+    "run": 47428430748,
+    "job": 145374979001,
+    "artifact_id": 15892470984,
+    "artifact_sha256": "ebd6a434dc92ff6ccd863af2112f38e5fee20c44365c6aeda33bb991ade3209c",
+    "artifact_bytes": 15811,
+    "local_sha256_and_crc_verified": true,
+    "raw_matches": 65,
+    "scanner_rows": 66,
+    "missing": [
+      "github.com/cli/shurcooL-graphql@0.0.4"
+    ],
+    "extra": [
+      "github.com/cli/shurcool-graphql@0.0.4"
+    ],
+    "findings": 0,
+    "ci_gate": "FAIL",
+    "reconciliation": "Exact case-sensitive Name and BOMRef corroborate the one scanner PURL normalization; no general case folding or risk exception.",
+    "local_reconciled_matches": 66,
+    "local_missing": 0,
+    "local_extra": 0,
+    "local_tests": 2,
+    "local_tests_passed": 2,
+    "tdd_red": "ModuleNotFoundError before helper creation",
+    "candidate_executed": false
+  }
 }
