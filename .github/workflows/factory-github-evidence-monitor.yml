@@ -1,0 +1,41 @@
+name: CODEN GitHub evidence availability review
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence-metadata:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - {lane: historical-receipt, run_id: '46092068616'}
+          - {lane: build-inputs, run_id: '47374952506'}
+          - {lane: runtime-inputs, run_id: '47376488536'}
+          - {lane: os-inputs, run_id: '47383090220'}
+          - {lane: solver-receipt, run_id: '47391792864'}
+    name: metadata (${{ matrix.lane }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify evidence monitor
+        run: python3 -m unittest discover -s tests -p test_factory_github_evidence_monitor.py -v
+      - name: Read existing artifact metadata only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ matrix.run_id }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/evidence.json"
+      - name: Reconcile pinned metadata and expiry
+        env:
+          RUN_ID: ${{ matrix.run_id }}
+        run: |
+          python3 -m ai_factory.factory_github_evidence_monitor docs/evidence/CODEN_R5_GitHub_Artifact_Watchlist_REVIEW_ONLY.json "$RUN_ID" "$RUNNER_TEMP/evidence.json"

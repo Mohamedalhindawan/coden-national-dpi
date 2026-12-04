@@ -1,0 +1,72 @@
+{
+  "46092068616": [
+    {
+      "id": 15241771418,
+      "name": "synthetic-four-root-wheel-build-receipts",
+      "digest": "sha256:7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8",
+      "size": 1281
+    }
+  ],
+  "47374952506": [
+    {
+      "id": 15860921537,
+      "name": "r5-build-tools-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:f64feebb0de35c79daec12817c031de60f06c09aae002be4fcf0bebb91d81f75",
+      "size": 1038415
+    },
+    {
+      "id": 15860168339,
+      "name": "r5-interpreter-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:2b6e388b16f8f8a47decac3a562bc9b2c032f36463bbc306b0f803a4745600d5",
+      "size": 77345397
+    }
+  ],
+  "47376488536": [
+    {
+      "id": 15862198017,
+      "name": "r5-runtime-shard-3-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:24ea8027919383d964e24263e2f967a63ef6bda9ada46f4e8132a0ff2b8a81cb",
+      "size": 33707380
+    },
+    {
+      "id": 15861923934,
+      "name": "r5-runtime-shard-2-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:da4eae9395d50b30561baee04e04902db4282229af215478a9d2ffa9ecfe4a6d",
+      "size": 51333342
+    },
+    {
+      "id": 15861327001,
+      "name": "r5-runtime-shard-1-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:aeb65d4950e35c16ec8ed43c6611c58ddbe807a7a7011cd4a81ccb0d86e0e1e8",
+      "size": 6123834
+    },
+    {
+      "id": 15861137334,
+      "name": "r5-runtime-shard-0-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:ed4651cf112a86d35c7b58941430d1cdc1120232be605c1be4cb07a2c0250c75",
+      "size": 12131412
+    }
+  ],
+  "47383090220": [
+    {
+      "id": 15863938459,
+      "name": "r5-os-openssl-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:9e5f5d54f1cb93910efb8afea423ef7d8ae6b0188ef9d00ffa241bd6e9841793",
+      "size": 1945537
+    },
+    {
+      "id": 15863419281,
+      "name": "r5-os-util-linux-QUARANTINE-NOT-ADMITTED",
+      "digest": "sha256:f9b3353e58a1394b2be80391415f2a897ee30a9b9d3d3c5b3fb0baac50b9a3b7",
+      "size": 1708499
+    }
+  ],
+  "47391792864": [
+    {
+      "id": 15870308813,
+      "name": "r5-os-remediation-solver-review",
+      "digest": "sha256:64f23d8c319dd269ff641c0605e4d84c7fa54672bf0255914a452d7c7131cad3",
+      "size": 1333
+    }
+  ]
+}
