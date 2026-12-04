@@ -1,0 +1,33 @@
+{
+  "status": "SOURCE_NOTICE_REFERENCE_ONLY",
+  "source": [
+    {
+      "repo": "PrefectHQ/fastmcp",
+      "commit": "5e71792d8daf499325e3b747cc44cb04d4544119",
+      "version": "4.2.0",
+      "license_blob": "f49a4e16e68b128803cc2dcea614603632b04eac",
+      "prior_exact_source_manifest_match": true
+    },
+    {
+      "repo": "huggingface/tokenizers",
+      "commit": "88a4498ad4ea1a9487b0a9b0ff881383fd5a06a3",
+      "version": "0.23.2",
+      "license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "prior_sdist_license_match": true,
+      "compiled_membership_verified": false
+    },
+    {
+      "repo": "agentclientprotocol/python-sdk",
+      "commit": "9853d8b514d6340000bcbd01ec07808436db80cf",
+      "tag": "1.0.0",
+      "manifest_version": "0.12.1",
+      "license_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "manifest_blob": "c9afb376d10d2268435749343e29bdaf937263bf",
+      "exact_wheel_source_link_verified": false,
+      "decision": "Do not use mismatched tag to establish wheel provenance. Earlier actual wheel has Apache-2.0 text but missing metadata declaration."
+    }
+  ],
+  "license_approved": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

@@ -1,0 +1,107 @@
+name: CODEN R5 targeted native ELF evidence
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-native-wheel-evidence.yml
+permissions: {}
+jobs:
+  native-static:
+    if: github.event.before == '21932e95f9f812381fe5f0063eeef97c60adc338' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Reuse bounded readelf for the 28 previously identified native wheels
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib, io, json, os, tempfile, zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from urllib.request import build_opener
+          from ai_factory import factory_r4_stage_preflight as preflight
+          from ai_factory.factory_wheel_notice_audit import NoRedirect, CAP, _validate_namespace
+          from ai_factory.factory_python_elf import inspect_elf_file
+          expected={"aiohttp":4,"caio":3,"cffi":1,"charset-normalizer":2,"cryptography":1,
+                    "fastuuid":1,"frozenlist":1,"hf-xet":1,"jiter":1,"litellm":1,"lupa":7,
+                    "markupsafe":1,"multidict":2,"pillow":26,"propcache":1,"psutil":1,
+                    "pydantic-core":1,"pyyaml":1,"regex":1,"rpds-py":1,"sqlalchemy":8,
+                    "tiktoken":1,"tokenizers":1,"tree-sitter":1,"tree-sitter-bash":1,
+                    "watchfiles":1,"websockets":1,"yarl":1}
+          pins=preflight._pins("runtime")
+          rows=[r for r in json.loads(preflight._lock_bytes())["runtime_wheels"] if r["name"] in expected]
+          assert len(rows)==28 and sum(expected.values())==73 and sum(r["compressed_bytes"] for r in rows)==73084149
+          shard=int(os.environ["SHARD"])
+          rows=rows[shard::4]
+          evidence=[]
+          total=0
+          failures=[]
+          for r in rows:
+              size=r["compressed_bytes"]
+              u=urlsplit(r["url"])
+              assert u.scheme=="https" and u.netloc=="files.pythonhosted.org" and not u.query and not u.fragment
+              assert u.path.endswith("/"+r["filename"]) and pins[r["filename"]]==(size,r["sha256"]) and 0<size<=CAP
+              with build_opener(NoRedirect()).open(r["url"],timeout=40) as response:
+                  raw=response.read(size+1)
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==r["sha256"]
+              found=0
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  infos=z.infolist()
+                  assert len(infos)<=50000 and sum(i.file_size for i in infos)<=4*CAP
+                  _validate_namespace(infos)
+                  for info in infos:
+                      if info.is_dir(): continue
+                      with z.open(info) as stream: magic=stream.read(4)
+                      if magic!=b"\x7fELF": continue
+                      found+=1
+                      assert 0<info.file_size<=4*CAP
+                      with tempfile.TemporaryDirectory(prefix="coden-elf-") as d:
+                          obj=Path(d)/"object"
+                          data=z.read(info)
+                          assert len(data)==info.file_size
+                          obj.write_bytes(data)
+                          row={"package":r["name"],"wheel_sha256":r["sha256"],"path":info.filename,
+                               "bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+                          try:
+                              row.update(inspect_elf_file(obj))
+                              row["status"]="STATIC_READ_PASS"
+                          except (ValueError,OSError) as exc:
+                              row["status"]="STATIC_READ_BLOCKED"
+                              row["error_type"]=type(exc).__name__
+                              failures.append(r["name"]+":"+info.filename)
+                          total+=len(json.dumps(row).encode())
+                          assert total<=32*1024**2
+                          evidence.append(row)
+              assert found==expected[r["name"]],r["name"]
+          receipt={"scope":"TARGETED_NATIVE_STATIC_REVIEW_ONLY","shard":shard,"wheels":len(rows),
+                   "wheel_names":[r["name"] for r in rows],"compressed_bytes":sum(r["compressed_bytes"] for r in rows),
+                   "elf_count":len(evidence),"read_pass":len(evidence)-len(failures),"failures":failures,
+                   "records":evidence,"actual_loader_verified":False,"candidate_executed":False,
+                   "installed":False,"native_abi_verified":False,"independent_approval":False,
+                   "build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir()
+          (Path("evidence")/"native.json").write_text(json.dumps(receipt,sort_keys=True)+"\n")
+          print("ELF_REVIEW "+json.dumps({k:v for k,v in receipt.items() if k!="records"},sort_keys=True))
+          if failures: raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-native-wheel-shard-${{ matrix.shard }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

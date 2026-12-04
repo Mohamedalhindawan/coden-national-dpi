@@ -1,0 +1,86 @@
+{
+  "schema": "coden.review.r5.retained-actual-build-inputs.v1",
+  "status": "ACTUAL_BYTES_RETAINED_AND_READONLY_STAGE_OBSERVED_NOT_ADMITTED",
+  "baseline": "7bfe84f86ebdf99cbcb86bfa770179617ac8a91c",
+  "quarantine": {
+    "run": 47374952506,
+    "files": 4,
+    "bytes": 78381155,
+    "artifacts": [
+      {
+        "job": 145187468287,
+        "id": 15860168339,
+        "bytes": 77345397,
+        "sha256": "2b6e388b16f8f8a47decac3a562bc9b2c032f36463bbc306b0f803a4745600d5",
+        "name": "r5-interpreter-QUARANTINE-NOT-ADMITTED"
+      },
+      {
+        "job": 145187467611,
+        "id": 15860921537,
+        "bytes": 1038415,
+        "sha256": "f64feebb0de35c79daec12817c031de60f06c09aae002be4fcf0bebb91d81f75",
+        "name": "r5-build-tools-QUARANTINE-NOT-ADMITTED"
+      }
+    ],
+    "retention_days": 7,
+    "local_zip_sha256_crc_and_all_four_member_hashes_verified": true
+  },
+  "source_reuse": {
+    "artifact": 15757827490,
+    "run": 47171564420,
+    "zip_sha256": "f89094694bfa61f34d1f536ceb348134c801e4fc0f33337f1afe8074c29bb76c",
+    "zip_bytes": 19937397,
+    "local_crc_and_selected_source_payload_hashes_verified": true
+  },
+  "stage": {
+    "run": 47375616494,
+    "job": 145189790255,
+    "artifact": 15860508258,
+    "zip_bytes": 1507,
+    "zip_sha256": "90bd39e5eb93064f763a37407dc31afc4f049a55fef71a56a0bfebba8597929e",
+    "local_zip_verified": true,
+    "files": 8,
+    "bytes": 85327134,
+    "observed_input_used_bytes": 85336064,
+    "input_capacity_bytes": 100663296,
+    "scratch_capacity_bytes": 905969664,
+    "aggregate_ordinary_inodes": 61440,
+    "input_write_denial_errno": [
+      30,
+      30
+    ],
+    "ip_socket_denial_errno": [
+      97,
+      97
+    ],
+    "before_after_all_hashes_match": true,
+    "cleanup": [
+      "SERVICE_inactive",
+      "MOUNT_UNMOUNTED_AND_REMOVED",
+      "MOUNT_UNMOUNTED_AND_REMOVED"
+    ],
+    "initial_run_failed": 47375496130,
+    "initial_failure": "incorrect hard-coded sum of pinned sizes; corrected without modifying pins"
+  },
+  "tests": [
+    {
+      "job": 145189790091,
+      "lines": [
+        "2026-12-04T16:25:06.2721884Z Ran 664 tests in 15.179s",
+        "2026-12-04T16:25:06.2722503Z OK (skipped=1)",
+        "2026-12-04T16:25:08.5717801Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "review_count": 0,
+  "limitations": [
+    "Actual candidate files retained in quarantine artifacts, not committed or permanently mounted. Staging mount removed after test; recreate from exact verified artifacts after admission.",
+    "No candidate archive extraction, installation, interpreter execution, actual source build, independent approval, actual target OS trial or live agent. Source notice remains proposed; runtime wheelhouse bytes not retained by this run.",
+    "96 MiB input plus 864 MiB scratch capacities sum to 960 MiB; only input storage measured, not actual build peak or complete auxiliary resource accounting. Original conditional approval not consumed."
+  ],
+  "actual_build": false,
+  "installation_authorized": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

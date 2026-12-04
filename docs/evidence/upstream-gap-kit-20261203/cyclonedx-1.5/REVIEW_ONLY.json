@@ -1,0 +1,46 @@
+{
+  "schema": "coden.review.upstream-schema-kit.v1",
+  "source_repo": "CycloneDX/specification",
+  "source_commit": "c320fc0f0b46873864927d9d5684eea7ba439728",
+  "status": "REVIEW_ONLY_EXACT_UPSTREAM_DATA",
+  "purpose": "Reuse official CycloneDX 1.5 JSON schema and complete local dependency closure for future offline SBOM validation; no new scanner or execution.",
+  "files": [
+    {
+      "path": "docs/evidence/upstream-gap-kit-20261203/cyclonedx-1.5/schema/bom-1.5.schema.json",
+      "source": "schema/bom-1.5.schema.json",
+      "git_blob": "c149728127117c39317b795032ed6e9a92e2f950"
+    },
+    {
+      "path": "docs/evidence/upstream-gap-kit-20261203/cyclonedx-1.5/schema/spdx.schema.json",
+      "source": "schema/spdx.schema.json",
+      "git_blob": "f04d013c74c48de35726e93e367f0f738f51135d"
+    },
+    {
+      "path": "docs/evidence/upstream-gap-kit-20261203/cyclonedx-1.5/schema/jsf-0.82.schema.json",
+      "source": "schema/jsf-0.82.schema.json",
+      "git_blob": "f46bfb1e52731ad1280123ff3e2bd29bd18d4bc2"
+    },
+    {
+      "path": "docs/evidence/upstream-gap-kit-20261203/cyclonedx-1.5/LICENSE",
+      "source": "LICENSE",
+      "git_blob": "0808751c23d827d483dc3673d6e3f49514e49d1f"
+    }
+  ],
+  "schema_reference_checks": {
+    "total": 227,
+    "passed": 227,
+    "missing": 0,
+    "external_files": [
+      "spdx.schema.json",
+      "jsf-0.82.schema.json"
+    ],
+    "network_used_for_ref_resolution": false,
+    "method": "Walk $ref and resolve local JSON pointer targets; not full schema validation."
+  },
+  "license": "Apache-2.0; preserved upstream LICENSE and schema comments",
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "coden.review.r5-runtime-external-byte-reconciliation.v1",
+  "status": "ALL_126_EXTERNAL_WHEEL_BYTES_AND_METADATA_MATCH_REVIEW_ONLY",
+  "baseline": "967b8f9946bbf0a9ff5ca1eab3161a189a501e71",
+  "run": 47197315051,
+  "job": 144578921100,
+  "lock_sha256": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296",
+  "artifact": {
+    "id": 15770888324,
+    "bytes": 20610,
+    "sha256": "0a21517c829ed1571f1e14c8576c7cb8dda338c78d59febc882d13c02175ae72",
+    "zip_hash_verified_locally": true,
+    "crc_verified_locally": true,
+    "members": [
+      "runtime-wheel-review.json"
+    ]
+  },
+  "actual": {
+    "wheels": 126,
+    "unique_filenames": 126,
+    "sha256_matches": 126,
+    "embedded_metadata_hash_matches": 126,
+    "crc_verified": 126,
+    "compressed_bytes": 103216645,
+    "expanded_bytes": 295546472,
+    "archive_members": 12854,
+    "elf_magic_members": 73,
+    "packages_with_elf_magic": 28,
+    "notice_records": 153,
+    "without_retained_notice": [
+      "fastmcp-slim",
+      "tokenizers"
+    ],
+    "without_metadata_license_declaration": [
+      "agent-client-protocol"
+    ],
+    "unexpected_stage_entries": 0,
+    "directory_stable_during_review": true
+  },
+  "capacity": {
+    "method": "Recomputed locally from raw retained per-wheel receipts and existing R5 Python archive inventory using existing 4096-byte page model. Not measured install peak.",
+    "runtime_wheel_rounded_compressed": 103452672,
+    "runtime_wheel_expanded_upper_estimate": 348183602,
+    "python_rounded_compressed": 77344768,
+    "python_expanded_upper_estimate": 283665752,
+    "retained_payload_model": 812646794,
+    "reserve": 134217728,
+    "scratch_capacity": 1006632960,
+    "remaining_before_four_root_outputs_and_other_overhead": 59768438,
+    "prior_model_exactly_reproduced": true
+  },
+  "limitations": [
+    "126 actual wheel bytes acquired and reviewed together in temporary staging; removed after the job. Evidence artifact retains receipts only, not binary files.",
+    "CRC and metadata verification are not full RECORD verification, native ABI resolution, legal approval, or a measured installation peak.",
+    "R4 is still a proposed replacement lock; historical R2 exact modified lock is not recovered. No pin substitution, production install, build, execution or merge."
+  ],
+  "temporary_binary_stage_removed": true,
+  "full_record_verified": false,
+  "native_abi_verified": false,
+  "immutable_stage_verified": false,
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

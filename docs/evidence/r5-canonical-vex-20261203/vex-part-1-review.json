@@ -1,0 +1,388 @@
+{
+  "source": "canonical/ubuntu-security-notices",
+  "commit": "13b564b217e4f5e669146186fe9206281279416c",
+  "records": [
+    {
+      "id": "CVE-2024-56433",
+      "path": "vex/cve/2024/CVE-2024-56433.json",
+      "blob": "62f83cd3b05bfb608a53cb33b06eca6642c967db",
+      "timestamp": "2026-10-17T09:29:10.107954Z",
+      "rows": [
+        {
+          "package": "login",
+          "installed": "1:4.13+dfsg1-4ubuntu3.2",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/login@1:4.13+dfsg1-4ubuntu3.2?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "passwd",
+          "installed": "1:4.13+dfsg1-4ubuntu3.2",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/passwd@1:4.13+dfsg1-4ubuntu3.2?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-100290",
+      "path": "vex/cve/2026/CVE-2026-100290.json",
+      "blob": "4b54990935c9828aba6fa2c45b10768418d08470",
+      "timestamp": "2026-12-01T22:42:54.027475Z",
+      "rows": [
+        {
+          "package": "libc-bin",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libc6",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-102473",
+      "path": "vex/cve/2026/CVE-2026-102473.json",
+      "blob": "2ffba2d82ed0171e08abafa0f02c29b4bd1381c6",
+      "timestamp": "2026-10-17T10:01:18.663884Z",
+      "rows": [
+        {
+          "package": "dash",
+          "installed": "0.5.12-6ubuntu5",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-102474",
+      "path": "vex/cve/2026/CVE-2026-102474.json",
+      "blob": "0812e960663ab48424e32d9c03a504c2ac649817",
+      "timestamp": "2026-10-17T10:01:18.668351Z",
+      "rows": [
+        {
+          "package": "dash",
+          "installed": "0.5.12-6ubuntu5",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-105712",
+      "path": "vex/cve/2026/CVE-2026-105712.json",
+      "blob": "713051f706025a85fa5f94fe7916e6e134d87544",
+      "timestamp": "2026-12-01T22:42:58.928730Z",
+      "rows": [
+        {
+          "package": "gpgv",
+          "installed": "2.4.4-2ubuntu17.6",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.6?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-107493",
+      "path": "vex/cve/2026/CVE-2026-107493.json",
+      "blob": "608793d5e0f1049828b2da07287cc9d0ec9d8414",
+      "timestamp": "2026-12-01T22:43:00.762523Z",
+      "rows": [
+        {
+          "package": "libssl3t64",
+          "installed": "3.0.13-0ubuntu3.16",
+          "scanner_fixed": "3.0.13-0ubuntu3.18",
+          "exact_matches": [],
+          "other_noble_amd64": [
+            {
+              "purl": "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.17?arch=amd64&distro=noble",
+              "status": "affected"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-107496",
+      "path": "vex/cve/2026/CVE-2026-107496.json",
+      "blob": "b6c80dd867699b1d471872175dd70e03c3187b1e",
+      "timestamp": "2026-12-01T22:43:00.813259Z",
+      "rows": [
+        {
+          "package": "libssl3t64",
+          "installed": "3.0.13-0ubuntu3.16",
+          "scanner_fixed": "3.0.13-0ubuntu3.18",
+          "exact_matches": [],
+          "other_noble_amd64": [
+            {
+              "purl": "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.17?arch=amd64&distro=noble",
+              "status": "under_investigation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-115819",
+      "path": "vex/cve/2026/CVE-2026-115819.json",
+      "blob": "070c7895cf547549b63a9fa8b002b36d966a19db",
+      "timestamp": "2026-12-01T22:43:11.519469Z",
+      "rows": [
+        {
+          "package": "libc-bin",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libc6",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-121482",
+      "path": "vex/cve/2026/CVE-2026-121482.json",
+      "blob": "474842e3f483c630d19c8ba973cb4d04315d3892",
+      "timestamp": "2026-12-01T22:43:18.078284Z",
+      "rows": [
+        {
+          "package": "libssl3t64",
+          "installed": "3.0.13-0ubuntu3.16",
+          "scanner_fixed": "3.0.13-0ubuntu3.18",
+          "exact_matches": [],
+          "other_noble_amd64": [
+            {
+              "purl": "pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.17?arch=amd64&distro=noble",
+              "status": "under_investigation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-121757",
+      "path": "vex/cve/2026/CVE-2026-121757.json",
+      "blob": "0de3c4c6313536ffcaf723198c405f51da37cbcb",
+      "timestamp": "2026-12-01T22:43:18.364836Z",
+      "rows": [
+        {
+          "package": "libc-bin",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libc6",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-121758",
+      "path": "vex/cve/2026/CVE-2026-121758.json",
+      "blob": "4a7eed256da8bea70a96a62a2dbae1c2f897e023",
+      "timestamp": "2026-12-01T22:43:18.379989Z",
+      "rows": [
+        {
+          "package": "libc-bin",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libc6",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-121876",
+      "path": "vex/cve/2026/CVE-2026-121876.json",
+      "blob": "738e92043fc94e04a4f4b4e50f4c2a367d07b24c",
+      "timestamp": "2026-11-20T02:33:16.177335Z",
+      "rows": [
+        {
+          "package": "libsystemd0",
+          "installed": "255.4-1ubuntu8.19",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libsystemd0@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libudev1",
+          "installed": "255.4-1ubuntu8.19",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libudev1@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-124024",
+      "path": "vex/cve/2026/CVE-2026-124024.json",
+      "blob": "612c72dc6c9d23f357e58c1a78cf5fc06cfb0784",
+      "timestamp": "2026-12-01T22:43:19.373738Z",
+      "rows": [
+        {
+          "package": "libc-bin",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc-bin@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        },
+        {
+          "package": "libc6",
+          "installed": "2.39-0ubuntu8.12",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=noble",
+              "status": "under_investigation",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    },
+    {
+      "id": "CVE-2026-124851",
+      "path": "vex/cve/2026/CVE-2026-124851.json",
+      "blob": "3fdaeaad38441a3d2a0349456f44eb883075d079",
+      "timestamp": "2026-12-01T22:43:19.699520Z",
+      "rows": [
+        {
+          "package": "libzstd1",
+          "installed": "1.5.5+dfsg2-2build1.1",
+          "scanner_fixed": null,
+          "exact_matches": [
+            {
+              "purl": "pkg:deb/ubuntu/libzstd1@1.5.5+dfsg2-2build1.1?arch=amd64&distro=noble",
+              "status": "affected",
+              "justification": null
+            }
+          ],
+          "other_noble_amd64": []
+        }
+      ]
+    }
+  ]
+}

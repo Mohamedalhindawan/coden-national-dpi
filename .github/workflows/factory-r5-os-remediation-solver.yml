@@ -1,0 +1,136 @@
+name: CODEN R5 exact OS remediation dependency solver
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-os-remediation-solver.yml
+permissions: {}
+jobs:
+  offline-solver:
+    if: github.event.repository.private == false && github.event.before == 'fe760ca49b7a86f3cab4d92ff3d72abec470fee3' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47383090220
+          name: r5-os-util-linux-QUARANTINE-NOT-ADMITTED
+          path: retained/util-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47383090220
+          name: r5-os-openssl-QUARANTINE-NOT-ADMITTED
+          path: retained/openssl
+      - name: Solve exact local package transaction against immutable candidate status without installation
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib,json,os,re,subprocess,tempfile
+          from pathlib import Path
+          from ai_factory.factory_build_materials import _open_directory,_review_file
+          digest="sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486"
+          image="docker.io/library/ubuntu@"+digest
+          name="coden-os-solver-"+os.environ["GITHUB_RUN_ID"]
+          raw=Path("docs/evidence/CODEN_R5_Signed_Index_Reconciliation_20261203_REVIEW_ONLY.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="e9b26c4a42226344e55a742ab8b7a450d2e0202e"
+          pin=json.loads(raw);rows=pin["receipts"][0]["packages"]
+          assert rows==pin["receipts"][1]["packages"] and len(rows)==8 and sum(x["bytes"] for x in rows)==3649836
+          targets={x["package"]:x["version"] for x in rows}
+          paths=[]
+          for x in rows:
+              folder=Path("retained")/("openssl" if x["package"]=="libssl3t64" else "util-linux")
+              filename=x["filename"].split("/")[-1]
+              fd=_open_directory(folder)
+              try: assert _review_file(fd,filename,x["bytes"],x["sha256"])=="MATCH"
+              finally: os.close(fd)
+              paths.append(str((folder/filename).resolve()))
+          assert len(set(paths))==8
+          def cmd(*args,timeout=40):
+              return subprocess.check_output(args,timeout=timeout)
+          info=json.loads(cmd("podman","info","--format","json"))
+          assert os.getuid()!=0 and info["host"]["security"]["rootless"] and info["host"]["cgroupVersion"]=="v2"
+          manifest=cmd("docker","buildx","imagetools","inspect","--raw",image)
+          assert any("sha256:"+hashlib.sha256(x).hexdigest()==digest for x in (manifest,manifest.rstrip(b"\n")))
+          meta=json.loads(manifest)
+          assert sum(x["size"] for x in meta["layers"])<=64*1024**2
+          out=Path("evidence");out.mkdir()
+          report={"status":"BLOCKED","image":digest,"candidate_executed":False,"installed":False,"scripts_executed":False,"build_authorized":False,"release_authorized":False}
+          created=False
+          try:
+              cmd("podman","pull","--platform","linux/amd64",image,timeout=120)
+              imageinfo=json.loads(cmd("podman","image","inspect",image))[0]
+              assert imageinfo["Architecture"]=="amd64" and digest in [x.rsplit("@",1)[-1] for x in imageinfo["RepoDigests"]]
+              cmd("podman","create","--name",name,"--pull=never","--network","none","--read-only","--cap-drop=all","--security-opt=no-new-privileges","--user","65534:65534",image,"/bin/false")
+              created=True
+              with tempfile.TemporaryDirectory(prefix="coden-apt-simulation-") as td:
+                  root=Path(td)
+                  for d in ("lists/partial","archives/partial","empty.d","sourceparts"): (root/d).mkdir(parents=True)
+                  status=root/"status"
+                  cmd("podman","cp",name+":/var/lib/dpkg/status",str(status))
+                  assert status.is_file() and not status.is_symlink() and status.stat().st_size<=2*1024**2
+                  before=hashlib.sha256(status.read_bytes()).hexdigest()
+                  installed=[]
+                  for block in status.read_text().split("\n\n"):
+                      record={line.split(": ",1)[0]:line.split(": ",1)[1] for line in block.splitlines() if ": " in line and not line[0].isspace()}
+                      if record.get("Status")=="install ok installed": installed.append({k:record[k] for k in ("Package","Version","Architecture")})
+                  inventory=(json.dumps(installed,indent=2,sort_keys=True)+"\n").encode()
+                  assert len(installed)==92 and hashlib.sha256(inventory).hexdigest()=="429568ab8168693c3ffe8026f24a47e7fa42f03c7183e4d3f8710164edf9d946"
+                  prior={x["Package"]:x["Version"] for x in installed}
+                  assert all(prior[x["package"]]==x["installed"] for x in rows)
+                  (root/"sources.list").touch()
+                  cfg=root/"apt.conf"
+                  cfg.write_text('Dir::Etc::parts "'+str(root/"empty.d")+'";\nDir::Etc::main "/dev/null";\n')
+                  args=["apt-get","-s","--no-download","--no-install-recommends","-o","Debug::NoLocking=true","-o","APT::Architecture=amd64",
+                        "-o","Dir::State::status="+str(status),"-o","Dir::State::lists="+str(root/"lists"),
+                        "-o","Dir::Cache::archives="+str(root/"archives"),"-o","Dir::Cache::pkgcache=","-o","Dir::Cache::srcpkgcache=",
+                        "-o","Dir::Etc::sourcelist="+str(root/"sources.list"),"-o","Dir::Etc::sourceparts="+str(root/"sourceparts"),
+                        "-o","Acquire::Retries=0","-o","APT::Get::List-Cleanup=false","install"]
+                  env={"PATH":"/usr/bin:/bin","LC_ALL":"C","APT_CONFIG":str(cfg),"HOME":str(root)}
+                  proc=subprocess.run(args+paths,env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=60)
+                  assert len(proc.stdout)+len(proc.stderr)<65536
+                  (out/"apt-simulation.txt").write_text(proc.stdout+proc.stderr)
+                  assert proc.returncode==0,"solver rejected exact replacement"
+                  actions=[l for l in proc.stdout.splitlines() if l.startswith(("Inst ","Remv ","Conf ","Purg "))]
+                  installs={};configs={}
+                  for l in actions:
+                      assert l.startswith(("Inst ","Conf ")),l
+                      m=re.match(r"^(Inst|Conf) (\S+)(?: \[[^\]]+\])? \((\S+)",l)
+                      assert m,l
+                      table=installs if m[1]=="Inst" else configs
+                      pkg=m[2].removesuffix(":amd64")
+                      assert pkg not in table
+                      table[pkg]=m[3]
+                  assert installs==configs==targets,(installs,configs,targets)
+                  assert hashlib.sha256(status.read_bytes()).hexdigest()==before
+                  assert not any((root/"lists").glob("*Packages*"))
+                  assert not list((root/"archives").glob("*.deb"))
+                  assert json.loads(cmd("podman","container","inspect",name))[0]["State"]["Running"] is False
+                  report.update(status="EXACT_EIGHT_UPGRADE_SOLVER_PASS_REVIEW_ONLY",installed_package_count=len(installed),simulated_upgrades=installs,
+                                additional_packages=0,removals=0,configured_simulated=len(configs),status_sha256_before_after=before,
+                                no_repository_indexes=True,solver_version=cmd("apt-get","--version").decode().splitlines()[0],image_started=False)
+          finally:
+              if created:
+                  cmd("podman","rm","-f",name)
+                  report["stopped_container_removed"]=True
+              subprocess.run(["podman","image","rm",image],capture_output=True,timeout=30)
+              (out/"review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+              print("SOLVER "+json.dumps(report,sort_keys=True))
+          assert report["status"]=="EXACT_EIGHT_UPGRADE_SOLVER_PASS_REVIEW_ONLY"
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-os-remediation-solver-review
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: error

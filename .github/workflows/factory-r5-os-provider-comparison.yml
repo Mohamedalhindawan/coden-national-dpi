@@ -1,0 +1,203 @@
+name: CODEN R5 immutable OS provider comparison
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/factory-r5-os-provider-comparison.yml
+permissions:
+  contents: read
+jobs:
+  provider-review:
+    if: github.event.action == 'opened' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.base_ref == 'review/r5-native-and-retained-evidence-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [old, new]
+    permissions:
+      contents: read
+      actions: read
+    env:
+      REVIEW_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47179154029
+          name: r5-native-review
+          path: input
+      - name: Compare immutable stopped-image library data with R5 consumer ELF
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib,json,os,re,subprocess,tempfile
+          from pathlib import Path
+          from ai_factory.factory_python_elf import inspect_elf_file
+          OLD="sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a"
+          REPO="docker.io/library/ubuntu"
+          pins={
+          "ld-linux-x86-64.so.2":("ld-linux-x86-64.so.2","c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da"),
+          "libc.so.6":("libc.so.6","3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf"),
+          "libdl.so.2":("libdl.so.2","c2994527172cc23b7fb0f7d611b71e00a37da27af12c2e5e9e0dc1a742886c96"),
+          "libgcc_s.so.1":("libgcc_s.so.1","d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"),
+          "libm.so.6":("libm.so.6","fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0"),
+          "libpthread.so.0":("libpthread.so.0","90491a21ce44efcf3bd4b65ec82501c091d7ebe7f8d9b341dd01d721001d9ecd"),
+          "librt.so.1":("librt.so.1","6d072187d88e092e81561a44c03a4a41397319022c6d43519757cc051c576d82"),
+          "libstdc++.so.6":("libstdc++.so.6.0.33","1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11"),
+          "libutil.so.1":("libutil.so.1","5181d2b5de571bf054395684bfe77db685badf0163ac50b5e47d2148b52f11c3"),
+          "libz.so.1":("libz.so.1.3","f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242")}
+          out=Path("evidence");out.mkdir(exist_ok=True)
+          mode=os.environ["REVIEW_MODE"]
+          def cmd(*args,timeout=45):
+              return subprocess.check_output(args,timeout=timeout)
+          def hashfile(path):
+              with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+          def manifest(ref):
+              raw=cmd("docker","buildx","imagetools","inspect","--raw",ref)
+              assert len(raw)<=1048576
+              return raw,json.loads(raw)
+          def need_rows(s):
+              rows=[];provider=None
+              part=s.split("Version needs section")
+              if len(part)==1:return rows
+              for line in part[-1].splitlines():
+                  m=re.search(r"\bFile:\s+(\S+)\s+Cnt:\s+(\d+)",line)
+                  if m:provider=m[1];expected=int(m[2]);rows.append([provider,expected,[]]);continue
+                  m=re.search(r"\bName:\s+(\S+)\s+Flags:",line)
+                  if m:
+                      assert provider and rows
+                      rows[-1][2].append(m[1])
+              assert all(n==len(v) for _,n,v in rows)
+              return [(p,v) for p,_,vs in rows for v in vs]
+          def definitions(s):
+              if "Version definition section" not in s:return set()
+              part=s.split("Version definition section",1)[1].split("Version needs section",1)[0]
+              return set(re.findall(r"\bName:\s+(\S+)",part))
+          # Known positive and negative parser controls; these do not validate a loader.
+          sample="Version needs section:\n  File: libc.so.6 Cnt: 1\n  Name: GLIBC_2.17 Flags: none Version: 2"
+          assert need_rows(sample)==[("libc.so.6","GLIBC_2.17")]
+          try:need_rows(sample.replace("Cnt: 1","Cnt: 2"))
+          except AssertionError:pass
+          else:raise AssertionError("truncated version table accepted")
+          def symbols(s):
+              exports=set();und=[]
+              for l in s.splitlines():
+                  # readelf --dyn-syms rows, with name followed by optional local version index.
+                  f=l.split()
+                  if len(f)<8 or not re.fullmatch(r"\d+:",f[0]):continue
+                  typ,bind,vis,ndx,name=f[3:8]
+                  if ndx=="UND":
+                      if bind=="GLOBAL":und.append(name)
+                  elif bind in ("GLOBAL","WEAK","UNIQUE") and vis in ("DEFAULT","PROTECTED"):
+                      exports.add(name.replace("@@","@"))
+                      if "@@" in name:exports.add(name.split("@@",1)[0])
+              return exports,und
+          assert symbols("  1: 0000 1 FUNC GLOBAL DEFAULT 12 foo@@GLIBC_2.17\n  2: 0000 0 FUNC GLOBAL DEFAULT UND bar@GLIBC_2.17")[0]=={"foo","foo@GLIBC_2.17"}
+          report={"status":"BLOCKED","mode":mode,"old_base":OLD,"candidate_executed":False,"os_updated":False,"build_authorized":False,"security_approved":False,"legal_approved":False,"independent_approval":False,"release_authorized":False}
+          name="coden-r5-os-"+os.environ["GITHUB_RUN_ID"]+"-"+mode
+          created=False;target=None
+          try:
+              if mode=="new":
+                  tag=REPO+":noble-20261120.1"
+                  raw,idx=manifest(tag)
+                  (out/"tag-index.json").write_bytes(raw)
+                  rows=[x for x in idx["manifests"] if x.get("platform",{}).get("os")=="linux" and x.get("platform",{}).get("architecture")=="amd64"]
+                  assert len(rows)==1
+                  digest=rows[0]["digest"]
+                  report.update(official_tag=tag,official_images_blob="507b6de33365ce5be83bfe0667b67bfc48402b46",canonical_amd64_commit="0816ddea57d8625393c41dbcb72a88bd8531c752",distinct_from_old=digest!=OLD)
+              else:digest=OLD
+              assert re.fullmatch(r"sha256:[0-9a-f]{64}",digest)
+              target=REPO+"@"+digest
+              report["manifest"]=digest
+              raw,m=manifest(target)
+              # Registry client may append exactly one newline. Accept only an exact digest.
+              exact=next((x for x in (raw,raw[:-1] if raw.endswith(b"\n") else raw) if "sha256:"+hashlib.sha256(x).hexdigest()==digest),None)
+              assert exact is not None
+              (out/"manifest.json").write_bytes(exact)
+              size=sum(x["size"] for x in m["layers"])
+              assert 0<size<=64*1024**2 and m["config"]["size"]<=1048576
+              report["compressed_layer_bytes"]=size
+              info=json.loads(cmd("podman","info","--format","json"))
+              assert os.getuid()!=0 and info["host"]["security"]["rootless"] and info["host"]["cgroupVersion"]=="v2"
+              cmd("podman","pull","--platform","linux/amd64",target,timeout=120)
+              inspected=json.loads(cmd("podman","image","inspect",target))[0]
+              assert inspected["Architecture"]=="amd64"
+              assert digest in [x.rsplit("@",1)[-1] for x in inspected["RepoDigests"]]
+              report["image_id"]=inspected["Id"]
+              cmd("podman","create","--name",name,"--pull=never","--network","none","--read-only","--cap-drop=all","--security-opt=no-new-privileges","--user","65534:65534",target,"/bin/false")
+              created=True
+              def copy(src,dst):
+                  cmd("podman","cp",name+":"+src,str(dst))
+                  assert dst.is_file() and not dst.is_symlink()
+              with tempfile.TemporaryDirectory(prefix="coden-os-review-") as tmp:
+                  t=Path(tmp);p=t/"status"
+                  copy("/var/lib/dpkg/status",p)
+                  assert p.stat().st_size<=2*1024*1024
+                  packages=[]
+                  for block in p.read_text().split("\n\n"):
+                      r={line.split(": ",1)[0]:line.split(": ",1)[1] for line in block.splitlines() if ": " in line and not line[0].isspace()}
+                      if r.get("Status")=="install ok installed":packages.append({k:r[k] for k in ("Package","Version","Architecture")})
+                  assert packages
+                  report["package_count"]=len(packages)
+                  report["packages_of_interest"]=[x for x in packages if x["Package"] in ("libc6","libc-bin","libgcc-s1","libstdc++6","zlib1g")]
+                  (out/"packages.json").write_text(json.dumps(packages,indent=2,sort_keys=True)+"\n")
+                  providers={}
+                  for alias,(filename,oldhash) in pins.items():
+                      p=t/filename
+                      copy("/usr/lib/x86_64-linux-gnu/"+filename,p)
+                      assert p.stat().st_size<=32*1024**2
+                      h=hashfile(p)
+                      if mode=="old":assert h==oldhash
+                      providers[alias]={"path":filename,"sha256":h,"old_pin_match":h==oldhash,**inspect_elf_file(p)}
+                  # Copy only /lib64 alias target bytes; not an actual loader invocation.
+                  p=t/"loader-alias"
+                  try:
+                      copy("/lib64/ld-linux-x86-64.so.2",p)
+                      report["loader_alias_bytes_match"]=hashfile(p)==providers["ld-linux-x86-64.so.2"]["sha256"]
+                  except Exception:report["loader_alias_bytes_match"]=False
+                  assert all(x["machine"]==["Advanced Micro Devices X86-64"] for x in providers.values())
+                  (out/"os-providers.json").write_text(json.dumps(providers,indent=2,sort_keys=True)+"\n")
+                  consumers=json.loads(Path("input/elf-evidence.json").read_text())
+                  assert len(consumers)==9
+                  local={n:x for x in consumers for n in (Path(x["path"]).name,*x["soname"])}
+                  allproviders={**providers,**local}
+                  version_misses=[];version_count=0
+                  for c in consumers:
+                      for prov,v in need_rows(c["version_info"]):
+                          version_count+=1
+                          if prov not in allproviders or v not in definitions(allproviders[prov]["version_info"]):version_misses.append({"consumer":c["path"],"provider":prov,"version":v})
+                  exports=set()
+                  for r in allproviders.values():exports|=symbols(r["dynamic_symbols"])[0]
+                  missing_global=[];globals_total=0
+                  for c in consumers:
+                      _,undef=symbols(c["dynamic_symbols"])
+                      globals_total+=len(undef)
+                      missing_global.extend({"consumer":c["path"],"symbol":n} for n in undef if n not in exports)
+                  report.update(provider_count=len(providers),old_provider_hash_matches=sum(x["old_pin_match"] for x in providers.values()),provider_hashes={n:x["sha256"] for n,x in providers.items()},consumer_version_needs=version_count,missing_version_names=version_misses,consumer_global_undefined=globals_total,missing_global_export_candidates=missing_global[:40],missing_global_export_candidate_count=len(missing_global),actual_loader_binding_verified=False,source_to_binary_provenance_verified=False,status="STATIC_PROVIDER_REVIEW_ONLY")
+              # Never start the stopped container.
+              assert json.loads(cmd("podman","container","inspect",name))[0]["State"]["Running"] is False
+          except Exception as exc:
+              report["error"]=type(exc).__name__+": "+str(exc)[:700]
+          finally:
+              if created:
+                  cmd("podman","rm","-f",name)
+                  report["stopped_container_removed"]=True
+              if target:
+                  # Review runner is disposable; removal is local only.
+                  subprocess.run(["podman","image","rm",target],capture_output=True,timeout=30)
+          (out/"os-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("R5_OS "+json.dumps(report,sort_keys=True))
+          if report["status"]!="STATIC_PROVIDER_REVIEW_ONLY":raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-os-provider-${{ matrix.mode }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
