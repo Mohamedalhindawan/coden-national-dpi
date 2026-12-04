@@ -1,0 +1,31 @@
+{
+  "schema": "coden.review.actionlint-execution.v1",
+  "status": "ATTESTED_TOOL_EXECUTED_12_WORKFLOWS_PASS_REVIEW_ONLY",
+  "source_commit": "3711b597204d879c470de1d75eda47157e916140",
+  "run": 47419450375,
+  "job": 145343817587,
+  "binary_sha256": "c872d6db8c6bf83a8eaa704fc93999f027d55dffbc63b8a6abdccb47df5f4cd4",
+  "positive_control": "PASS",
+  "negative_control_exit": 1,
+  "negative_diagnostic": "missing run or uses [syntax-check]",
+  "workflows_checked": 12,
+  "workflows_passed": 12,
+  "prior_trial_failures": [
+    47418746529,
+    47419000672
+  ],
+  "prior_failures_cause": "negative control assertion expected different diagnostic; corrected to actual observed result",
+  "limits": {
+    "cpu": 1,
+    "memory_bytes": 536870912,
+    "swap": 0,
+    "tasks": 32,
+    "seconds": 45
+  },
+  "shellcheck": false,
+  "pyflakes": false,
+  "full_workflow_scan": "pending",
+  "actual_candidate_build": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

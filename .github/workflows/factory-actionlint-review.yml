@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   lint:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '1571856332f9c84f2c5f18a52de5f8fa88c7a603' && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '3711b597204d879c470de1d75eda47157e916140' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Verify exact upstream archive and producer identity
         env:
@@ -48,10 +49,19 @@ jobs:
           PY
           sudo install -m 0555 "$RUNNER_TEMP/actionlint.bin" "$root/actionlint"
           rm "$RUNNER_TEMP/actionlint.bin"
-          files=(ai-factory-intake-dry-run factory-dependency-review-reusable factory-evidence-metadata-reusable factory-github-evidence-monitor factory-github-native-inventory factory-github-security-review factory-periodic-readiness-review factory-r5-combined-stage-review factory-sbom-reconciliation-review factory-tool-provenance-review prototype-checks factory-actionlint-review)
+          shopt -s nullglob
+          files=(.github/workflows/*.yml .github/workflows/*.yaml)
+          test "${#files[@]}" = 82
+          total=0
           for file in "${files[@]}"; do
-            sudo install -m 0444 ".github/workflows/$file.yml" "$root/.github/workflows/$file.yml"
+            [[ "$file" =~ ^\.github/workflows/[a-zA-Z0-9_.-]+\.ya?ml$ && -f "$file" && ! -L "$file" ]]
+            size="$(stat -c %s "$file")"
+            test "$size" -le 524288
+            total=$((total+size))
+            sudo install -m 0444 "$file" "$root/$file"
           done
+          test "$total" -le 2097152
+          printf 'WORKFLOW_INPUT_COUNT=%s BYTES=%s\n' "${#files[@]}" "$total"
           printf 'name: Valid control\non: push\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo OK\n' | sudo tee "$root/valid.yml" >/dev/null
           printf 'name: Invalid control\non: push\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - unknown-key: invalid\n' | sudo tee "$root/invalid.yml" >/dev/null
           sudo chmod 0444 "$root/valid.yml" "$root/invalid.yml"
@@ -77,7 +87,5 @@ jobs:
           test "$rc" = 1
           grep -Fq 'step must run script with "run" section or run action with "uses" section [syntax-check]' "$RUNNER_TEMP/negative.log"
           echo 'Positive and negative controls passed'
-          args=()
-          for file in "${files[@]}"; do args+=(".github/workflows/$file.yml"); done
-          run_lint "${args[@]}"
-          echo '12 scoped workflows linted; no candidate runtime or release authorization'
+          run_lint "${files[@]}"
+          echo '82 repository workflows linted; no candidate runtime or release authorization'
