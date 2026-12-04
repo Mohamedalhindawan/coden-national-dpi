@@ -1,0 +1,84 @@
+{
+  "id": "CODEN-BUILD-FAILURE-SUMMARY-05B",
+  "title": "Summarize synthetic failed test counts across parallel jobs",
+  "description": "Return the three exact keys total_failures, failed_jobs, total_jobs for a list of nonnegative integers. Set total_failures = sum(value). Set total_jobs = len(value). Set failed_jobs = 0. Loop over each number in value. If the number is greater than 0, increment failed_jobs by 1. After the loop, return a dictionary mapping the three keys to these three variables. Use simple Python and no imports. Always return the dictionary, even for an empty list.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "total_failures": 0,
+        "failed_jobs": 0,
+        "total_jobs": 0
+      }
+    },
+    {
+      "input": [
+        0,
+        2,
+        1,
+        0
+      ],
+      "expected": {
+        "total_failures": 3,
+        "failed_jobs": 2,
+        "total_jobs": 4
+      }
+    },
+    {
+      "input": [
+        0,
+        0
+      ],
+      "expected": {
+        "total_failures": 0,
+        "failed_jobs": 0,
+        "total_jobs": 2
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        7
+      ],
+      "expected": {
+        "total_failures": 7,
+        "failed_jobs": 1,
+        "total_jobs": 1
+      }
+    },
+    {
+      "input": [
+        1,
+        0,
+        9,
+        3,
+        0,
+        1
+      ],
+      "expected": {
+        "total_failures": 14,
+        "failed_jobs": 4,
+        "total_jobs": 6
+      }
+    },
+    {
+      "input": [
+        5,
+        5,
+        5
+      ],
+      "expected": {
+        "total_failures": 15,
+        "failed_jobs": 3,
+        "total_jobs": 3
+      }
+    }
+  ]
+}

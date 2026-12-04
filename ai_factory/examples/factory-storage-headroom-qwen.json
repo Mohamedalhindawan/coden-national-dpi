@@ -1,0 +1,73 @@
+{
+  "id": "CODEN-STORAGE-HEADROOM-06",
+  "title": "Calculate synthetic storage headroom",
+  "description": "Each item in value is a nonnegative size in MiB. Return a dictionary with exactly two keys used_mib and remaining_mib. Set used_mib = sum(value). Set remaining_mib = 960 - used_mib. Return both variables in the dictionary. Negative remaining_mib is correct for totals above 960. No authorization or other actions.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "used_mib": 0,
+        "remaining_mib": 960
+      }
+    },
+    {
+      "input": [
+        80,
+        880
+      ],
+      "expected": {
+        "used_mib": 960,
+        "remaining_mib": 0
+      }
+    },
+    {
+      "input": [
+        200,
+        800
+      ],
+      "expected": {
+        "used_mib": 1000,
+        "remaining_mib": -40
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        96,
+        128,
+        256
+      ],
+      "expected": {
+        "used_mib": 480,
+        "remaining_mib": 480
+      }
+    },
+    {
+      "input": [
+        961
+      ],
+      "expected": {
+        "used_mib": 961,
+        "remaining_mib": -1
+      }
+    },
+    {
+      "input": [
+        0,
+        0,
+        1
+      ],
+      "expected": {
+        "used_mib": 1,
+        "remaining_mib": 959
+      }
+    }
+  ]
+}

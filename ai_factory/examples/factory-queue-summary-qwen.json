@@ -1,0 +1,90 @@
+{
+  "id": "CODEN-QUEUE-SUMMARY-04",
+  "title": "Summarize synthetic CODEN queue review states separately",
+  "description": "Count three exact queue labels separately. Start with three separate integer counters, all zero. Loop over value once. Use one if statement with == for queued, one for blocked, and one for needs_review. Increment only the corresponding integer counter. After the loop return a dictionary mapping the three exact labels to their respective counters. Do not use dictionary indexing or dictionary updates inside the loop. Ignore all other labels. All three keys must be returned even for empty input. No imports, helpers, or combined conditions. Synthetic read-only metric.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "queued": 0,
+        "blocked": 0,
+        "needs_review": 0
+      }
+    },
+    {
+      "input": [
+        "queued",
+        "queued",
+        "blocked",
+        "needs_review"
+      ],
+      "expected": {
+        "queued": 2,
+        "blocked": 1,
+        "needs_review": 1
+      }
+    },
+    {
+      "input": [
+        "done",
+        "running",
+        "cancelled"
+      ],
+      "expected": {
+        "queued": 0,
+        "blocked": 0,
+        "needs_review": 0
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        "needs_review",
+        "needs_review",
+        "queued",
+        "blocked",
+        "done"
+      ],
+      "expected": {
+        "queued": 1,
+        "blocked": 1,
+        "needs_review": 2
+      }
+    },
+    {
+      "input": [
+        "blocked",
+        "BLOCKED",
+        "blocked ",
+        "queued",
+        "queued",
+        "needs_review"
+      ],
+      "expected": {
+        "queued": 2,
+        "blocked": 1,
+        "needs_review": 1
+      }
+    },
+    {
+      "input": [
+        "blocked",
+        "blocked",
+        "blocked",
+        "unknown"
+      ],
+      "expected": {
+        "queued": 0,
+        "blocked": 3,
+        "needs_review": 0
+      }
+    }
+  ]
+}

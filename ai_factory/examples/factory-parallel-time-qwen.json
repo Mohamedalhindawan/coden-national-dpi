@@ -1,0 +1,76 @@
+{
+  "id": "CODEN-PARALLEL-TIME-07",
+  "title": "Estimate synthetic independent job duration",
+  "description": "The input value is a list of nonnegative integer durations. Return exactly two keys serial_seconds and parallel_seconds. Set serial_seconds = sum(value). Set parallel_seconds = 0. Loop over every duration, and if the duration is greater than parallel_seconds, set parallel_seconds to that duration. After the loop return the dictionary. For an empty list both numbers are zero. This is an idealized metric, not a real scheduler.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "serial_seconds": 0,
+        "parallel_seconds": 0
+      }
+    },
+    {
+      "input": [
+        4,
+        9,
+        2
+      ],
+      "expected": {
+        "serial_seconds": 15,
+        "parallel_seconds": 9
+      }
+    },
+    {
+      "input": [
+        0,
+        0
+      ],
+      "expected": {
+        "serial_seconds": 0,
+        "parallel_seconds": 0
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        7
+      ],
+      "expected": {
+        "serial_seconds": 7,
+        "parallel_seconds": 7
+      }
+    },
+    {
+      "input": [
+        20,
+        1,
+        20,
+        3
+      ],
+      "expected": {
+        "serial_seconds": 44,
+        "parallel_seconds": 20
+      }
+    },
+    {
+      "input": [
+        0,
+        5,
+        0,
+        2
+      ],
+      "expected": {
+        "serial_seconds": 7,
+        "parallel_seconds": 5
+      }
+    }
+  ]
+}

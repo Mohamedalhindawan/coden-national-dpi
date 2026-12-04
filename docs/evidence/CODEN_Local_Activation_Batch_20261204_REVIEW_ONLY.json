@@ -1,0 +1,50 @@
+{
+  "schema": "coden.review.local-activation-batch.v1",
+  "status": "TWO_LOCAL_QWEN_TASKS_ACCEPTED_FOR_HUMAN_REVIEW",
+  "baseline": "bb03a0792522061ca50a56a7f9389d0bdb745ac6",
+  "run": 47389363579,
+  "model": "Qwen2.5-Coder-0.5B-Instruct-Q4_K_M",
+  "paid_calls": 0,
+  "tasks": [
+    {
+      "task": "CODEN-STORAGE-HEADROOM-06",
+      "job": 145238255153,
+      "artifact": 15869825030,
+      "archive_bytes": 1986,
+      "archive_sha256": "ffd4cdc518e31dacaa0e7410357ced91ac21f0d9b8a78c583ed2f40b22adc956",
+      "candidate_bytes": 1470,
+      "candidate_sha256": "f1a79e9418863674393815032b4b1cdbae7ef7444776bb5e0b15f5eea965add4",
+      "visible_pass": 3,
+      "withheld_pass": 3,
+      "additional_pass": 3
+    },
+    {
+      "task": "CODEN-PARALLEL-TIME-07",
+      "job": 145238255557,
+      "artifact": 15870155068,
+      "archive_bytes": 2044,
+      "archive_sha256": "aa9100720e805ee0ae0c5fa52f43135f167733fc81aa362d97265e8b8879a605",
+      "candidate_bytes": 1715,
+      "candidate_sha256": "c3f055e26ba7e197053ab2ec70ff621719296177dc4013abc6ff33a95868fc8c",
+      "visible_pass": 3,
+      "withheld_pass": 3,
+      "additional_pass": 3
+    }
+  ],
+  "local_zip_sha256_crc_and_candidate_sha256_verified": true,
+  "prototype": {
+    "run": 47389363606,
+    "job": 145238255392,
+    "total": 216,
+    "passed": 215,
+    "skipped": 1,
+    "failed": 0,
+    "openapi": "OK"
+  },
+  "limitations": [
+    "Two disposable CI jobs; not persistent service or OpenHands. Synthetic arithmetic metrics only, not scheduling or actual disk measurements. No repository self-edit, promotion, independent human acceptance or release. OpenHands gate #162 and SELF-001 #209 unchanged; no approval consumed."
+  ],
+  "actual_factory_state_changed": false,
+  "independent_approval": false,
+  "release_authorized": false
+}
