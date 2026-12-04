@@ -39,3 +39,9 @@ jobs:
         run: |
           echo '7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8  docs/evidence/archives/synthetic-four-root-wheel-build-receipts-15241771418.zip' | sha256sum -c -
           unzip -t docs/evidence/archives/synthetic-four-root-wheel-build-receipts-15241771418.zip
+
+  dependency-review:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/factory-dependency-review-reusable.yml
