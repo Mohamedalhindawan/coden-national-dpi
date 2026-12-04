@@ -1,5 +1,5 @@
 {
-  "status": "MODULE_SCAN_AND_STDLIB_ELF_PASS_LICENSE_TEXT_REVIEW_PENDING",
+  "status": "MODULE_STD_LIB_ELF_AND_NOTICE_ACQUISITION_PASS_ADMISSION_DECISION_REQUIRED",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -34,10 +34,11 @@
     "next": "scan CycloneDX inventory derived from actual Go build metadata; require exact module coverage and retain findings; do not enable executable bit"
   },
   "limitations": [
-    "Independent exact source reproducibility and standalone SLSA not established.",
-    "Go stdlib vulnerability coverage and native ELF linkage verification remain pending; CGO_ENABLED=0 is metadata only.",
-    "Third-party license notices require independent review; upstream exact binary SBOM has no license fields for the 66 third-party modules.",
-    "Prerelease acceptance and engine entitlement required; no activation."
+    "Exact independent build reproducibility and standalone SLSA remain unverified.",
+    "License evidence acquisition and hash reconciliation complete, but file-level distribution obligations and formal legal/security dispositions remain unapproved.",
+    "v1.4.6 is a prerelease; explicit acceptance and scoped authorization required.",
+    "No engine entitlement or zero-additional-spend allowance verified; do not invoke paid engine.",
+    "Factory #162/#209/#213 remain unchanged."
   ],
   "second_run": {
     "run": 47428430748,
@@ -294,5 +295,39 @@
       "releases": 0
     },
     "scheduled_run_verified": false
+  },
+  "notice_acquisition": {
+    "run": 47431121148,
+    "job": 145384365017,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15891878944,
+      "bytes": 113801,
+      "sha256": "148b21d52a267f676f7124fd8d58b6f70679cb13aa11f675101baf8ab933820f",
+      "expires_at": "2027-01-03T21:42:02Z",
+      "local_sha256_crc_verified": true,
+      "zip_members": 77
+    },
+    "modules": 66,
+    "source_h1_matches": 66,
+    "exact_inventory_match_to_prior_binary_receipt": true,
+    "notice_bearing_modules": 66,
+    "retained_files": 75,
+    "unique_content_hashes": 58,
+    "individual_notice_hashes_and_sizes_verified": 75,
+    "non_notice_candidate": "github.com/modelcontextprotocol/go-sdk copyright_test.go is a test source file, not an independent license; do not count it as a legal notice.",
+    "yaml_unclassified_resolved": {
+      "sha256": "eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001",
+      "exact_file": "go.yaml.in/yaml/v4@v4.0.0-rc.3/NOTICE",
+      "disposition": "MIT ported libyaml files, Apache-2.0 remaining files; no unidentified license inferred from this label."
+    },
+    "mcp_sdk_scope": "Root license text states transition from MIT to Apache-2.0 for code/specification, CC-BY-4.0 for documentation excluding specifications; distribution must retain applicable texts; embedded documentation scope not established.",
+    "other_review_notes": [
+      "go-timezone-local has Unlicense and LICENSE-APACHE.txt; retain both pending file-level scope.",
+      "segmentio/encoding includes Apache-2.0 license for nested json/fuzz files in addition to root MIT.",
+      "gonum root BSD-3-Clause plus separate testdata licenses including W3C test suite terms; linked binary membership of test fixtures not established."
+    ],
+    "legal_approved": false,
+    "candidate_executed": false
   }
 }
