@@ -1,0 +1,158 @@
+name: CODEN gh-aw alternative static admission review
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths: ['.github/workflows/factory-gh-aw-alternative-review.yml']
+permissions: {}
+jobs:
+  source-and-binary:
+    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.run_attempt == 1 && (github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.before == '7aec60718c524506bbf86d467fd5620b79f3265b'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact immutable prerelease and data-only binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 "$RUNNER_TEMP/coden-gh-aw-candidate" "$RUNNER_TEMP/coden-gh-aw-evidence"
+          cd "$RUNNER_TEMP/coden-gh-aw-candidate"
+          gh api repos/github/gh-aw/releases/tags/v1.4.6 | jq -e '.immutable==true and .prerelease==true and .id==468702954 and any(.assets[]; .id==830509639 and .name=="linux-amd64" and .size==55828640 and .digest=="sha256:1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262")'
+          gh api repos/github/gh-aw/commits/v1.4.6 --jq '.sha' | grep -Fx '79cfc942b7f16ca851047a70edb151279523d6c6'
+          gh release verify v1.4.6 --repo github/gh-aw
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 55828640 -o linux-amd64 https://github.com/github/gh-aw/releases/download/v1.4.6/linux-amd64
+          test "$(stat -c %s linux-amd64)" = 55828640
+          echo '1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262  linux-amd64' | sha256sum -c -
+          chmod 0400 linux-amd64
+          gh release verify-asset v1.4.6 linux-amd64 --repo github/gh-aw
+      - name: Read Go build metadata without executing the candidate
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test ! -x "$RUNNER_TEMP/coden-gh-aw-candidate/linux-amd64"
+          go version -m "$RUNNER_TEMP/coden-gh-aw-candidate/linux-amd64" > "$RUNNER_TEMP/coden-gh-aw-evidence/go-build-info.txt"
+          python3 -I - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path("docs/evidence/gh-aw-v1.4.6-source")
+          for name,expected in [("go.mod","9442354c5558eb9dbf1ddcd7248aeda9a1b007bc"),("go.sum","e5167830bd8ff20bc3b30f0ff1d5ed58e47ebde9")]:
+              raw=(root/name).read_bytes()
+              assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==expected
+          sums={tuple(line.split()) for line in (root/"go.sum").read_text().splitlines() if len(line.split())==3}
+          evidence=Path(os.environ["RUNNER_TEMP"])/"coden-gh-aw-evidence"
+          lines=(evidence/"go-build-info.txt").read_text().splitlines()
+          assert lines and "go1.27.4" in lines[0]
+          deps=[]
+          for line in lines:
+              parts=line.strip().split()
+              if not parts: continue
+              if parts[0]=="dep":
+                  assert len(parts) in (3,4)
+                  deps.append({"module":parts[1],"version":parts[2],"checksum":parts[3] if len(parts)==4 else None})
+              elif parts[0]=="=>":
+                  assert deps and len(parts)==4 and not deps[-1].get("replacement")
+                  deps[-1]["replacement"]={"module":parts[1],"version":parts[2],"checksum":parts[3]}
+          assert deps and len({d["module"] for d in deps})==len(deps)
+          unresolved=[]
+          for d in deps:
+              actual=d.get("replacement",d)
+              if (actual["module"],actual["version"],actual["checksum"]) not in sums: unresolved.append(d)
+          otel=[d for d in deps if d["module"]=="go.opentelemetry.io/otel/trace"]
+          report={"compiled_module_count":len(deps),"unmatched_source_checksums":unresolved,"otel_trace":otel,"dependencies":deps,"binary_executed":False,"slsa_verified":False,"build_authorized":False,"release_authorized":False}
+          (evidence/"module-reconciliation.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({k:v for k,v in report.items() if k!="dependencies"}))
+          assert not unresolved
+          assert not otel or (len(otel)==1 and otel[0].get("replacement",otel[0])["version"]=="v1.47.0")
+          PY
+      - name: Generate exact binary-module SBOM and validate negative controls
+        run: |
+          python3 -I - <<'PY'
+          import json,os,re,unittest
+          from pathlib import Path
+          from urllib.parse import quote
+          def inventory(deps):
+              rows=[]
+              for d in deps:
+                  a=d.get("replacement",d)
+                  n,v,h=a["module"],a["version"],a["checksum"]
+                  if not re.fullmatch(r"[A-Za-z0-9._~/-]+",n) or not re.fullmatch(r"v[0-9][A-Za-z0-9.+-]*",v) or not re.fullmatch(r"h1:[A-Za-z0-9+/]{43}=",h or ""):
+                      raise ValueError("invalid Go module identity")
+                  p="pkg:golang/"+quote(n,safe="/")+"@"+quote(v,safe="")
+                  rows.append({"type":"library","name":n,"version":v,"purl":p,"bom-ref":p,"properties":[{"name":"coden:go-module-h1","value":h}]})
+              if not rows or len({r["purl"] for r in rows})!=len(rows):
+                  raise ValueError("empty or duplicate binary inventory")
+              return rows
+          class Controls(unittest.TestCase):
+              def test_valid_and_replaced(self):
+                  a={"module":"example.org/y","version":"v1.0.0","checksum":"h1:"+"A"*43+"="}
+                  self.assertEqual(inventory([a])[0]["purl"],"pkg:golang/example.org/y@v1.0.0")
+                  self.assertEqual(inventory([dict(a,replacement=dict(a,version="v1.0.1"))])[0]["version"],"v1.0.1")
+              def test_duplicate_and_missing_hash(self):
+                  a={"module":"example.org/y","version":"v1.0.0","checksum":"h1:"+"A"*43+"="}
+                  for bad in ([a,a],[dict(a,checksum=None)],[]):
+                      with self.assertRaises(ValueError): inventory(bad)
+          result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Controls))
+          assert result.wasSuccessful()
+          root=Path(os.environ["RUNNER_TEMP"])/"coden-gh-aw-evidence"
+          deps=json.loads((root/"module-reconciliation.json").read_text())["dependencies"]
+          rows=inventory(deps)
+          assert len(rows)==66
+          (root/"binary-modules.cdx.json").write_text(json.dumps({"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":rows},indent=2)+"\n")
+          print("Binary-derived module SBOM:",len(rows))
+          PY
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          version: v0.69.3
+          scan-type: sbom
+          scan-ref: ${{ runner.temp }}/coden-gh-aw-evidence/binary-modules.cdx.json
+          scanners: vuln
+          list-all-pkgs: true
+          format: json
+          output: ${{ runner.temp }}/coden-gh-aw-evidence/trivy.json
+          cache: false
+          exit-code: '0'
+      - name: Require complete scanner coverage and retain all findings
+        run: |
+          python3 -m unittest discover -s tests -p test_factory_go_scan_identity.py -v
+          python3 -I - <<'PY'
+          import json,os,collections
+          from pathlib import Path
+          import runpy
+          helpers=runpy.run_path('ai_factory/factory_go_scan_identity.py')
+          identity,scan_identity=helpers['identity'],helpers['scan_identity']
+          root=Path(os.environ["RUNNER_TEMP"])/"coden-gh-aw-evidence"
+          expected={identity(p["purl"]) for p in json.loads((root/"binary-modules.cdx.json").read_text())["components"]}
+          results=json.loads((root/"trivy.json").read_text()).get("Results",[])
+          observed=set()
+          for r in results:
+              for p in r.get("Packages",[]):
+                  key=scan_identity(p)
+                  assert key not in observed, 'duplicate scanner identity'
+                  observed.add(key)
+          findings=[{"id":v.get("VulnerabilityID"),"package":v.get("PkgName"),"version":v.get("InstalledVersion"),"fixed_version":v.get("FixedVersion"),"severity":v.get("Severity","UNKNOWN")} for r in results for v in r.get("Vulnerabilities",[])]
+          counts=dict(collections.Counter(v["severity"] for v in findings))
+          report={"expected":len(expected),"matched":len(expected&observed),"missing":sorted(expected-observed),"extra":sorted(observed-expected),"severity_counts":counts,"findings":findings,"scope":"binary-derived third-party module SBOM; Go stdlib and native dependencies not covered","binary_executed":False,"build_authorized":False,"release_authorized":False}
+          (root/"scan-review.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report))
+          if not results or expected!=observed or any(counts.get(s) for s in ("UNKNOWN","MEDIUM","HIGH","CRITICAL")): raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: gh-aw-v1.4.6-static-review
+          path: ${{ runner.temp }}/coden-gh-aw-evidence/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Remove candidate
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/coden-gh-aw-candidate"

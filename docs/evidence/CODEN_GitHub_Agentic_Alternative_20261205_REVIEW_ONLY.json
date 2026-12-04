@@ -1,0 +1,333 @@
+{
+  "status": "MODULE_STD_LIB_ELF_AND_NOTICE_ACQUISITION_PASS_ADMISSION_DECISION_REQUIRED",
+  "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+  "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
+  "version": "v1.4.6",
+  "release_id": 468702954,
+  "sha256": "1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262",
+  "prior_stable_blocker": "GHSA-q7gw-24fr-5p69",
+  "scope": "Exact source checksums, immutable release and non-executing binary metadata and vulnerability scan; no compiler or engine invocation. Prerelease requires separate decision.",
+  "build_authorized": false,
+  "release_authorized": false,
+  "first_run": {
+    "run": 47428043320,
+    "job": 145373618323,
+    "artifact_id": 15892320581,
+    "artifact_sha256": "3799c3f89b1027cbcff3508529fa48934d31ed51f82f8257ba0e3123e0071963",
+    "artifact_bytes": 8966,
+    "local_sha256_and_crc_verified": true,
+    "immutable_release_verified": true,
+    "module_count": 66,
+    "source_checksum_matches": 66,
+    "otel_trace_entries": 0,
+    "replacements": [
+      {
+        "module": "go.yaml.in/yaml/v4",
+        "declared": "v4.0.0-rc.6",
+        "effective": "v4.0.0-rc.3"
+      }
+    ],
+    "trivy_filesystem_results": 0,
+    "scanner_coverage": 0,
+    "gate": "FAIL",
+    "root_cause": "filesystem scanner emitted no Results for data-only non-executable file; exact cause not established",
+    "next": "scan CycloneDX inventory derived from actual Go build metadata; require exact module coverage and retain findings; do not enable executable bit"
+  },
+  "limitations": [
+    "Exact independent build reproducibility and standalone SLSA remain unverified.",
+    "License evidence acquisition and hash reconciliation complete, but file-level distribution obligations and formal legal/security dispositions remain unapproved.",
+    "v1.4.6 is a prerelease; explicit acceptance and scoped authorization required.",
+    "No engine entitlement or zero-additional-spend allowance verified; do not invoke paid engine.",
+    "Factory #162/#209/#213 remain unchanged."
+  ],
+  "second_run": {
+    "run": 47428430748,
+    "job": 145374979001,
+    "artifact_id": 15892470984,
+    "artifact_sha256": "ebd6a434dc92ff6ccd863af2112f38e5fee20c44365c6aeda33bb991ade3209c",
+    "artifact_bytes": 15811,
+    "local_sha256_and_crc_verified": true,
+    "raw_matches": 65,
+    "scanner_rows": 66,
+    "missing": [
+      "github.com/cli/shurcooL-graphql@0.0.4"
+    ],
+    "extra": [
+      "github.com/cli/shurcool-graphql@0.0.4"
+    ],
+    "findings": 0,
+    "ci_gate": "FAIL",
+    "reconciliation": "Exact case-sensitive Name and BOMRef corroborate the one scanner PURL normalization; no general case folding or risk exception.",
+    "local_reconciled_matches": 66,
+    "local_missing": 0,
+    "local_extra": 0,
+    "local_tests": 2,
+    "local_tests_passed": 2,
+    "tdd_red": "ModuleNotFoundError before helper creation",
+    "candidate_executed": false
+  },
+  "third_run": {
+    "run": 47429341477,
+    "job": 145378195065,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15893155885,
+      "bytes": 15756,
+      "sha256": "99a22164a3778c6fd074c34487cae9d491e1a1beb1c44cebfb01710c23b68e00",
+      "local_sha256_crc_verified": true
+    },
+    "compiled_modules": 66,
+    "source_checksums_matched": 66,
+    "scanner_matched": 66,
+    "missing": 0,
+    "extra": 0,
+    "findings": 0,
+    "controls_passed": 4,
+    "build_metadata": {
+      "go": "go1.27.4",
+      "GOARCH": "amd64",
+      "GOOS": "linux",
+      "CGO_ENABLED": "0",
+      "vcs_revision": "79cfc942b7f16ca851047a70edb151279523d6c6",
+      "vcs_modified": false
+    },
+    "scope": "third-party module vulnerability inventory only; not full binary safety"
+  },
+  "producer": {
+    "run": 47266305001,
+    "overall_conclusion": "failure",
+    "build_job": 144819061708,
+    "release_job": 144825621664,
+    "build_and_release_jobs_success": true,
+    "overall_failure_in_agent_job": 144827610466,
+    "exact_commit_and_binary_sha256_match_both_logs": true,
+    "intermediate_artifact": {
+      "id": 15809138373,
+      "bytes": 268221678,
+      "sha256": "e4d1b0aa797bb0d97a2e33e289bf0e40cb4d29450ad2ce8c4a85ac676eb2a9d5",
+      "downloaded": false
+    },
+    "sbom": {
+      "id": 15810101602,
+      "bytes": 901476,
+      "sha256": "3c6340ea3fb5420c45a5217abf39e80ad21d08c9b672f3794757854b41246471",
+      "local_sha256_crc_verified": true,
+      "cyclonedx_sha256": "54f58e0df60901ea314c1b200b1fe970ec6bf60ff3abdd4df0aae6e0ab7ea11e",
+      "spdx_sha256": "06aa95b3b20f861cbf9e95e44f59d5cd7c92d641f2230fb2922b21806004ed24",
+      "total_cyclonedx_components": 5847,
+      "exact_binary_location_rows": 68,
+      "third_party_name_version_h1_matches": 66,
+      "missing": 0,
+      "expected_extra": [
+        {
+          "name": "github.com/github/gh-aw",
+          "version": "v1.4.6"
+        },
+        {
+          "name": "stdlib",
+          "version": "go1.27.4",
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "third_party_license_fields_present": 0
+    },
+    "root_license": {
+      "spdx": "MIT",
+      "git_blob": "28a50fa22639e32febe14e4ffc7a732b0ba8c90a"
+    },
+    "standalone_slsa_verified": false
+  },
+  "license_catalog": {
+    "method": "Local SHA256/CRC verified producer CycloneDX archive; for every effective module in verified binary metadata match exactly one case-sensitive name/version source component with licenses and /go.mod location. Not independent verification of source license texts.",
+    "matches": 66,
+    "missing": 0,
+    "single_license_rows": 61,
+    "multiple_license_rows": 5,
+    "license_occurrences": {
+      "MIT": 44,
+      "BSD-3-Clause": 17,
+      "BSD-2-Clause": 1,
+      "Apache-2.0": 7,
+      "CC-BY-4.0": 1,
+      "Unlicense": 1,
+      "unclassified_sha256:eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001": 1
+    },
+    "multiple": [
+      [
+        "github.com/modelcontextprotocol/go-sdk",
+        "v1.9.0",
+        [
+          "Apache-2.0",
+          "CC-BY-4.0",
+          "MIT"
+        ]
+      ],
+      [
+        "github.com/thlib/go-timezone-local",
+        "v0.0.9",
+        [
+          "Apache-2.0",
+          "Unlicense"
+        ]
+      ],
+      [
+        "go.yaml.in/yaml/v3",
+        "v3.0.6",
+        [
+          "Apache-2.0",
+          "MIT"
+        ]
+      ],
+      [
+        "go.yaml.in/yaml/v4",
+        "v4.0.0-rc.3",
+        [
+          "Apache-2.0",
+          "unclassified_sha256:eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001"
+        ]
+      ],
+      [
+        "gopkg.in/yaml.v3",
+        "v3.0.1",
+        [
+          "Apache-2.0",
+          "MIT"
+        ]
+      ]
+    ],
+    "source_notice_records": [
+      {
+        "repository": "golang/go",
+        "commit": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+        "path": "LICENSE",
+        "file": "go1.27.4-LICENSE",
+        "blob": "2a7cf70da6e498df9c11ab6a5eaa2ddd7af34da4"
+      },
+      {
+        "repository": "yaml/go-yaml",
+        "commit": "e99d6a6e928a797feb752a3f839e0a7e45a46ddc",
+        "path": "LICENSE",
+        "file": "go-yaml-v4.0.0-rc.3-LICENSE",
+        "blob": "b0fa97112a67dfe9e4424fde9d637558483b4166"
+      },
+      {
+        "repository": "yaml/go-yaml",
+        "commit": "e99d6a6e928a797feb752a3f839e0a7e45a46ddc",
+        "path": "NOTICE",
+        "file": "go-yaml-v4.0.0-rc.3-NOTICE",
+        "blob": "2a8d4267de7752613bc3395d4ef32dd4ada73dc4"
+      }
+    ],
+    "legal_approved": false,
+    "yaml_notice_disposition": {
+      "source_blob": "2a8d4267de7752613bc3395d4ef32dd4ada73dc4",
+      "summary": "NOTICE explicitly identifies MIT-licensed ported libyaml source files; remaining source Apache-2.0. Retain original unclassified scanner label until exact text origin and obligations independently reconciled.",
+      "legal_approved": false
+    }
+  },
+  "elf_osv_first_run": {
+    "run": 47430202246,
+    "job": 145381159976,
+    "conclusion": "failure",
+    "elf_check": "PASS",
+    "artifact": {
+      "id": 15893002279,
+      "size": 49658,
+      "sha256": "4f71e76fcf00502df505e3b726aeca4af864a6a12b946a7e25f105a5b1d25516",
+      "local_sha256_crc_verified": true
+    },
+    "positive_control": {
+      "version": "1.20.0",
+      "advisory_count": 103
+    },
+    "target_version_query_reached": false,
+    "root_cause": "jq pipe precedence evaluated .vulns on boolean",
+    "local_red_exit": 5,
+    "local_green_cases": 7,
+    "local_green_passed": 7,
+    "fix": "explicit parentheses, reject malformed/paginated/error response, retain positive-control and zero-target-finding gates",
+    "candidate_executed": false
+  },
+  "elf_osv_second_run": {
+    "run": 47430507827,
+    "job": 145382231742,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15893137433,
+      "bytes": 50289,
+      "sha256": "7dbc1354930166a31d6948572a39fdab47392fd05af52c00c839c63d97829977",
+      "local_sha256_crc_verified": true
+    },
+    "elf_no_interp_or_needed": true,
+    "osv_schema_controls_passed": 7,
+    "positive_control": {
+      "version": "1.20.0",
+      "count": 103
+    },
+    "target": {
+      "version": "1.27.4",
+      "count": 0
+    },
+    "scope": "Package/version advisory lookup, not symbol reachability or comprehensive security assessment",
+    "binary_executed": false
+  },
+  "main_operations": {
+    "main": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+    "evidence_monitor": {
+      "run": 47430603705,
+      "event": "workflow_dispatch",
+      "jobs_passed": 9,
+      "available": 14
+    },
+    "readiness": {
+      "run": 47430696931,
+      "event": "workflow_dispatch",
+      "jobs_passed": 3,
+      "gates_open": [
+        162,
+        209,
+        213
+      ],
+      "candidate_prs_draft": [
+        229,
+        230
+      ],
+      "releases": 0
+    },
+    "scheduled_run_verified": false
+  },
+  "notice_acquisition": {
+    "run": 47431121148,
+    "job": 145384365017,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15891878944,
+      "bytes": 113801,
+      "sha256": "148b21d52a267f676f7124fd8d58b6f70679cb13aa11f675101baf8ab933820f",
+      "expires_at": "2027-01-03T21:42:02Z",
+      "local_sha256_crc_verified": true,
+      "zip_members": 77
+    },
+    "modules": 66,
+    "source_h1_matches": 66,
+    "exact_inventory_match_to_prior_binary_receipt": true,
+    "notice_bearing_modules": 66,
+    "retained_files": 75,
+    "unique_content_hashes": 58,
+    "individual_notice_hashes_and_sizes_verified": 75,
+    "non_notice_candidate": "github.com/modelcontextprotocol/go-sdk copyright_test.go is a test source file, not an independent license; do not count it as a legal notice.",
+    "yaml_unclassified_resolved": {
+      "sha256": "eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001",
+      "exact_file": "go.yaml.in/yaml/v4@v4.0.0-rc.3/NOTICE",
+      "disposition": "MIT ported libyaml files, Apache-2.0 remaining files; no unidentified license inferred from this label."
+    },
+    "mcp_sdk_scope": "Root license text states transition from MIT to Apache-2.0 for code/specification, CC-BY-4.0 for documentation excluding specifications; distribution must retain applicable texts; embedded documentation scope not established.",
+    "other_review_notes": [
+      "go-timezone-local has Unlicense and LICENSE-APACHE.txt; retain both pending file-level scope.",
+      "segmentio/encoding includes Apache-2.0 license for nested json/fuzz files in addition to root MIT.",
+      "gonum root BSD-3-Clause plus separate testdata licenses including W3C test suite terms; linked binary membership of test fixtures not established."
+    ],
+    "legal_approved": false,
+    "candidate_executed": false
+  }
+}
