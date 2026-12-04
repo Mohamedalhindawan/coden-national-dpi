@@ -1,0 +1,103 @@
+name: CODEN retained model artifact independent synthetic scale review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-retained-build-summary-review.yml
+permissions: {}
+jobs:
+  retained-review:
+    if: github.event.repository.private == false && github.event.before == '156cd2a1ba2992c74ad38c8fe3f1ed0ed6e4e610' && github.event.pull_request.number == 215 && github.head_ref == 'feat/factory-queue-summary-qwen-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    env:
+      CODEN_REQUIRE_SANDBOX: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up Python runtime
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Prepare pinned bubblewrap sandbox and static lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes --no-deps --only-binary=:all: -r ai_factory/locks/review-linux-x86_64.txt -r ai_factory/locks/ci-build.txt
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 -o bubblewrap.tar.xz https://github.com/containers/bubblewrap/releases/download/v0.12.0/bubblewrap-0.12.0.tar.xz
+          echo "9760d007363e3abba7c747489910f9f82d9fca53ba3bd3282e396fa3c97a3314  bubblewrap.tar.xz" | sha256sum --check
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 -o libcap.deb https://security.ubuntu.com/ubuntu/pool/main/libc/libcap2/libcap-dev_2.44-1ubuntu0.22.04.3_amd64.deb
+          echo "5c733a6f0d9e438763ab123e15b26113efc391ced3a785e20e8723c5b354aefc  libcap.deb" | sha256sum --check
+          dpkg-deb -x libcap.deb headers
+          export PKG_CONFIG_PATH="$PWD/headers/usr/lib/x86_64-linux-gnu/pkgconfig"
+          export CFLAGS="-I$PWD/headers/usr/include"
+          export LDFLAGS="-L$PWD/headers/usr/lib/x86_64-linux-gnu"
+          tar -xf bubblewrap.tar.xz
+          meson setup bwrap-build bubblewrap-0.12.0 -Dman=disabled -Dselinux=disabled -Dtests=false -Dbash_completion=disabled -Dzsh_completion=disabled --wrap-mode=nodownload
+          meson compile -C bwrap-build bwrap
+          echo "$RUNNER_TEMP/bwrap-build" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47381684965
+          name: coden-qwen-build-failure-summary-05b
+          path: retained
+      - name: Bind actual model artifact and test new synthetic edge cases without inference
+        run: |
+          set -euo pipefail
+          umask 077
+          python -B - <<'PY'
+          import ast,hashlib,json,random,zipfile
+          from pathlib import Path
+          from ai_factory import project
+          root=Path("retained")
+          assert {p.name for p in root.iterdir()}=={"candidate.pyz","model_receipt.json","review.json","synthetic-scale.json"}
+          assert all(p.is_file() and not p.is_symlink() and p.stat().st_size<=16384 for p in root.iterdir())
+          p=root/"candidate.pyz"
+          pin="3a1bad443bf481135e940176539259b2cf1042492aebd462ac8b9637a8a3a3a9"
+          assert p.stat().st_size==1804 and project.digest(p)==pin
+          receipt=json.loads((root/"model_receipt.json").read_text())
+          assert receipt["artifact_sha256"]==pin and receipt["task_id"]=="CODEN-BUILD-FAILURE-SUMMARY-05B"
+          assert receipt["release_authorized"] is False and receipt["paid_calls"]==0 and receipt["verified_cases"]==receipt["independent_review_cases"]==3
+          review=json.loads((root/"review.json").read_text())
+          assert review["sha256"]==pin and review["release_authorized"] is False and review["review_cases"]==3
+          with zipfile.ZipFile(p) as z:
+              assert sorted(z.namelist())==["README.md","__main__.py","contract.json"]
+              assert sum(x.file_size for x in z.infolist())<=16384 and z.testzip() is None
+              source=z.read("__main__.py").decode()
+              assert source.endswith("\n"+project.ENTRY)
+              project.inspect_source(source[:-len("\n"+project.ENTRY)])
+              contract=json.loads(z.read("contract.json"))
+          task=json.loads(Path("ai_factory/examples/factory-build-failure-summary-qwen-b.json").read_text())
+          assert contract["task"]==task["id"] and contract["acceptance"]==task["cases"]
+          rng=random.Random(51204)
+          cases=[[],[0]*128,[1]*128,[10**12,0,1],[0,0,999999999999]]
+          cases += [[rng.randrange(0,16) for _ in range(n)] for n in (7,16,31,64,127,255)]
+          count=0
+          for value in cases:
+              expected={"total_failures":sum(value),"failed_jobs":sum(x>0 for x in value),"total_jobs":len(value)}
+              for v in (value,list(reversed(value))):
+                  actual=project.execute(p,v)
+                  assert set(actual)==set(expected) and all(type(x) is int for x in actual.values()) and actual==expected
+                  count+=1
+          assert project.digest(p)==pin
+          Path("evidence").mkdir()
+          report={"status":"RETAINED_MODEL_ARTIFACT_SYNTHETIC_REVIEW_PASS","artifact_sha256":pin,"new_execution_cases":count,
+                  "distinct_fixtures":len(cases),"max_synthetic_jobs":255,"model_invoked":False,"prior_model_origin_receipt_bound":True,
+                  "actual_queue_access":False,"actual_build_access":False,"human_approval":False,"release_authorized":False}
+          Path("evidence/review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("RETAINED_REVIEW "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-model-synthetic-review
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: error
