@@ -100,5 +100,29 @@
       "digest": "sha256:beb8113bddcfd7cf5736780b85d352fdb2870edd213cb228e93b65d3f9b910a0",
       "size": 22873
     }
+  ],
+  "47429341477": [
+    {
+      "id": 15893155885,
+      "name": "gh-aw-v1.4.6-static-review",
+      "digest": "sha256:99a22164a3778c6fd074c34487cae9d491e1a1beb1c44cebfb01710c23b68e00",
+      "size": 15756
+    }
+  ],
+  "47430507827": [
+    {
+      "id": 15893137433,
+      "name": "gh-aw-stdlib-elf-review",
+      "digest": "sha256:7dbc1354930166a31d6948572a39fdab47392fd05af52c00c839c63d97829977",
+      "size": 50289
+    }
+  ],
+  "47431121148": [
+    {
+      "id": 15891878944,
+      "name": "gh-aw-v1.4.6-source-notices-review",
+      "digest": "sha256:148b21d52a267f676f7124fd8d58b6f70679cb13aa11f675101baf8ab933820f",
+      "size": 113801
+    }
   ]
 }
