@@ -1,0 +1,40 @@
+name: CODEN immutable upstream release verification
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths: ['.github/workflows/factory-tool-provenance-review.yml']
+permissions: {}
+jobs:
+  release-integrity:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '761e2469b9dc6ef2286329c58616cedb1646fec2' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify immutable release and exact asset without executing
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d "$RUNNER_TEMP/coden-gh-aw.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          cd "$dir"
+          gh api --method GET repos/github/gh-aw/releases/tags/v1.2.2 > release.json
+          jq -e '.immutable==true and .tag_name=="v1.2.2" and .id==439944533 and any(.assets[]; .id==730089702 and .name=="linux-amd64" and .size==51249312 and .digest=="sha256:c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153")' release.json
+          gh api --method GET repos/github/gh-aw/commits/v1.2.2 --jq '.sha' | grep -Fx '399a445fe2d8926c616b54b1b82a16b5b2be4445'
+          gh release verify v1.2.2 --repo github/gh-aw
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 51249312 -o linux-amd64 https://github.com/github/gh-aw/releases/download/v1.2.2/linux-amd64
+          test "$(stat -c %s linux-amd64)" = 51249312
+          echo 'c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153  linux-amd64' | sha256sum -c -
+          chmod 0400 linux-amd64
+          gh release verify-asset v1.2.2 linux-amd64 --repo github/gh-aw
+          printf 'synthetic invalid asset\n' > invalid-asset
+          if gh release verify-asset v1.2.2 invalid-asset --repo github/gh-aw; then
+            echo 'Invalid asset was accepted' >&2
+            exit 1
+          fi
+          jq -nc '{scope:"immutable_release_integrity_not_build_provenance",release_attestation_verified:true,asset_verified:true,negative_control_rejected:true,slsa_build_provenance_verified:false,executed:false,build_authorized:false,release_authorized:false}'

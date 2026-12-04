@@ -1,0 +1,34 @@
+name: Bounded factory engineering task
+description: Propose one reviewable, admission-gated CODEN engineering task
+title: "[Factory] "
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and existing issue
+      description: Identify the existing component, exact base revision and reuse opportunity; avoid duplicate tasks.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and allowed paths
+      description: Specify tests, evidence, negative cases, allowed changes and resource constraints.
+    validations:
+      required: true
+  - type: textarea
+    id: prerequisites
+    attributes:
+      label: Dependencies and blockers
+      description: Identify required technical gates, approvals and prerequisites. An issue is not execution authorization.
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Boundaries
+      options:
+        - label: Synthetic/public data only; no secrets, paid services, automatic merge or deployment.
+          required: true
+        - label: Preserve all applicable runtime admission and independent evaluation gates.
+          required: true

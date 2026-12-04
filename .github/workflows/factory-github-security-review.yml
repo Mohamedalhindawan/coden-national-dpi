@@ -1,0 +1,76 @@
+name: CODEN bounded GitHub security review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths:
+      - '.github/workflows/factory-github-security-review.yml'
+permissions: {}
+jobs:
+  codeql:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'fd1802896a034ce21351b790f84a2ca5e989f379' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        language: [python]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          tools: linked
+          ram: 4096
+          threads: 2
+          trap-caching: false
+          dependency-caching: false
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          upload: never
+          upload-database: false
+          output: ${{ runner.temp }}/coden-codeql-results
+      - name: Report aggregate result counts only
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          files=list((Path(os.environ['RUNNER_TEMP'])/'coden-codeql-results').glob('*.sarif'))
+          assert files, 'No SARIF generated'
+          runs=[r for p in files for r in json.loads(p.read_text())['runs']]
+          print(json.dumps({'scope':'static_source_review_only','sarif_files':len(files),'results':sum(len(r.get('results',[])) for r in runs),'build_authorized':False,'release_authorized':False}))
+          # Print only rule ID and a validated repository-relative file/line, no source or messages.
+          import re
+          for run in runs:
+              for result in run.get('results',[]):
+                  rule=result.get('ruleId','')
+                  assert re.fullmatch(r'[a-zA-Z0-9_./-]{1,150}',rule)
+                  for loc in result.get('locations',[]):
+                      phys=loc.get('physicalLocation',{})
+                      uri=phys.get('artifactLocation',{}).get('uri','')
+                      if not re.fullmatch(r'[a-zA-Z0-9_./-]{1,400}',uri) or uri.startswith('/') or '..' in uri.split('/'):
+                          uri='REDACTED_NON_REPOSITORY_PATH'
+                      line=phys.get('region',{}).get('startLine',0)
+                      assert type(line) is int and line>=0
+                      print('CODEQL_TRIAGE '+json.dumps({'rule':rule,'file':uri,'line':line,'release_authorized':False}))
+          PY
+  dependency-review:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'fd1802896a034ce21351b790f84a2ca5e989f379' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48
+        with:
+          fail-on-severity: moderate
+          vulnerability-check: true
+          license-check: true
+          comment-summary-in-pr: never
+          retry-on-snapshot-warnings: false

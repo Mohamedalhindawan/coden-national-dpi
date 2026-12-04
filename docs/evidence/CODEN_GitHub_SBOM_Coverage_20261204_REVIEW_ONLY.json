@@ -1,0 +1,37 @@
+{
+  "schema": "coden.review.github-sbom-coverage.v1",
+  "status": "REVIEW_ONLY",
+  "prior_run": 47409375054,
+  "github_default_branch_graph": {
+    "packages": 6,
+    "exact_purl_matches_to_r4_runtime": 0
+  },
+  "registered_workflows": 93,
+  "cache_entries": 1,
+  "cache_bytes": 12507304,
+  "existing_cyclonedx": {
+    "blob": "7b532e08bf3e26ac323792265992b62fee9f83d5",
+    "runtime_only": 125,
+    "build_only": 2,
+    "shared": 1,
+    "unique_external": 128,
+    "matched_pin_filename_hash": 128,
+    "unbuilt_roots": 4
+  },
+  "actionlint": {
+    "version": "1.7.12",
+    "source_commit": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "license": "MIT",
+    "license_blob": "69292aedc9113498e83d72e48d38894f9a2a2eb6",
+    "release_archive_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+    "source_commit_signature_verified": false,
+    "execution_authorized": false
+  },
+  "limitations": [
+    "Default branch graph is not the proposed candidate inventory.",
+    "No dependency submission or installed inventory claim.",
+    "Actionlint archive review is not lint execution or tool admission."
+  ],
+  "build_authorized": false,
+  "release_authorized": false
+}
