@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   lint:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'ccf92c2198fe7558fa22582dbcb7b26c11c79627' && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '1571856332f9c84f2c5f18a52de5f8fa88c7a603' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
@@ -75,7 +75,7 @@ jobs:
           printf 'NEGATIVE_CONTROL_EXIT=%s\n' "$rc"
           cat "$RUNNER_TEMP/negative.log"
           test "$rc" = 1
-          grep -Fq 'unexpected key "unknown-key"' "$RUNNER_TEMP/negative.log"
+          grep -Fq 'step must run script with "run" section or run action with "uses" section [syntax-check]' "$RUNNER_TEMP/negative.log"
           echo 'Positive and negative controls passed'
           args=()
           for file in "${files[@]}"; do args+=(".github/workflows/$file.yml"); done
