@@ -3,6 +3,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import signal
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +14,50 @@ from ai_factory import checkpoint, durable_queue, project, reconcile
 from ai_factory import offline_worker
 
 SHA = "d" * 40
+
+
+# Execute only the queue worker and real stores in the subprocess. Replace the
+# project runner with a durable synthetic output and kill at one exact write.
+CRASH_CHILD = """
+import os
+from pathlib import Path
+import signal
+import sys
+from ai_factory import checkpoint, durable_queue, offline_worker, project
+
+db, logs, tasks, outputs = map(Path, sys.argv[1:5])
+boundary = sys.argv[5]
+queue = durable_queue.DurableQueue(db)
+
+def produce_output(task, root):
+    marker = root / "synthetic-effect"
+    with marker.open("ab") as f:
+        f.write(b"one effect\\n")
+        f.flush()
+        os.fsync(f.fileno())
+    return marker, "awaiting_human_review"
+
+def hard_exit():
+    os.kill(os.getpid(), signal.SIGKILL)
+
+record = checkpoint.record
+
+def record_until_review(*args, **kwargs):
+    if kwargs.get("event") == "review_requested":
+        hard_exit()
+    return record(*args, **kwargs)
+
+def stop_before_queue_finish(*args, **kwargs):
+    hard_exit()
+
+project.run = produce_output
+if boundary == "journal":
+    checkpoint.record = record_until_review
+else:
+    queue.finish = stop_before_queue_finish
+offline_worker.work_once(queue, logs, tasks, outputs, worker_id="crashfixture")
+raise AssertionError("worker missed the requested crash boundary")
+"""
 
 
 class OfflineWorkerTests(unittest.TestCase):
@@ -199,6 +246,45 @@ class OfflineWorkerTests(unittest.TestCase):
         with patch.object(project, "run") as no_replay:
             self.assertIsNone(self.work())
         no_replay.assert_not_called()
+
+    def assert_hard_exit_requires_review(self, boundary, journal_state, precondition):
+        self.submit()
+        child = subprocess.run(
+            [sys.executable, "-B", "-c", CRASH_CHILD, str(self.queue.path),
+             str(self.logs), str(self.tasks), str(self.out), boundary],
+            cwd=Path(__file__).resolve().parents[1],
+            env={"PYTHONNOUSERSITE": "1"},
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(child.returncode, -signal.SIGKILL, child.stderr)
+        marker = self.out / "synthetic-effect"
+        self.assertEqual(marker.read_bytes(), b"one effect\n")
+        self.assertEqual(self.queue.read(self.id)["status"], "leased")
+        self.assertEqual(checkpoint.read(self.logs, self.id)["status"], journal_state)
+        before = reconcile.scan(self.queue.path, self.logs, task_dir=self.tasks)
+        self.assertEqual(before["conditions"], {precondition: 1})
+        self.assertFalse(before["safe_to_auto_retry"])
+
+        self.assertEqual(self.queue.recover_expired(now=10**12), 1)
+        self.assertEqual(self.queue.recover_expired(now=10**12), 0)
+        state = self.queue.read(self.id)
+        self.assertEqual((state["status"], state["attempts"]), ("needs_review", 1))
+        after = reconcile.scan(self.queue.path, self.logs, task_dir=self.tasks)
+        self.assertEqual(after["conditions"], {"manual_review_required": 1})
+        self.assertFalse(after["safe_to_auto_retry"])
+        with patch.object(project, "run") as no_replay:
+            self.assertIsNone(self.work())
+        no_replay.assert_not_called()
+        self.assertEqual(marker.read_bytes(), b"one effect\n")
+
+    @unittest.skipUnless(os.name == "posix", "requires SIGKILL")
+    def test_hard_exit_before_review_journal_write(self):
+        self.assert_hard_exit_requires_review("journal", "checkpointed", "active_unverified")
+
+    @unittest.skipUnless(os.name == "posix", "requires SIGKILL")
+    def test_hard_exit_after_review_journal_before_queue_finish(self):
+        self.assert_hard_exit_requires_review(
+            "queue", "awaiting_human_review", "journal_ahead_of_queue")
 
     def test_clean_run_with_real_sandbox(self):
         if not project.supported_host() and os.getenv("CODEN_REQUIRE_SANDBOX") != "1":
