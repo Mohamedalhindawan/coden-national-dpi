@@ -1,5 +1,5 @@
 {
-  "status": "ELF_LINKAGE_PASS_OSV_SCHEMA_REPAIR_PENDING_CI",
+  "status": "MODULE_SCAN_AND_STDLIB_ELF_PASS_LICENSE_TEXT_REVIEW_PENDING",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -217,7 +217,12 @@
         "blob": "2a8d4267de7752613bc3395d4ef32dd4ada73dc4"
       }
     ],
-    "legal_approved": false
+    "legal_approved": false,
+    "yaml_notice_disposition": {
+      "source_blob": "2a8d4267de7752613bc3395d4ef32dd4ada73dc4",
+      "summary": "NOTICE explicitly identifies MIT-licensed ported libyaml source files; remaining source Apache-2.0. Retain original unclassified scanner label until exact text origin and obligations independently reconciled.",
+      "legal_approved": false
+    }
   },
   "elf_osv_first_run": {
     "run": 47430202246,
@@ -241,5 +246,53 @@
     "local_green_passed": 7,
     "fix": "explicit parentheses, reject malformed/paginated/error response, retain positive-control and zero-target-finding gates",
     "candidate_executed": false
+  },
+  "elf_osv_second_run": {
+    "run": 47430507827,
+    "job": 145382231742,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15893137433,
+      "bytes": 50289,
+      "sha256": "7dbc1354930166a31d6948572a39fdab47392fd05af52c00c839c63d97829977",
+      "local_sha256_crc_verified": true
+    },
+    "elf_no_interp_or_needed": true,
+    "osv_schema_controls_passed": 7,
+    "positive_control": {
+      "version": "1.20.0",
+      "count": 103
+    },
+    "target": {
+      "version": "1.27.4",
+      "count": 0
+    },
+    "scope": "Package/version advisory lookup, not symbol reachability or comprehensive security assessment",
+    "binary_executed": false
+  },
+  "main_operations": {
+    "main": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+    "evidence_monitor": {
+      "run": 47430603705,
+      "event": "workflow_dispatch",
+      "jobs_passed": 9,
+      "available": 14
+    },
+    "readiness": {
+      "run": 47430696931,
+      "event": "workflow_dispatch",
+      "jobs_passed": 3,
+      "gates_open": [
+        162,
+        209,
+        213
+      ],
+      "candidate_prs_draft": [
+        229,
+        230
+      ],
+      "releases": 0
+    },
+    "scheduled_run_verified": false
   }
 }
