@@ -1,0 +1,65 @@
+name: CODEN GitHub native inventory and SBOM coverage review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths:
+      - '.github/workflows/factory-github-native-inventory.yml'
+permissions: {}
+jobs:
+  graph-sbom:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'd19974cb82d0738e53df3acd068ab21d4f53bc14' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Compare default-branch SPDX graph with exact R5 review lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api --method GET "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" > "$RUNNER_TEMP/github-sbom.json"
+          jq -e --slurpfile lock docs/evidence/CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json '
+            .sbom as $s |
+            ($s.packages | type == "array") as $valid |
+            if ($valid | not) then error("Missing SPDX packages") else . end |
+            [$s.packages[] | .externalRefs[]? | select(.referenceType == "purl") | .referenceLocator] | unique as $purls |
+            ($lock[0].runtime_wheels | map("pkg:pypi/" + .name + "@" + .version) | unique) as $expected |
+            if ($expected | length) != 126 then error("Unexpected lock count") else
+              {scope:"default_branch_graph_vs_review_lock_exact_purl_only",spdx_version:$s.spdxVersion,graph_packages:($s.packages|length),graph_unique_purls:($purls|length),expected_runtime_wheels:($expected|length),exact_purl_matches:($expected | map(. as $pin | select($purls|index($pin))) | length),unmatched_exact_purls:($expected | map(. as $pin | select(($purls|index($pin)) == null)) | length),build_authorized:false,release_authorized:false}
+            end
+          ' "$RUNNER_TEMP/github-sbom.json"
+          rm -f "$RUNNER_TEMP/github-sbom.json"
+  actions-inventory:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'd19974cb82d0738e53df3acd068ab21d4f53bc14' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [workflow-count, cache-usage]
+    env:
+      LANE: ${{ matrix.lane }}
+    steps:
+      - name: Read official GitHub service aggregates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$LANE" in
+            workflow-count)
+              gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=1" | jq -e '{scope:"registered_workflows",total_count:.total_count,release_authorized:false} | select(.total_count|type=="number")'
+              ;;
+            cache-usage)
+              gh api --method GET "repos/$GITHUB_REPOSITORY/actions/cache/usage" | jq -e '{scope:"repository_actions_cache_usage",active_caches_count:.active_caches_count,active_caches_size_in_bytes:.active_caches_size_in_bytes,release_authorized:false} | select((.active_caches_count|type=="number") and (.active_caches_size_in_bytes|type=="number"))'
+              ;;
+            *) exit 1 ;;
+          esac
