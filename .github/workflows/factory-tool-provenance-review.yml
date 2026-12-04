@@ -1,0 +1,62 @@
+name: CODEN upstream tool provenance review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths: ['.github/workflows/factory-tool-provenance-review.yml']
+permissions: {}
+jobs:
+  provenance:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '0ad505bd7b6fb949934e0bf84ad3e81caed29113' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      attestations: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - tool: actionlint
+            repo: rhysd/actionlint
+            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+            bytes: 2353908
+            digest: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+            source: 914e7df21a07ef503a81201c76d2b11c789d3fca
+          - tool: gh-aw
+            repo: github/gh-aw
+            url: https://github.com/github/gh-aw/releases/download/v1.2.2/linux-amd64
+            bytes: 51249312
+            digest: c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153
+            source: 399a445fe2d8926c616b54b1b82a16b5b2be4445
+    env:
+      TOOL: ${{ matrix.tool }}
+      REPO: ${{ matrix.repo }}
+      URL: ${{ matrix.url }}
+      BYTES: ${{ matrix.bytes }}
+      DIGEST: ${{ matrix.digest }}
+      SOURCE: ${{ matrix.source }}
+    steps:
+      - name: Fetch immutable candidate data, never execute
+        run: |
+          set -euo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize "$BYTES" -o "$RUNNER_TEMP/coden-tool" "$URL"
+          test "$(stat -c %s "$RUNNER_TEMP/coden-tool")" = "$BYTES"
+          printf '%s  %s\n' "$DIGEST" "$RUNNER_TEMP/coden-tool" | sha256sum -c -
+          chmod 0400 "$RUNNER_TEMP/coden-tool"
+      - name: Verify cryptographic producer attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$REPO" --source-digest "$SOURCE" --deny-self-hosted-runners)
+          if [[ "$TOOL" = actionlint ]]; then
+            args+=(--source-ref refs/tags/v1.7.12 --signer-workflow rhysd/actionlint/.github/workflows/release.yaml)
+          fi
+          gh attestation verify "$RUNNER_TEMP/coden-tool" "${args[@]}"
+          jq -nc --arg tool "$TOOL" --arg source "$SOURCE" --arg digest "$DIGEST" '{tool:$tool,source:$source,sha256:$digest,attestation_verified:true,executed:false,build_authorized:false,release_authorized:false}'
+      - name: Remove candidate bytes
+        if: always()
+        run: rm -f "$RUNNER_TEMP/coden-tool"
