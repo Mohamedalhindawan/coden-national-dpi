@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   source-review:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '8ea2dd80091c5ad5fd39ab6ec669000958539aa7' && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '99b7d6d48a208baf5725fd40193a8a252657b488' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -17,12 +17,15 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Test canonical Cargo identity encoding
+        run: python3 -m unittest discover -s tests -p test_factory_cargo_purl.py -v
       - name: Reuse exact Cargo source inventory approach without crate execution
         run: |
           set -euo pipefail
           mkdir -m 0700 evidence
-          python3 -I - <<'PY'
+          python3 -B - <<'PY'
           import hashlib,json,re,tomllib
+          from ai_factory.factory_cargo_purl import cargo_purl
           from pathlib import Path
           raw=Path("docs/evidence/r5-source-license-20261203/tokenizers-0.23.2-Cargo.lock").read_bytes()
           assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="08a2767ec07e1218381d9bf158622b91a6b18346"
@@ -36,7 +39,7 @@ jobs:
               assert p["source"]=="registry+https://github.com/rust-lang/crates.io-index"
               n,v,h=p["name"],p["version"],p["checksum"]
               assert re.fullmatch(r"[A-Za-z0-9_-]+",n) and re.fullmatch(r"[A-Za-z0-9.+-]+",v) and re.fullmatch(r"[a-f0-9]{64}",h)
-              rows.append({"type":"library","name":n,"version":v,"purl":"pkg:cargo/"+n+"@"+v,"bom-ref":"pkg:cargo/"+n+"@"+v,"hashes":[{"alg":"SHA-256","content":h}]})
+              rows.append({"type":"library","name":n,"version":v,"purl":cargo_purl(n,v),"bom-ref":cargo_purl(n,v),"hashes":[{"alg":"SHA-256","content":h}]})
           assert len(rows)==151 and len({r["purl"] for r in rows})==151
           root=Path("evidence")
           (root/"tokenizers-source.cdx.json").write_text(json.dumps({"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":rows},indent=2))
