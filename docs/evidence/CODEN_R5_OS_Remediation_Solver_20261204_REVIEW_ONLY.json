@@ -1,0 +1,76 @@
+{
+  "schema": "coden.review.r5.os-remediation-solver.v1",
+  "baseline": "bc7f693c4ef4320fc708bd7b629f68dcb074e4eb",
+  "status": "EXACT_EIGHT_UPGRADE_SOLVER_PASS_REVIEW_ONLY",
+  "run": 47391792864,
+  "job": 145246807445,
+  "artifact": {
+    "id": 15870308813,
+    "bytes": 1333,
+    "sha256": "64f23d8c319dd269ff641c0605e4d84c7fa54672bf0255914a452d7c7131cad3",
+    "local_sha256_and_crc_verified": true
+  },
+  "base_image": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+  "solver": {
+    "version": "apt 2.8.4 (amd64)",
+    "exact_base_installed_inventory_count": 92,
+    "exact_base_inventory_sha256": "429568ab8168693c3ffe8026f24a47e7fa42f03c7183e4d3f8710164edf9d946",
+    "status_sha256_unchanged": "946ee91b4c3038af731e525078907b94b9b0172e75736b0f8d1e0d6e9ca26e03",
+    "simulated_upgrades": 8,
+    "simulated_configures": 8,
+    "additional_packages": 0,
+    "removals": 0,
+    "repository_indexes_used": false,
+    "stopped_container_removed": true,
+    "autoremove_suggestions_not_executed": [
+      "libncursesw6",
+      "libproc2-0",
+      "procps"
+    ]
+  },
+  "static_payload_review": {
+    "source_artifacts": [
+      15863419281,
+      15863938459
+    ],
+    "packages": 8,
+    "member_count": 472,
+    "elf_regular_members": 95,
+    "uncompressed_data_tar_bytes": 11345920,
+    "copyright_files": 8,
+    "distinct_notice_digests": 2,
+    "report_sha256": "5cae9eccb33b3c6beee7c8fb63e7175055979d3badcee2b6f31ff6286582931b",
+    "notice_sha256": [
+      "3492fb92cb56cf517d9a899828b4f989038421a38736e49e5525ffbd33196eab",
+      "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+    ],
+    "legal_approved": false
+  },
+  "tests": {
+    "run": 47391792419,
+    "jobs": [
+      {
+        "id": 145246807488,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "observed": [
+      "2026-12-04T17:53:43.7336385Z Ran 664 tests in 15.949s",
+      "2026-12-04T17:53:43.7336729Z OK (skipped=1)",
+      "2026-12-04T17:53:46.9818300Z api/openapi.yaml: OK"
+    ]
+  },
+  "governance": "Owner amendment on #159/#162/#209/#213 removes additional human reviewer prerequisite for bounded pilot only; technical gates remain mandatory.",
+  "remaining": [
+    "Actual isolated OS remediation, installed package inventory/security rescan, residual vulnerability and license/provenance dispositions; immutable target runtime.",
+    "Exact authorized four-root build and output review; actual offline install and agent process-tree isolation; local Conversation qualification."
+  ],
+  "installed": false,
+  "candidate_executed": false,
+  "package_scripts_executed": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}
