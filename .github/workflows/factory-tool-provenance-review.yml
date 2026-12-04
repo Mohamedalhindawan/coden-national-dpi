@@ -1,4 +1,4 @@
-name: CODEN upstream tool provenance review
+name: CODEN immutable upstream release verification
 on:
   pull_request:
     types: [synchronize]
@@ -6,57 +6,35 @@ on:
     paths: ['.github/workflows/factory-tool-provenance-review.yml']
 permissions: {}
 jobs:
-  provenance:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '0ad505bd7b6fb949934e0bf84ad3e81caed29113' && github.run_attempt == 1
+  release-integrity:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '761e2469b9dc6ef2286329c58616cedb1646fec2' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       attestations: read
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        include:
-          - tool: actionlint
-            repo: rhysd/actionlint
-            url: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-            bytes: 2353908
-            digest: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-            source: 914e7df21a07ef503a81201c76d2b11c789d3fca
-          - tool: gh-aw
-            repo: github/gh-aw
-            url: https://github.com/github/gh-aw/releases/download/v1.2.2/linux-amd64
-            bytes: 51249312
-            digest: c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153
-            source: 399a445fe2d8926c616b54b1b82a16b5b2be4445
     env:
-      TOOL: ${{ matrix.tool }}
-      REPO: ${{ matrix.repo }}
-      URL: ${{ matrix.url }}
-      BYTES: ${{ matrix.bytes }}
-      DIGEST: ${{ matrix.digest }}
-      SOURCE: ${{ matrix.source }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Fetch immutable candidate data, never execute
+      - name: Verify immutable release and exact asset without executing
         run: |
           set -euo pipefail
           umask 077
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize "$BYTES" -o "$RUNNER_TEMP/coden-tool" "$URL"
-          test "$(stat -c %s "$RUNNER_TEMP/coden-tool")" = "$BYTES"
-          printf '%s  %s\n' "$DIGEST" "$RUNNER_TEMP/coden-tool" | sha256sum -c -
-          chmod 0400 "$RUNNER_TEMP/coden-tool"
-      - name: Verify cryptographic producer attestation
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          args=(--repo "$REPO" --source-digest "$SOURCE" --deny-self-hosted-runners)
-          if [[ "$TOOL" = actionlint ]]; then
-            args+=(--source-ref refs/tags/v1.7.12 --signer-workflow rhysd/actionlint/.github/workflows/release.yaml)
+          dir="$(mktemp -d "$RUNNER_TEMP/coden-gh-aw.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          cd "$dir"
+          gh api --method GET repos/github/gh-aw/releases/tags/v1.2.2 > release.json
+          jq -e '.immutable==true and .tag_name=="v1.2.2" and .id==439944533 and any(.assets[]; .id==730089702 and .name=="linux-amd64" and .size==51249312 and .digest=="sha256:c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153")' release.json
+          gh api --method GET repos/github/gh-aw/commits/v1.2.2 --jq '.sha' | grep -Fx '399a445fe2d8926c616b54b1b82a16b5b2be4445'
+          gh release verify v1.2.2 --repo github/gh-aw
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 51249312 -o linux-amd64 https://github.com/github/gh-aw/releases/download/v1.2.2/linux-amd64
+          test "$(stat -c %s linux-amd64)" = 51249312
+          echo 'c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153  linux-amd64' | sha256sum -c -
+          chmod 0400 linux-amd64
+          gh release verify-asset v1.2.2 linux-amd64 --repo github/gh-aw
+          printf 'synthetic invalid asset\n' > invalid-asset
+          if gh release verify-asset v1.2.2 invalid-asset --repo github/gh-aw; then
+            echo 'Invalid asset was accepted' >&2
+            exit 1
           fi
-          gh attestation verify "$RUNNER_TEMP/coden-tool" "${args[@]}"
-          jq -nc --arg tool "$TOOL" --arg source "$SOURCE" --arg digest "$DIGEST" '{tool:$tool,source:$source,sha256:$digest,attestation_verified:true,executed:false,build_authorized:false,release_authorized:false}'
-      - name: Remove candidate bytes
-        if: always()
-        run: rm -f "$RUNNER_TEMP/coden-tool"
+          jq -nc '{scope:"immutable_release_integrity_not_build_provenance",release_attestation_verified:true,asset_verified:true,negative_control_rejected:true,slsa_build_provenance_verified:false,executed:false,build_authorized:false,release_authorized:false}'

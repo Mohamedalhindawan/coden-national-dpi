@@ -1,6 +1,6 @@
 {
   "schema": "coden.review.actionlint-execution.v1",
-  "status": "ATTESTED_TOOL_EXECUTED_12_WORKFLOWS_PASS_REVIEW_ONLY",
+  "status": "ATTESTED_TOOL_EXECUTED_82_WORKFLOWS_PASS_REVIEW_ONLY",
   "source_commit": "3711b597204d879c470de1d75eda47157e916140",
   "run": 47419450375,
   "job": 145343817587,
@@ -24,8 +24,28 @@
   },
   "shellcheck": false,
   "pyflakes": false,
-  "full_workflow_scan": "pending",
+  "full_workflow_scan": {
+    "commit": "761e2469b9dc6ef2286329c58616cedb1646fec2",
+    "run": 47420049425,
+    "job": 145345894618,
+    "files": 82,
+    "bytes": 1020418,
+    "passed": 82,
+    "positive_control": true,
+    "negative_control_exit": 1,
+    "scope": "static lint only; not per-workflow execution or shellcheck/pyflakes"
+  },
   "actual_candidate_build": false,
   "build_authorized": false,
-  "release_authorized": false
+  "release_authorized": false,
+  "proposed_recurring_scope": "PR230 same-repository synchronize events affecting direct workflow YAML files; no default branch adoption",
+  "gh_aw_release_integrity_review": {
+    "status": "PENDING",
+    "release_id": 439944533,
+    "asset_id": 730089702,
+    "source": "399a445fe2d8926c616b54b1b82a16b5b2be4445",
+    "prior_slsa_result": "HTTP 404",
+    "method": "GitHub CLI release verify and verify-asset; release integrity distinct from SLSA build provenance",
+    "documentation": "https://cli.github.com/manual/gh_release_verify-asset"
+  }
 }
