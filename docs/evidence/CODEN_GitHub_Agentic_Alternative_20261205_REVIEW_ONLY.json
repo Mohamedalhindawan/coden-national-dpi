@@ -1,5 +1,5 @@
 {
-  "status": "UNADMITTED_PRERELEASE_STATIC_REVIEW_PENDING",
+  "status": "BINARY_MODULE_RECONCILIATION_PASS_SBOM_RESCAN_PENDING",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -8,5 +8,34 @@
   "prior_stable_blocker": "GHSA-q7gw-24fr-5p69",
   "scope": "Exact source checksums, immutable release and non-executing binary metadata and vulnerability scan; no compiler or engine invocation. Prerelease requires separate decision.",
   "build_authorized": false,
-  "release_authorized": false
+  "release_authorized": false,
+  "first_run": {
+    "run": 47428043320,
+    "job": 145373618323,
+    "artifact_id": 15892320581,
+    "artifact_sha256": "3799c3f89b1027cbcff3508529fa48934d31ed51f82f8257ba0e3123e0071963",
+    "artifact_bytes": 8966,
+    "local_sha256_and_crc_verified": true,
+    "immutable_release_verified": true,
+    "module_count": 66,
+    "source_checksum_matches": 66,
+    "otel_trace_entries": 0,
+    "replacements": [
+      {
+        "module": "go.yaml.in/yaml/v4",
+        "declared": "v4.0.0-rc.6",
+        "effective": "v4.0.0-rc.3"
+      }
+    ],
+    "trivy_filesystem_results": 0,
+    "scanner_coverage": 0,
+    "gate": "FAIL",
+    "root_cause": "filesystem scanner emitted no Results for data-only non-executable file; exact cause not established",
+    "next": "scan CycloneDX inventory derived from actual Go build metadata; require exact module coverage and retain findings; do not enable executable bit"
+  },
+  "limitations": [
+    "Module metadata is not proof of full binary source reproducibility.",
+    "Go stdlib, native dependencies, complete license obligations and standalone SLSA not yet verified.",
+    "Prerelease acceptance and engine entitlement required; no activation."
+  ]
 }

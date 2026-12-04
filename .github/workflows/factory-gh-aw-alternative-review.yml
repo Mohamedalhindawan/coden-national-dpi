@@ -1,13 +1,13 @@
 name: CODEN gh-aw alternative static admission review
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     branches: [main]
     paths: ['.github/workflows/factory-gh-aw-alternative-review.yml']
 permissions: {}
 jobs:
   source-and-binary:
-    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.run_attempt == 1
+    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.run_attempt == 1 && (github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.before == 'c02e10abc9a2775319508cc548705343eea1dcae'))
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     permissions:
@@ -74,33 +74,76 @@ jobs:
           assert not unresolved
           assert not otel or (len(otel)==1 and otel[0].get("replacement",otel[0])["version"]=="v1.47.0")
           PY
+      - name: Generate exact binary-module SBOM and validate negative controls
+        run: |
+          python3 -I - <<'PY'
+          import json,os,re,unittest
+          from pathlib import Path
+          from urllib.parse import quote
+          def inventory(deps):
+              rows=[]
+              for d in deps:
+                  a=d.get("replacement",d)
+                  n,v,h=a["module"],a["version"],a["checksum"]
+                  if not re.fullmatch(r"[A-Za-z0-9._~/-]+",n) or not re.fullmatch(r"v[0-9][A-Za-z0-9.+-]*",v) or not re.fullmatch(r"h1:[A-Za-z0-9+/]{43}=",h or ""):
+                      raise ValueError("invalid Go module identity")
+                  p="pkg:golang/"+quote(n,safe="/")+"@"+quote(v,safe="")
+                  rows.append({"type":"library","name":n,"version":v,"purl":p,"bom-ref":p,"properties":[{"name":"coden:go-module-h1","value":h}]})
+              if not rows or len({r["purl"] for r in rows})!=len(rows):
+                  raise ValueError("empty or duplicate binary inventory")
+              return rows
+          class Controls(unittest.TestCase):
+              def test_valid_and_replaced(self):
+                  a={"module":"example.org/y","version":"v1.0.0","checksum":"h1:"+"A"*43+"="}
+                  self.assertEqual(inventory([a])[0]["purl"],"pkg:golang/example.org/y@v1.0.0")
+                  self.assertEqual(inventory([dict(a,replacement=dict(a,version="v1.0.1"))])[0]["version"],"v1.0.1")
+              def test_duplicate_and_missing_hash(self):
+                  a={"module":"example.org/y","version":"v1.0.0","checksum":"h1:"+"A"*43+"="}
+                  for bad in ([a,a],[dict(a,checksum=None)],[]):
+                      with self.assertRaises(ValueError): inventory(bad)
+          result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Controls))
+          assert result.wasSuccessful()
+          root=Path(os.environ["RUNNER_TEMP"])/"coden-gh-aw-evidence"
+          deps=json.loads((root/"module-reconciliation.json").read_text())["dependencies"]
+          rows=inventory(deps)
+          assert len(rows)==66
+          (root/"binary-modules.cdx.json").write_text(json.dumps({"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":rows},indent=2)+"\n")
+          print("Binary-derived module SBOM:",len(rows))
+          PY
       - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
         with:
           version: v0.69.3
-          scan-type: fs
-          scan-ref: ${{ runner.temp }}/coden-gh-aw-candidate
+          scan-type: sbom
+          scan-ref: ${{ runner.temp }}/coden-gh-aw-evidence/binary-modules.cdx.json
           scanners: vuln
           list-all-pkgs: true
           format: json
           output: ${{ runner.temp }}/coden-gh-aw-evidence/trivy.json
           cache: false
           exit-code: '0'
-      - name: Require scanner coverage and retain all findings
+      - name: Require complete scanner coverage and retain all findings
         run: |
           python3 -I - <<'PY'
           import json,os,collections
           from pathlib import Path
+          from urllib.parse import unquote
           root=Path(os.environ["RUNNER_TEMP"])/"coden-gh-aw-evidence"
-          deps=json.loads((root/"module-reconciliation.json").read_text())["dependencies"]
-          expected={(d.get("replacement",d)["module"],d.get("replacement",d)["version"].removeprefix("v")) for d in deps}
+          def identity(p):
+              assert isinstance(p,str) and p.startswith("pkg:golang/") and "@" in p and "?" not in p and "#" not in p
+              n,v=p[len("pkg:golang/"):].rsplit("@",1)
+              return unquote(n),unquote(v).removeprefix("v")
+          expected={identity(p["purl"]) for p in json.loads((root/"binary-modules.cdx.json").read_text())["components"]}
           results=json.loads((root/"trivy.json").read_text()).get("Results",[])
-          observed={(p.get("Name"),str(p.get("Version","")).removeprefix("v")) for r in results for p in r.get("Packages",[])}
+          observed=set()
+          for r in results:
+              for p in r.get("Packages",[]):
+                  observed.add(identity(p.get("Identifier",{}).get("PURL")))
           findings=[{"id":v.get("VulnerabilityID"),"package":v.get("PkgName"),"version":v.get("InstalledVersion"),"fixed_version":v.get("FixedVersion"),"severity":v.get("Severity","UNKNOWN")} for r in results for v in r.get("Vulnerabilities",[])]
           counts=dict(collections.Counter(v["severity"] for v in findings))
-          report={"expected":len(expected),"matched":len(expected&observed),"missing":sorted(expected-observed),"severity_counts":counts,"findings":findings,"binary_executed":False,"build_authorized":False,"release_authorized":False}
+          report={"expected":len(expected),"matched":len(expected&observed),"missing":sorted(expected-observed),"extra":sorted(observed-expected),"severity_counts":counts,"findings":findings,"scope":"binary-derived third-party module SBOM; Go stdlib and native dependencies not covered","binary_executed":False,"build_authorized":False,"release_authorized":False}
           (root/"scan-review.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps(report))
-          if not results or expected-observed or any(counts.get(s) for s in ("UNKNOWN","MEDIUM","HIGH","CRITICAL")): raise SystemExit(1)
+          if not results or expected!=observed or any(counts.get(s) for s in ("UNKNOWN","MEDIUM","HIGH","CRITICAL")): raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
