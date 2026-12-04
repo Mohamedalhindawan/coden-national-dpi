@@ -20,6 +20,8 @@ jobs:
           - {lane: solver-receipt, run_id: '47391792864'}
           - {lane: build-stage, run_id: '47375616494'}
           - {lane: runtime-stage, run_id: '47379559086'}
+          - {lane: source-payload, run_id: '47171564420'}
+          - {lane: combined-stage, run_id: '47415975304'}
     name: metadata (${{ matrix.lane }})
     uses: ./.github/workflows/factory-evidence-metadata-reusable.yml
     with:

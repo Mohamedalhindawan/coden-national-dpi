@@ -76,5 +76,21 @@
       "digest": "sha256:655fc130edc2886f9b7a43113625598cd0029e74e46c5fe6da922172e371a0fe",
       "size": 8145
     }
+  ],
+  "47171564420": [
+    {
+      "id": 15757827490,
+      "name": "r4-source-payload-review",
+      "digest": "sha256:f89094694bfa61f34d1f536ceb348134c801e4fc0f33337f1afe8074c29bb76c",
+      "size": 19937397
+    }
+  ],
+  "47415975304": [
+    {
+      "id": 15884970666,
+      "name": "r5-combined-input-stage-review",
+      "digest": "sha256:43ca11bfd4fcddf7d7b43d3904c6297ee6d35b95a6f001d4554b271cdcad74a0",
+      "size": 8447
+    }
   ]
 }
