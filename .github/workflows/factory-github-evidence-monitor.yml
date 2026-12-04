@@ -9,8 +9,6 @@ permissions:
 jobs:
   evidence-metadata:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 3
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -23,23 +21,9 @@ jobs:
           - {lane: build-stage, run_id: '47375616494'}
           - {lane: runtime-stage, run_id: '47379559086'}
     name: metadata (${{ matrix.lane }})
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Verify evidence monitor
-        run: python3 -m unittest discover -s tests -p test_factory_github_evidence_monitor.py -v
-      - name: Read existing artifact metadata only
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ matrix.run_id }}
-        run: |
-          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/evidence.json"
-      - name: Reconcile pinned metadata and expiry
-        env:
-          RUN_ID: ${{ matrix.run_id }}
-        run: |
-          python3 -m ai_factory.factory_github_evidence_monitor docs/evidence/CODEN_R5_GitHub_Artifact_Watchlist_REVIEW_ONLY.json "$RUN_ID" "$RUNNER_TEMP/evidence.json"
+    uses: ./.github/workflows/factory-evidence-metadata-reusable.yml
+    with:
+      run-id: ${{ matrix.run_id }}
 
   preserved-receipt:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204'

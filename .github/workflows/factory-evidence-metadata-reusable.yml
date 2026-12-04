@@ -1,0 +1,37 @@
+name: CODEN reusable evidence metadata review
+on:
+  workflow_call:
+    inputs:
+      run-id:
+        description: Existing pinned Actions run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify evidence monitor
+        run: python3 -m unittest discover -s tests -p test_factory_github_evidence_monitor.py -v
+      - name: Read pinned artifact metadata only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in
+            ''|*[!0-9]*) exit 1 ;;
+          esac
+          python3 -c 'import json,sys; assert sys.argv[1] in json.load(open("docs/evidence/CODEN_R5_GitHub_Artifact_Watchlist_REVIEW_ONLY.json"))' "$RUN_ID"
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/evidence.json"
+      - name: Reconcile pinned metadata and expiry
+        env:
+          RUN_ID: ${{ inputs.run-id }}
+        run: |
+          python3 -m ai_factory.factory_github_evidence_monitor docs/evidence/CODEN_R5_GitHub_Artifact_Watchlist_REVIEW_ONLY.json "$RUN_ID" "$RUNNER_TEMP/evidence.json"
