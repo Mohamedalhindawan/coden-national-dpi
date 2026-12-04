@@ -1,0 +1,54 @@
+{
+  "schema": "coden.review.github-main-integration.v1",
+  "status": "INITIAL_STANDALONE_PR_CHECKS_PASS_EXPANDED_CHECKS_PENDING",
+  "pr": 231,
+  "head": "10f4b2458a1740aa33065dad93eb2a55a3dc0eb1",
+  "base": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+  "runs": [
+    {
+      "name": "prototype",
+      "run": 47422010611,
+      "job": 145352686997,
+      "total": 184,
+      "pass": 183,
+      "skipped": 1,
+      "fail": 0,
+      "openapi": "OK"
+    },
+    {
+      "name": "actionlint",
+      "run": 47422010339,
+      "job": 145352686144,
+      "workflow_files": 4,
+      "passed": 4
+    },
+    {
+      "name": "intake",
+      "run": 47422009902,
+      "job": 145352685758,
+      "result": "success"
+    },
+    {
+      "name": "readiness",
+      "run": 47422009944,
+      "passed_jobs": 3
+    },
+    {
+      "name": "github-advanced-security",
+      "run": 47422017925,
+      "job": 145352720558,
+      "result": "success",
+      "scope": "job outcome only, not zero findings or account entitlement"
+    }
+  ],
+  "additional_changes": [
+    "Reuse exact-lock pip download cache on standalone review branch only; install still --require-hashes; no fallback cache keys.",
+    "Reuse dependency review caller targeting main, public same-repository PRs only; no write permissions, auto-merge, runtime lock modifications."
+  ],
+  "limitations": [
+    "Base main tests count is distinct from stacked runtime PR #230.",
+    "Schedule and Dependabot not active until approved default-branch adoption. No Copilot invocation, account changes, runtime installation or publication."
+  ],
+  "build_authorized": false,
+  "release_authorized": false
+}
