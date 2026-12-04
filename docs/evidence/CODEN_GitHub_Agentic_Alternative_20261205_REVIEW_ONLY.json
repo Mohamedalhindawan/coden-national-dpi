@@ -1,0 +1,12 @@
+{
+  "status": "UNADMITTED_PRERELEASE_STATIC_REVIEW_PENDING",
+  "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+  "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
+  "version": "v1.4.6",
+  "release_id": 468702954,
+  "sha256": "1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262",
+  "prior_stable_blocker": "GHSA-q7gw-24fr-5p69",
+  "scope": "Exact source checksums, immutable release and non-executing binary metadata and vulnerability scan; no compiler or engine invocation. Prerelease requires separate decision.",
+  "build_authorized": false,
+  "release_authorized": false
+}
