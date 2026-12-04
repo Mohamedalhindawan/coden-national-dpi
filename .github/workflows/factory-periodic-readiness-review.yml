@@ -1,0 +1,66 @@
+name: CODEN periodic readiness status (review only)
+# Schedule and manual dispatch only become available after reviewed adoption on main.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths: ['.github/workflows/factory-periodic-readiness-review.yml']
+permissions: {}
+concurrency:
+  group: coden-periodic-readiness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  status:
+    if: >-
+      github.repository == 'Mohamedalhindawan/coden-national-dpi' &&
+      github.event.repository.private == false &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.head_ref == 'review/github-native-main-integration-20261204' &&
+        github.run_attempt == 1) ||
+       ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+        github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        lane: [runtime-gates, candidate-prs, releases]
+    env:
+      LANE: ${{ matrix.lane }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Read pinned project objects; do not change them
+        run: |
+          set -euo pipefail
+          case "$LANE" in
+            runtime-gates)
+              for number in 162 209 213; do
+                gh api --method GET "repos/$GITHUB_REPOSITORY/issues/$number" | jq -ce --argjson n "$number" 'select(.number==$n and (.state=="open" or .state=="closed") and (has("pull_request")|not)) | {number,state,updated_at,scope:"issue_state_not_admission",release_authorized:false}'
+              done
+              ;;
+            candidate-prs)
+              for number in 229 230; do
+                gh api --method GET "repos/$GITHUB_REPOSITORY/pulls/$number" | jq -ce --argjson n "$number" 'select(.number==$n and (.draft|type=="boolean")) | {number,state,draft,merged,head_sha:.head.sha,scope:"pr_state_not_admission",release_authorized:false}'
+              done
+              ;;
+            releases)
+              gh api --method GET "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -ce 'if type!="array" then error("Expected releases array") else {scope:"first_page_release_inventory_not_admission",page_count:length,possibly_truncated:(length==100),release_authorized:false} end'
+              ;;
+            *) exit 1 ;;
+          esac | tee "$RUNNER_TEMP/coden-readiness.jsonl"
+          {
+            echo '### CODEN read-only readiness status'
+            echo 'State observations only; no build, runtime, or release authorization.'
+            echo '~~~json'
+            cat "$RUNNER_TEMP/coden-readiness.jsonl"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
