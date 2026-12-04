@@ -40,12 +40,24 @@
   "release_authorized": false,
   "proposed_recurring_scope": "PR230 same-repository synchronize events affecting direct workflow YAML files; no default branch adoption",
   "gh_aw_release_integrity_review": {
-    "status": "PENDING",
+    "status": "RELEASE_ATTESTATION_AND_ASSET_VERIFIED",
     "release_id": 439944533,
     "asset_id": 730089702,
     "source": "399a445fe2d8926c616b54b1b82a16b5b2be4445",
     "prior_slsa_result": "HTTP 404",
     "method": "GitHub CLI release verify and verify-asset; release integrity distinct from SLSA build provenance",
-    "documentation": "https://cli.github.com/manual/gh_release_verify-asset"
+    "documentation": "https://cli.github.com/manual/gh_release_verify-asset",
+    "run": 47420636302,
+    "job": 145347911536,
+    "negative_control_rejected": true,
+    "slsa_build_provenance_verified": false,
+    "executed": false
+  },
+  "recurring_lint_observation": {
+    "run": 47420636274,
+    "job": 145347913869,
+    "files": 82,
+    "passed": 82,
+    "bytes": 1019970
   }
 }

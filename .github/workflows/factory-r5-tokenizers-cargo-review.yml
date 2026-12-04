@@ -1,0 +1,78 @@
+name: CODEN R5 Tokenizers exact Cargo source review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths: ['.github/workflows/factory-r5-tokenizers-cargo-review.yml']
+permissions: {}
+jobs:
+  source-review:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '8ea2dd80091c5ad5fd39ab6ec669000958539aa7' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Reuse exact Cargo source inventory approach without crate execution
+        run: |
+          set -euo pipefail
+          mkdir -m 0700 evidence
+          python3 -I - <<'PY'
+          import hashlib,json,re,tomllib
+          from pathlib import Path
+          raw=Path("docs/evidence/r5-source-license-20261203/tokenizers-0.23.2-Cargo.lock").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="08a2767ec07e1218381d9bf158622b91a6b18346"
+          entries=tomllib.loads(raw.decode())["package"]
+          assert len(entries)==153
+          local=[(p["name"],p["version"]) for p in entries if "source" not in p]
+          assert sorted(local)==[("tokenizers","0.23.2"),("tokenizers-python","0.23.2")]
+          rows=[]
+          for p in entries:
+              if "source" not in p: continue
+              assert p["source"]=="registry+https://github.com/rust-lang/crates.io-index"
+              n,v,h=p["name"],p["version"],p["checksum"]
+              assert re.fullmatch(r"[A-Za-z0-9_-]+",n) and re.fullmatch(r"[A-Za-z0-9.+-]+",v) and re.fullmatch(r"[a-f0-9]{64}",h)
+              rows.append({"type":"library","name":n,"version":v,"purl":"pkg:cargo/"+n+"@"+v,"bom-ref":"pkg:cargo/"+n+"@"+v,"hashes":[{"alg":"SHA-256","content":h}]})
+          assert len(rows)==151 and len({r["purl"] for r in rows})==151
+          root=Path("evidence")
+          (root/"tokenizers-source.cdx.json").write_text(json.dumps({"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":rows},indent=2))
+          (root/"source-review.json").write_text(json.dumps({"source_commit":"88a4498ad4ea1a9487b0a9b0ff881383fd5a06a3","cargo_lock_sha256":hashlib.sha256(raw).hexdigest(),"registry_identities":151,"local_roots":local,"compiled_membership_verified":False,"license_approved":False,"build_authorized":False,"release_authorized":False},indent=2))
+          print("Exact Cargo registry identities: 151")
+          PY
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          version: v0.69.3
+          scan-type: sbom
+          scan-ref: evidence/tokenizers-source.cdx.json
+          format: json
+          list-all-pkgs: true
+          output: evidence/tokenizers-source-scan.json
+          cache: false
+      - name: Reconcile scanner coverage and report all findings
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json,collections
+          from pathlib import Path
+          root=Path("evidence")
+          expected={p["purl"] for p in json.loads((root/"tokenizers-source.cdx.json").read_text())["components"]}
+          results=json.loads((root/"tokenizers-source-scan.json").read_text()).get("Results",[])
+          observed={p.get("Identifier",{}).get("PURL") for r in results for p in r.get("Packages",[])}
+          findings=[{"id":v.get("VulnerabilityID"),"package":v.get("PkgName"),"version":v.get("InstalledVersion"),"fixed_version":v.get("FixedVersion"),"severity":v.get("Severity","UNKNOWN")} for r in results for v in r.get("Vulnerabilities",[])]
+          counts=dict(collections.Counter(x["severity"] for x in findings))
+          report={"expected":len(expected),"matched":len(expected&observed),"missing":sorted(expected-observed),"extra":sorted(str(x) for x in observed-expected),"severity_counts":counts,"findings":findings,"compiled_membership_verified":False,"license_approved":False,"build_authorized":False,"release_authorized":False}
+          (root/"scan-review.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!="findings"}))
+          if not results or expected!=observed or counts.get("HIGH") or counts.get("CRITICAL") or counts.get("UNKNOWN"): raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-tokenizers-cargo-source-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

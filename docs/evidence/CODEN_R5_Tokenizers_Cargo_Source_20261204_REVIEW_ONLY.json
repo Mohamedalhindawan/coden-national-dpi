@@ -1,0 +1,21 @@
+{
+  "schema": "coden.review.r5.tokenizers-cargo-source.v1",
+  "status": "EXACT_UPSTREAM_SOURCE_LOCK_RETAINED_SCAN_PENDING",
+  "source": "huggingface/tokenizers",
+  "commit": "88a4498ad4ea1a9487b0a9b0ff881383fd5a06a3",
+  "source_path": "bindings/python/Cargo.lock",
+  "git_blob": "08a2767ec07e1218381d9bf158622b91a6b18346",
+  "source_license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+  "registry_identities": 151,
+  "local_roots": 2,
+  "git_dependency_count": 0,
+  "method": "Reuse existing factory-coding-rust-source-review approach for exact newer 0.23.2 lock; scanner result pending.",
+  "limitations": [
+    "Source lock may include target-specific and optional dependencies; cannot prove membership of compiled tokenizers.abi3.so.",
+    "No crate fetch, compilation or installation; actual license obligations and binary lineage unresolved."
+  ],
+  "compiled_membership_verified": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
