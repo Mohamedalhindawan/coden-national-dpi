@@ -1,0 +1,57 @@
+{
+  "id": "CODEN-RESOURCE-HEADROOM-06",
+  "title": "Compute synthetic resource headroom",
+  "description": "The input value is a list of two nonnegative integers: capacity and used. Set remaining = value[0] - value[1]. If remaining is less than zero, set remaining = 0. Return remaining as an integer. No imports.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [
+        100,
+        30
+      ],
+      "expected": 70
+    },
+    {
+      "input": [
+        10,
+        20
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        10,
+        10
+      ],
+      "expected": 0
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "input": [
+        1024,
+        1
+      ],
+      "expected": 1023
+    },
+    {
+      "input": [
+        0,
+        1
+      ],
+      "expected": 0
+    }
+  ]
+}
