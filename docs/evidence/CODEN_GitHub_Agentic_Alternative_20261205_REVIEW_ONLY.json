@@ -1,5 +1,5 @@
 {
-  "status": "LOCAL_EXACT_REPORT_RECONCILIATION_PASS_CI_PENDING",
+  "status": "THIRD_PARTY_BINARY_MODULE_SCAN_PASS_PRODUCER_INVENTORY_MATCH_REVIEW_ONLY",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -34,8 +34,9 @@
     "next": "scan CycloneDX inventory derived from actual Go build metadata; require exact module coverage and retain findings; do not enable executable bit"
   },
   "limitations": [
-    "Module metadata is not proof of full binary source reproducibility.",
-    "Go stdlib, native dependencies, complete license obligations and standalone SLSA not yet verified.",
+    "Independent exact source reproducibility and standalone SLSA not established.",
+    "Go stdlib vulnerability coverage and native ELF linkage verification remain pending; CGO_ENABLED=0 is metadata only.",
+    "Third-party license notices require independent review; upstream exact binary SBOM has no license fields for the 66 third-party modules.",
     "Prerelease acceptance and engine entitlement required; no activation."
   ],
   "second_run": {
@@ -63,5 +64,76 @@
     "local_tests_passed": 2,
     "tdd_red": "ModuleNotFoundError before helper creation",
     "candidate_executed": false
+  },
+  "third_run": {
+    "run": 47429341477,
+    "job": 145378195065,
+    "conclusion": "success",
+    "artifact": {
+      "id": 15893155885,
+      "bytes": 15756,
+      "sha256": "99a22164a3778c6fd074c34487cae9d491e1a1beb1c44cebfb01710c23b68e00",
+      "local_sha256_crc_verified": true
+    },
+    "compiled_modules": 66,
+    "source_checksums_matched": 66,
+    "scanner_matched": 66,
+    "missing": 0,
+    "extra": 0,
+    "findings": 0,
+    "controls_passed": 4,
+    "build_metadata": {
+      "go": "go1.27.4",
+      "GOARCH": "amd64",
+      "GOOS": "linux",
+      "CGO_ENABLED": "0",
+      "vcs_revision": "79cfc942b7f16ca851047a70edb151279523d6c6",
+      "vcs_modified": false
+    },
+    "scope": "third-party module vulnerability inventory only; not full binary safety"
+  },
+  "producer": {
+    "run": 47266305001,
+    "overall_conclusion": "failure",
+    "build_job": 144819061708,
+    "release_job": 144825621664,
+    "build_and_release_jobs_success": true,
+    "overall_failure_in_agent_job": 144827610466,
+    "exact_commit_and_binary_sha256_match_both_logs": true,
+    "intermediate_artifact": {
+      "id": 15809138373,
+      "bytes": 268221678,
+      "sha256": "e4d1b0aa797bb0d97a2e33e289bf0e40cb4d29450ad2ce8c4a85ac676eb2a9d5",
+      "downloaded": false
+    },
+    "sbom": {
+      "id": 15810101602,
+      "bytes": 901476,
+      "sha256": "3c6340ea3fb5420c45a5217abf39e80ad21d08c9b672f3794757854b41246471",
+      "local_sha256_crc_verified": true,
+      "cyclonedx_sha256": "54f58e0df60901ea314c1b200b1fe970ec6bf60ff3abdd4df0aae6e0ab7ea11e",
+      "spdx_sha256": "06aa95b3b20f861cbf9e95e44f59d5cd7c92d641f2230fb2922b21806004ed24",
+      "total_cyclonedx_components": 5847,
+      "exact_binary_location_rows": 68,
+      "third_party_name_version_h1_matches": 66,
+      "missing": 0,
+      "expected_extra": [
+        {
+          "name": "github.com/github/gh-aw",
+          "version": "v1.4.6"
+        },
+        {
+          "name": "stdlib",
+          "version": "go1.27.4",
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "third_party_license_fields_present": 0
+    },
+    "root_license": {
+      "spdx": "MIT",
+      "git_blob": "28a50fa22639e32febe14e4ffc7a732b0ba8c90a"
+    },
+    "standalone_slsa_verified": false
   }
 }
