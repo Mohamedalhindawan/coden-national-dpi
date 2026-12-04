@@ -1,0 +1,60 @@
+name: CODEN gh-aw standard library and ELF review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/factory-gh-aw-stdlib-elf-review.yml']
+permissions: {}
+jobs:
+  review:
+    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 235 && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.event.before == 'c4d3a24663a93d20a0fc5b36da2b292dc527b454' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: Verify exact data-only binary and inspect ELF
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 "$RUNNER_TEMP/gh-aw-elf-evidence"
+          cd "$RUNNER_TEMP"
+          trap 'rm -f "$RUNNER_TEMP/gh-aw-linux-amd64"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 55828640 -o gh-aw-linux-amd64 https://github.com/github/gh-aw/releases/download/v1.4.6/linux-amd64
+          test "$(stat -c %s gh-aw-linux-amd64)" = 55828640
+          echo '1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262  gh-aw-linux-amd64' | sha256sum -c -
+          chmod 0400 gh-aw-linux-amd64
+          test ! -x gh-aw-linux-amd64
+          readelf -h -l -d -W gh-aw-linux-amd64 > gh-aw-elf-evidence/elf.txt
+          go version -m gh-aw-linux-amd64 > gh-aw-elf-evidence/build-info.txt
+          grep -F 'go1.27.4' gh-aw-elf-evidence/build-info.txt
+          grep -F 'CGO_ENABLED=0' gh-aw-elf-evidence/build-info.txt
+          grep -F 'vcs.revision=79cfc942b7f16ca851047a70edb151279523d6c6' gh-aw-elf-evidence/build-info.txt
+          grep -F 'vcs.modified=false' gh-aw-elf-evidence/build-info.txt
+          grep -F 'Advanced Micro Devices X86-64' gh-aw-elf-evidence/elf.txt
+          if grep -Eq 'INTERP|\(NEEDED\)' gh-aw-elf-evidence/elf.txt; then echo 'Unexpected dynamic linkage'; exit 1; fi
+          echo 'ELF_NO_INTERP_OR_NEEDED_PASS; candidate not executed'
+      - name: Query Go standard library vulnerability records with positive control
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gh-aw-elf-evidence"
+          cd "$RUNNER_TEMP/gh-aw-elf-evidence"
+          for version in 1.20.0 1.27.4; do
+            jq -nc --arg version "$version" '{package:{ecosystem:"Go",name:"stdlib"},version:$version}' > "osv-query-$version.json"
+            curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 8388608 -H 'Content-Type: application/json' --data-binary "@osv-query-$version.json" https://api.osv.dev/v1/query -o "osv-stdlib-$version.json"
+            jq -e 'type=="object" and (has("vulns")|not or (.vulns|type=="array")) and (has("next_page_token")|not) and (has("error")|not)' "osv-stdlib-$version.json"
+          done
+          jq -e '(.vulns|length)>0' osv-stdlib-1.20.0.json
+          jq -c '{scope:"Go stdlib package/version advisory lookup, not symbol reachability",version:"1.27.4",count:(.vulns//[]|length),ids:[.vulns[]?.id],binary_executed:false,release_authorized:false}' osv-stdlib-1.27.4.json | tee stdlib-summary.json
+          jq -e '.count==0' stdlib-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: gh-aw-stdlib-elf-review
+          path: ${{ runner.temp }}/gh-aw-elf-evidence/
+          retention-days: 30
+          if-no-files-found: error

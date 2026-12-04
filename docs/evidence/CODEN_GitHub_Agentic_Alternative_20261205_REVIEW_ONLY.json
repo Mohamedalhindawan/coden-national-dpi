@@ -1,5 +1,5 @@
 {
-  "status": "THIRD_PARTY_BINARY_MODULE_SCAN_PASS_PRODUCER_INVENTORY_MATCH_REVIEW_ONLY",
+  "status": "MODULE_SCAN_PASS_SOURCE_LICENSE_CATALOG_MATCH_STD_LIB_ELF_REVIEW_PENDING",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -135,5 +135,88 @@
       "git_blob": "28a50fa22639e32febe14e4ffc7a732b0ba8c90a"
     },
     "standalone_slsa_verified": false
+  },
+  "license_catalog": {
+    "method": "Local SHA256/CRC verified producer CycloneDX archive; for every effective module in verified binary metadata match exactly one case-sensitive name/version source component with licenses and /go.mod location. Not independent verification of source license texts.",
+    "matches": 66,
+    "missing": 0,
+    "single_license_rows": 61,
+    "multiple_license_rows": 5,
+    "license_occurrences": {
+      "MIT": 44,
+      "BSD-3-Clause": 17,
+      "BSD-2-Clause": 1,
+      "Apache-2.0": 7,
+      "CC-BY-4.0": 1,
+      "Unlicense": 1,
+      "unclassified_sha256:eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001": 1
+    },
+    "multiple": [
+      [
+        "github.com/modelcontextprotocol/go-sdk",
+        "v1.9.0",
+        [
+          "Apache-2.0",
+          "CC-BY-4.0",
+          "MIT"
+        ]
+      ],
+      [
+        "github.com/thlib/go-timezone-local",
+        "v0.0.9",
+        [
+          "Apache-2.0",
+          "Unlicense"
+        ]
+      ],
+      [
+        "go.yaml.in/yaml/v3",
+        "v3.0.6",
+        [
+          "Apache-2.0",
+          "MIT"
+        ]
+      ],
+      [
+        "go.yaml.in/yaml/v4",
+        "v4.0.0-rc.3",
+        [
+          "Apache-2.0",
+          "unclassified_sha256:eaecbd48a908defec5acc088247b82d1fc1eb21d5b450348c25429bba42d9001"
+        ]
+      ],
+      [
+        "gopkg.in/yaml.v3",
+        "v3.0.1",
+        [
+          "Apache-2.0",
+          "MIT"
+        ]
+      ]
+    ],
+    "source_notice_records": [
+      {
+        "repository": "golang/go",
+        "commit": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+        "path": "LICENSE",
+        "file": "go1.27.4-LICENSE",
+        "blob": "2a7cf70da6e498df9c11ab6a5eaa2ddd7af34da4"
+      },
+      {
+        "repository": "yaml/go-yaml",
+        "commit": "e99d6a6e928a797feb752a3f839e0a7e45a46ddc",
+        "path": "LICENSE",
+        "file": "go-yaml-v4.0.0-rc.3-LICENSE",
+        "blob": "b0fa97112a67dfe9e4424fde9d637558483b4166"
+      },
+      {
+        "repository": "yaml/go-yaml",
+        "commit": "e99d6a6e928a797feb752a3f839e0a7e45a46ddc",
+        "path": "NOTICE",
+        "file": "go-yaml-v4.0.0-rc.3-NOTICE",
+        "blob": "2a8d4267de7752613bc3395d4ef32dd4ada73dc4"
+      }
+    ],
+    "legal_approved": false
   }
 }
