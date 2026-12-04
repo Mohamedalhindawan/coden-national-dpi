@@ -1,0 +1,42 @@
+{
+  "schema": "coden.review.retained-model-artifact.v1",
+  "status": "RETAINED_MODEL_ARTIFACT_SYNTHETIC_REVIEW_PASS",
+  "baseline": "681138f7d2b7d0703e7920a0f91b019feb73967f",
+  "run": 47383084163,
+  "job": 145216098665,
+  "artifact": {
+    "id": 15865147518,
+    "bytes": 421,
+    "sha256": "d42e274a94c802a5382e065d03603ac2b7c9f103384aa3146416b21e05f9b381",
+    "zip_sha256_crc_verified_locally": true
+  },
+  "model_candidate": {
+    "producer_run": 47381684965,
+    "producer_artifact": 15862928862,
+    "sha256": "3a1bad443bf481135e940176539259b2cf1042492aebd462ac8b9637a8a3a3a9",
+    "bytes": 1804
+  },
+  "observed": {
+    "new_cases": 22,
+    "fixtures": 11,
+    "max_jobs": 255,
+    "model_invoked": false,
+    "actual_queue_access": false,
+    "actual_build_access": false,
+    "prior_model_origin_receipt_bound": true
+  },
+  "tests": {
+    "run": 47383083681,
+    "job": 145216097546,
+    "total": 216,
+    "passed": 215,
+    "skipped": 1,
+    "failed": 0
+  },
+  "limitations": [
+    "Same exact earlier generated candidate run in existing synthetic project sandbox; no new model inference, no actual queue/build ingestion or repository self-edit.",
+    "Automated distinct-case verification is not independent human approval. No deployment, merge or release."
+  ],
+  "human_approval": false,
+  "release_authorized": false
+}
