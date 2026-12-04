@@ -1,0 +1,105 @@
+{
+  "schema": "coden.review.r5.target-closure-delta.v1",
+  "status": "R5_TARGET_METADATA_AND_TAG_CLOSURE_MATCH_NOT_ADMITTED",
+  "baseline": "c093b52cc29730750acc4ebdd77a2bbe73cd5167",
+  "run": 47358372941,
+  "job": 145128905229,
+  "artifact": {
+    "id": 15852279268,
+    "bytes": 775,
+    "sha256": "75b1f37a74a6b9045133a947794dce482165d46b1844d94a39affe2a150529b1",
+    "local_sha256_crc_verified": true,
+    "member_sha256": "51b6ed37536d37cf5208e11d51ee634dcd2e1032974fb80e2ef6a3239dd15852",
+    "member_bytes": 1631
+  },
+  "observed": {
+    "active_extras": [
+      [
+        "fakeredis",
+        "lua"
+      ],
+      [
+        "fastmcp-slim",
+        "client"
+      ],
+      [
+        "fastmcp-slim",
+        "server"
+      ],
+      [
+        "httpx",
+        "http2"
+      ],
+      [
+        "httpx",
+        "socks"
+      ],
+      [
+        "py-key-value-aio",
+        "filetree"
+      ],
+      [
+        "py-key-value-aio",
+        "memory"
+      ],
+      [
+        "pydantic",
+        "email"
+      ],
+      [
+        "pyjwt",
+        "crypto"
+      ]
+    ],
+    "actual_installation": false,
+    "blocked_names_present": [],
+    "build_authorized": false,
+    "build_edges": 1,
+    "build_graph_changed": false,
+    "dependency_errors": [],
+    "edge_changes": {
+      "added": [],
+      "removed": []
+    },
+    "extras_changed": false,
+    "historical_graph_reproduced": true,
+    "independent_approval": false,
+    "native_abi_verified": false,
+    "old_runtime_edges": 252,
+    "packaging_version": "24.0",
+    "reachable_from_roots": 130,
+    "release_authorized": false,
+    "requires_python_failures": [],
+    "root_build_requirements": 8,
+    "root_wheels_built": false,
+    "runtime_edges": 252,
+    "runtime_identities": 130,
+    "status": "R5_SELECTED_PIN_TARGET_DELTA_REVIEW_ONLY",
+    "target": {
+      "implementation_name": "cpython",
+      "implementation_version": "3.13.18",
+      "os_name": "posix",
+      "platform_machine": "x86_64",
+      "platform_python_implementation": "CPython",
+      "platform_release": "",
+      "platform_system": "Linux",
+      "platform_version": "",
+      "python_full_version": "3.13.18",
+      "python_version": "3.13",
+      "sys_platform": "linux"
+    },
+    "unknown_extras": [],
+    "unreached": [],
+    "wheel_tag_failures": [],
+    "wheel_tags_checked": 129
+  },
+  "limitations": [
+    "Reused existing selected-pin closure algorithm on exact retained R4 lock; reproduced full previous graph and changed only Python patch target. Metadata and filename tags, not installed distribution metadata, actual loader or runtime import.",
+    "Platform release and version remain blank; existing closure rejects requirements referring to these markers. Root optional feature groups are not activated by the selected profile.",
+    "No fresh root wheel output, independent acceptance, immutable target staging, installation or actual build."
+  ],
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "release_authorized": false
+}
