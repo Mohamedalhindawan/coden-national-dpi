@@ -1,0 +1,28 @@
+{
+  "schema": "coden.review.github-tool-provenance-result.v1",
+  "status": "ACTIONLINT_ATTESTED_GH_AW_PROVENANCE_BLOCKED",
+  "run": 47418076651,
+  "actionlint": {
+    "job": 145339005466,
+    "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+    "attestation_verified": true,
+    "signer_workflow": "rhysd/actionlint/.github/workflows/release.yaml",
+    "source": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "source_ref": "refs/tags/v1.7.12"
+  },
+  "gh_aw": {
+    "job": 145339004999,
+    "sha256": "c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153",
+    "archive_digest_verified": true,
+    "attestation_verified": false,
+    "error": "HTTP 404 querying SLSA v1 predicate on repository attestation endpoint",
+    "execution_authorized": false
+  },
+  "limitations": [
+    "404 does not distinguish no attestation from endpoint/access constraints.",
+    "Actionlint attestation is not full legal/security admission; proposed limited lint test uses no credentials, no network, no shellcheck or pyflakes child execution.",
+    "No gh-aw invocation, no paid service, no OpenHands execution or release."
+  ],
+  "build_authorized": false,
+  "release_authorized": false
+}

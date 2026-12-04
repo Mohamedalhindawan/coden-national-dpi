@@ -1,0 +1,80 @@
+name: CODEN attested Actionlint isolated review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths: ['.github/workflows/factory-actionlint-review.yml']
+permissions: {}
+jobs:
+  lint:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '18b84ff347feccfe8930b841bf4863b98be8a344' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify exact upstream archive and producer identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 2353908 -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          test "$(stat -c %s "$RUNNER_TEMP/actionlint.tar.gz")" = 2353908
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          gh attestation verify "$RUNNER_TEMP/actionlint.tar.gz" --repo rhysd/actionlint --source-digest 914e7df21a07ef503a81201c76d2b11c789d3fca --source-ref refs/tags/v1.7.12 --signer-workflow rhysd/actionlint/.github/workflows/release.yaml --deny-self-hosted-runners
+      - name: Run bounded static lint with no token or network
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$(sudo mktemp -d /opt/coden-actionlint.XXXXXXXX)"
+          trap 'sudo rm -rf -- "$root"; rm -f "$RUNNER_TEMP/actionlint.tar.gz"' EXIT
+          sudo chmod 0755 "$root"
+          sudo mkdir -m 0755 -p "$root/.github/workflows"
+          python3 -I - "$RUNNER_TEMP/actionlint.tar.gz" "$RUNNER_TEMP/actionlint.bin" <<'PY'
+          import sys,tarfile,hashlib
+          from pathlib import Path
+          with tarfile.open(sys.argv[1],"r:gz") as t:
+              matches=[m for m in t.getmembers() if m.name in ("actionlint","./actionlint")]
+              assert len(matches)==1 and matches[0].isfile() and 0<matches[0].size<32*1024*1024
+              raw=t.extractfile(matches[0]).read()
+              assert raw[:4]==b"\x7fELF"
+              Path(sys.argv[2]).write_bytes(raw)
+              print("extracted_binary_sha256="+hashlib.sha256(raw).hexdigest())
+          PY
+          sudo install -m 0555 "$RUNNER_TEMP/actionlint.bin" "$root/actionlint"
+          rm "$RUNNER_TEMP/actionlint.bin"
+          files=(ai-factory-intake-dry-run factory-dependency-review-reusable factory-evidence-metadata-reusable factory-github-evidence-monitor factory-github-native-inventory factory-github-security-review factory-periodic-readiness-review factory-r5-combined-stage-review factory-sbom-reconciliation-review factory-tool-provenance-review prototype-checks factory-actionlint-review)
+          for file in "${files[@]}"; do
+            sudo install -m 0444 ".github/workflows/$file.yml" "$root/.github/workflows/$file.yml"
+          done
+          printf 'name: Valid control\non: push\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo OK\n' | sudo tee "$root/valid.yml" >/dev/null
+          printf 'name: Invalid control\non: push\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - unknown-key: invalid\n' | sudo tee "$root/invalid.yml" >/dev/null
+          sudo chmod 0444 "$root/valid.yml" "$root/invalid.yml"
+          run_lint() {
+            sudo systemd-run --wait --pipe --quiet --collect \
+              -p User=nobody -p Group=nogroup -p NoNewPrivileges=yes -p CapabilityBoundingSet= \
+              -p PrivateNetwork=yes -p PrivateDevices=yes -p PrivateTmp=yes \
+              -p ProtectSystem=strict -p ProtectHome=yes -p ProtectControlGroups=yes \
+              -p ProtectKernelTunables=yes -p ProtectKernelModules=yes \
+              -p CPUQuota=100% -p MemoryMax=536870912 -p MemorySwapMax=0 -p TasksMax=32 \
+              -p RuntimeMaxSec=45 -p RestrictAddressFamilies=AF_UNIX -p LimitNOFILE=128 \
+              -p "WorkingDirectory=$root" \
+              /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LC_ALL=C "$root/actionlint" -shellcheck= -pyflakes= "$@"
+          }
+          run_lint "$root/valid.yml"
+          set +e
+          run_lint "$root/invalid.yml" > "$RUNNER_TEMP/negative.log" 2>&1
+          rc=$?
+          set -e
+          test "$rc" = 1
+          grep -qi 'unknown key' "$RUNNER_TEMP/negative.log"
+          echo 'Positive and negative controls passed'
+          args=()
+          for file in "${files[@]}"; do args+=(".github/workflows/$file.yml"); done
+          run_lint "${args[@]}"
+          echo '12 scoped workflows linted; no candidate runtime or release authorization'
