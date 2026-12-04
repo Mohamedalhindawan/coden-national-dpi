@@ -1,0 +1,114 @@
+{
+  "schema": "coden.review.r5.runtime-integrity-and-stage.v1",
+  "status": "EXTERNAL_RECORD_HASH_REVIEW_AND_ACTUAL_READONLY_STAGE_OBSERVED_NOT_ADMITTED",
+  "baseline": "0b3dbde259d9689957e456f8738eb2b7deebbc86",
+  "alternate_record_review": {
+    "tool": "preinstalled wheel.wheelfile.WheelFile 0.46.1",
+    "method": "Exact retained archive and member hashes; bounded namespace and RECORD coverage/size checks; read each member to EOF using WheelFile hash verification. No payload extracted or executed. Negative modified-member fixture rejected.",
+    "runtime": [
+      {
+        "name": "litellm",
+        "version": "1.108.3",
+        "files": 3897,
+        "record_hashed_files": 3896,
+        "expanded_bytes": 109475561,
+        "sha256": "4ac55c4a80be5b131659b1f42487de96fed69c6717745953c74fede1d6a5113c",
+        "artifact": 15861923934
+      },
+      {
+        "name": "botocore",
+        "version": "1.44.3",
+        "files": 2028,
+        "record_hashed_files": 2027,
+        "expanded_bytes": 20917297,
+        "sha256": "793eac2a7ca167e9376b136cf000e1675e9ffe8d7ec609160cc1ee00b93ace28",
+        "artifact": 15862198017
+      }
+    ],
+    "build_tools": [
+      {
+        "name": "packaging",
+        "version": "26.3",
+        "files": 29,
+        "record_hashed_files": 28,
+        "expanded_bytes": 499179
+      },
+      {
+        "name": "setuptools",
+        "version": "84.2.1",
+        "files": 348,
+        "record_hashed_files": 347,
+        "expanded_bytes": 3002768
+      },
+      {
+        "name": "wheel",
+        "version": "0.46.3",
+        "files": 19,
+        "record_hashed_files": 18,
+        "expanded_bytes": 87810
+      }
+    ],
+    "build_artifact": 15860921537,
+    "large_wheel_report_sha256": "5d9bb7caf8690eba06ab3c259cc2476964545a528628339477a9d392db4a0bf0",
+    "build_tool_report_sha256": "7d3d3f2f9922ac6d0773f19bc0931b216495af27dbaa83bf3b11a12702fa3bf5",
+    "strict_scanner_limits_changed": false,
+    "strict_layout_equivalence": false
+  },
+  "combined": {
+    "unique_wheels": 128,
+    "strict_runtime_wheels": 124,
+    "alternate_runtime_wheels": 2,
+    "additional_unique_build_wheels": 2,
+    "unique_record_hashed_members": 12916
+  },
+  "stage": {
+    "run": 47379559086,
+    "job": 145203656725,
+    "artifact": 15861244490,
+    "zip_bytes": 8145,
+    "zip_sha256": "655fc130edc2886f9b7a43113625598cd0029e74e46c5fe6da922172e371a0fe",
+    "local_zip_sha256_crc_verified": true,
+    "prior_126_wheel_rows_match": true,
+    "files": 128,
+    "bytes": 180736975,
+    "observed_input_used_bytes": 180973568,
+    "input_capacity_bytes": 184549376,
+    "scratch_capacity_bytes": 822083584,
+    "aggregate_ordinary_inodes": 61440,
+    "input_write_denials": [
+      30,
+      30
+    ],
+    "ip_socket_denials": [
+      97,
+      97
+    ],
+    "before_after_all_hashes_match": true,
+    "cleanup": [
+      "SERVICE_inactive",
+      "MOUNT_UNMOUNTED_AND_REMOVED",
+      "MOUNT_UNMOUNTED_AND_REMOVED"
+    ]
+  },
+  "tests": [
+    {
+      "job": 145203656547,
+      "lines": [
+        "2026-12-04T16:46:06.2730747Z Ran 664 tests in 15.295s",
+        "2026-12-04T16:46:06.2731367Z OK (skipped=1)",
+        "2026-12-04T16:46:09.4014565Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "review_count": 0,
+  "limitations": [
+    "Alternate verifier establishes RECORD member hashes and exact coverage for the two large wheels; not the existing strict ZIP layout and logical-I/O assurance, no policy change.",
+    "Actual 126 external wheels, candidate Python and R4 lock mounted read-only in disposable noninteractive service. No root wheel outputs, no extraction/install/actual runtime, no target OS image admission or aggregate auxiliary accounting. Staging removed after test.",
+    "Independent approval and exact replacement-scope build authorization absent; no paid API, no merge, no release; original conditional approvals unconsumed."
+  ],
+  "actual_build": false,
+  "actual_installation": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
