@@ -1,0 +1,64 @@
+{
+  "schema": "coden.review.prompt-comparison.v1",
+  "status": "ACTUAL_LOCAL_QWEN_ACCEPTANCE_PASS_AWAITING_HUMAN_REVIEW",
+  "baseline": "c69c68f611522ff3c35503187a9aeaa6a0ac6003",
+  "failed_experiment": {
+    "commit": "6fe47a3c7abf0d306e467c39ec45088bca4e9265",
+    "run": 47381132124,
+    "job": 145209236804,
+    "stage": "testing",
+    "error_type": "ValueError",
+    "successful_candidate": false
+  },
+  "comparison": {
+    "task_id": "CODEN-BUILD-FAILURE-SUMMARY-05B",
+    "changed_fields": [
+      "id",
+      "description"
+    ],
+    "hypothesis": "Use sum and len directly and one loop to count positive entries; original failure cause not conclusively known.",
+    "unchanged_acceptance_proven": true,
+    "run": 47381684965,
+    "job": 145211191647,
+    "visible_pass": 3,
+    "withheld_pass": 3,
+    "synthetic_jobs": 96,
+    "total_failures": 112,
+    "failed_jobs": 48,
+    "permutation_check": true,
+    "model": "Qwen2.5-Coder-0.5B-Instruct-Q4_K_M",
+    "paid_calls": 0,
+    "artifact": {
+      "id": 15862928862,
+      "zip_bytes": 2035,
+      "zip_sha256": "339fb5fa7159af55b81877dca8c4774cae3b3bf6dc8877e7e3013e652944cdc9",
+      "candidate_bytes": 1804,
+      "candidate_sha256": "3a1bad443bf481135e940176539259b2cf1042492aebd462ac8b9637a8a3a3a9",
+      "local_sha256_and_crc_verified": true,
+      "local_static_source_inspection": true
+    }
+  },
+  "prototype_checks": {
+    "run": 47381684659,
+    "job": 145211189937,
+    "total": 216,
+    "passed": 215,
+    "skipped": 1,
+    "failed": 0,
+    "openapi": "OK"
+  },
+  "openhands": {
+    "pr": 229,
+    "head": "65729efc05999e8b79b0b4c81b091b2a849f795e",
+    "review_count": 0,
+    "live_conversation": false
+  },
+  "limitations": [
+    "Operator requested separate prompt comparison, not autonomous learning or automatic retry. Actual Qwen generation in existing bounded single-function pipeline, not OpenHands.",
+    "Synthetic job counts only; no real repository edit or queue update. Automated held-out checks are not independent human approval.",
+    "No code promotion, SELF-001 dispatch, merge or release."
+  ],
+  "independent_approval": false,
+  "automatic_retry_authorized": false,
+  "release_authorized": false
+}
