@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   review:
-    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 235 && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.event.before == 'c4d3a24663a93d20a0fc5b36da2b292dc527b454' && github.run_attempt == 1
+    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 235 && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.event.before == 'a3f9a9d319fa6ef3d77fe8f1422604077726e5c6' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -43,10 +43,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/gh-aw-elf-evidence"
           cd "$RUNNER_TEMP/gh-aw-elf-evidence"
+          filter='type=="object" and ((has("vulns")|not) or (.vulns|type=="array")) and (has("next_page_token")|not) and (has("error")|not)'
+          for valid in '{}' '{"vulns":[]}' '{"vulns":[{"id":"GO-fixture"}]}'; do
+            printf '%s' "$valid" | jq -e "$filter" >/dev/null
+          done
+          for invalid in '[]' '{"vulns":true}' '{"vulns":[],"next_page_token":"x"}' '{"error":"failure"}'; do
+            if printf '%s' "$invalid" | jq -e "$filter" >/dev/null; then
+              echo 'Invalid OSV response accepted'; exit 1
+            fi
+          done
+          echo 'OSV_SCHEMA_CONTROLS_PASS=7'
           for version in 1.20.0 1.27.4; do
             jq -nc --arg version "$version" '{package:{ecosystem:"Go",name:"stdlib"},version:$version}' > "osv-query-$version.json"
             curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 8388608 -H 'Content-Type: application/json' --data-binary "@osv-query-$version.json" https://api.osv.dev/v1/query -o "osv-stdlib-$version.json"
-            jq -e 'type=="object" and (has("vulns")|not or (.vulns|type=="array")) and (has("next_page_token")|not) and (has("error")|not)' "osv-stdlib-$version.json"
+            jq -e "$filter" "osv-stdlib-$version.json"
           done
           jq -e '(.vulns|length)>0' osv-stdlib-1.20.0.json
           jq -c '{scope:"Go stdlib package/version advisory lookup, not symbol reachability",version:"1.27.4",count:(.vulns//[]|length),ids:[.vulns[]?.id],binary_executed:false,release_authorized:false}' osv-stdlib-1.27.4.json | tee stdlib-summary.json

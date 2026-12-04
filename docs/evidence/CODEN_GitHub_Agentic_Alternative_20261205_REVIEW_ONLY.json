@@ -1,5 +1,5 @@
 {
-  "status": "MODULE_SCAN_PASS_SOURCE_LICENSE_CATALOG_MATCH_STD_LIB_ELF_REVIEW_PENDING",
+  "status": "ELF_LINKAGE_PASS_OSV_SCHEMA_REPAIR_PENDING_CI",
   "base": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
   "source": "79cfc942b7f16ca851047a70edb151279523d6c6",
   "version": "v1.4.6",
@@ -218,5 +218,28 @@
       }
     ],
     "legal_approved": false
+  },
+  "elf_osv_first_run": {
+    "run": 47430202246,
+    "job": 145381159976,
+    "conclusion": "failure",
+    "elf_check": "PASS",
+    "artifact": {
+      "id": 15893002279,
+      "size": 49658,
+      "sha256": "4f71e76fcf00502df505e3b726aeca4af864a6a12b946a7e25f105a5b1d25516",
+      "local_sha256_crc_verified": true
+    },
+    "positive_control": {
+      "version": "1.20.0",
+      "advisory_count": 103
+    },
+    "target_version_query_reached": false,
+    "root_cause": "jq pipe precedence evaluated .vulns on boolean",
+    "local_red_exit": 5,
+    "local_green_cases": 7,
+    "local_green_passed": 7,
+    "fix": "explicit parentheses, reject malformed/paginated/error response, retain positive-control and zero-target-finding gates",
+    "candidate_executed": false
   }
 }
