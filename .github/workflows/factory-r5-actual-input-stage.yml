@@ -8,7 +8,7 @@ on:
 permissions: {}
 jobs:
   readonly-stage:
-    if: github.event.repository.private == false && github.event.before == '16f43c6650b73bf3d411cd8443aad4e6844b8fa7' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.before == '463409879f209095330b5835af8ca20f24e2aecd' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -104,7 +104,7 @@ jobs:
               with path.open("rb") as src,dst.open("xb") as out: shutil.copyfileobj(src,out,1024*1024)
               dst.chmod(0o444)
               result.append({"filename":name,"bytes":size,"sha256":digest})
-          assert sum(x["bytes"] for x in result)==85307084
+          assert sum(x["bytes"] for x in result)==85327134
           fd=_open_directory(target)
           try:
               assert all(_review_file(fd,x["filename"],x["bytes"],x["sha256"])=="MATCH" for x in result)
