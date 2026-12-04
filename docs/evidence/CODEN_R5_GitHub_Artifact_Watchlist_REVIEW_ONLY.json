@@ -1,12 +1,4 @@
 {
-  "46092068616": [
-    {
-      "id": 15241771418,
-      "name": "synthetic-four-root-wheel-build-receipts",
-      "digest": "sha256:7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8",
-      "size": 1281
-    }
-  ],
   "47374952506": [
     {
       "id": 15860921537,
@@ -67,6 +59,22 @@
       "name": "r5-os-remediation-solver-review",
       "digest": "sha256:64f23d8c319dd269ff641c0605e4d84c7fa54672bf0255914a452d7c7131cad3",
       "size": 1333
+    }
+  ],
+  "47375616494": [
+    {
+      "id": 15860508258,
+      "name": "r5-actual-input-stage-review",
+      "digest": "sha256:90bd39e5eb93064f763a37407dc31afc4f049a55fef71a56a0bfebba8597929e",
+      "size": 1507
+    }
+  ],
+  "47379559086": [
+    {
+      "id": 15861244490,
+      "name": "r5-actual-runtime-input-stage-review",
+      "digest": "sha256:655fc130edc2886f9b7a43113625598cd0029e74e46c5fe6da922172e371a0fe",
+      "size": 8145
     }
   ]
 }

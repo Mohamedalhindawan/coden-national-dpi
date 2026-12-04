@@ -16,11 +16,12 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - {lane: historical-receipt, run_id: '46092068616'}
           - {lane: build-inputs, run_id: '47374952506'}
           - {lane: runtime-inputs, run_id: '47376488536'}
           - {lane: os-inputs, run_id: '47383090220'}
           - {lane: solver-receipt, run_id: '47391792864'}
+          - {lane: build-stage, run_id: '47375616494'}
+          - {lane: runtime-stage, run_id: '47379559086'}
     name: metadata (${{ matrix.lane }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -39,3 +40,18 @@ jobs:
           RUN_ID: ${{ matrix.run_id }}
         run: |
           python3 -m ai_factory.factory_github_evidence_monitor docs/evidence/CODEN_R5_GitHub_Artifact_Watchlist_REVIEW_ONLY.json "$RUN_ID" "$RUNNER_TEMP/evidence.json"
+
+  preserved-receipt:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204'
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify exact historical receipt archive without executing contents
+        run: |
+          echo '7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8  docs/evidence/archives/synthetic-four-root-wheel-build-receipts-15241771418.zip' | sha256sum -c -
+          unzip -t docs/evidence/archives/synthetic-four-root-wheel-build-receipts-15241771418.zip

@@ -1,0 +1,53 @@
+{
+  "schema": "coden.review.github-receipt-reconciliation.v1",
+  "status": "ARCHIVE_AND_STAGE_RECEIPTS_MATCH_REVIEW_ONLY",
+  "source_monitor_run": 47405557536,
+  "source_commit": "c269da7e82734e87049d26604179b514986c28ec",
+  "artifacts": [
+    {
+      "id": 15241771418,
+      "bytes": 1281,
+      "sha256": "7e7c3fc88b2bba45528eacea966a682ca52ba3c0a78e5cc83c7d1210d44461f8",
+      "members": 4,
+      "git_blob": "14ba591ea2d1f3b80c7dfc3eec64d5512d6f2d3a",
+      "retained_archive": "docs/evidence/archives/synthetic-four-root-wheel-build-receipts-15241771418.zip"
+    },
+    {
+      "id": 15870308813,
+      "bytes": 1333,
+      "sha256": "64f23d8c319dd269ff641c0605e4d84c7fa54672bf0255914a452d7c7131cad3",
+      "members": 2
+    },
+    {
+      "id": 15860508258,
+      "bytes": 1507,
+      "sha256": "90bd39e5eb93064f763a37407dc31afc4f049a55fef71a56a0bfebba8597929e",
+      "members": 4
+    },
+    {
+      "id": 15861244490,
+      "bytes": 8145,
+      "sha256": "655fc130edc2886f9b7a43113625598cd0029e74e46c5fe6da922172e371a0fe",
+      "members": 4
+    }
+  ],
+  "all_four_outer_hashes_match_registry": true,
+  "all_zip_crc_valid": true,
+  "stage_receipt_crosscheck": {
+    "build_rows": 8,
+    "runtime_rows": 128,
+    "shared_rows": 3,
+    "shared_exact_matches": 3,
+    "unique_rows": 133,
+    "unique_reported_bytes": 188413823,
+    "combined_stage_tested": false
+  },
+  "limitations": [
+    "Only the synthetic receipt ZIP is committed; other three archives were downloaded and rehashed locally, not persisted by this commit.",
+    "Metadata and receipt consistency does not establish actual simultaneous staged capacity or runtime admission.",
+    "No candidate bytes executed or installed."
+  ],
+  "actual_openhands_build": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
