@@ -1,5 +1,6 @@
 """Read-only GitHub artifact metadata reconciliation; never admits runtime inputs."""
 import json
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -34,7 +35,18 @@ def main():
         lanes = json.load(f)
     with open(sys.argv[3], encoding='utf-8') as f:
         response = json.load(f)
-    expected = {int(a['id']): (a['name'], a['digest'], a['size']) for a in lanes[sys.argv[2]]}
+    lane = lanes[sys.argv[2]]
+    if not isinstance(lane, list) or not lane:
+        raise ValueError('expected a nonempty artifact lane')
+    expected = {}
+    for a in lane:
+        if (not isinstance(a, dict) or type(a.get('id')) is not int or a['id'] <= 0
+                or a['id'] in expected or not isinstance(a.get('name'), str) or not a['name']
+                or not isinstance(a.get('digest'), str)
+                or not re.fullmatch(r'sha256:[0-9a-f]{64}', a['digest'])
+                or type(a.get('size')) is not int or a['size'] <= 0):
+            raise ValueError('invalid or duplicate expected artifact identity')
+        expected[a['id']] = (a['name'], a['digest'], a['size'])
     rows = inspect_artifacts(expected, response['artifacts'], datetime.now(timezone.utc))
     print(json.dumps({'scope': 'METADATA_ONLY', 'build_authorized': False,
                       'release_authorized': False, 'results': rows}, indent=2))

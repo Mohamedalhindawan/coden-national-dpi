@@ -46,6 +46,9 @@ jobs:
           - {lane: gh-aw-modules, run_id: '47429341477'}
           - {lane: gh-aw-stdlib-elf, run_id: '47430507827'}
           - {lane: gh-aw-license-notices, run_id: '47431121148'}
+          - {lane: qwen-build-failure, run_id: '47381684965'}
+          - {lane: qwen-local-activation, run_id: '47389363579'}
+          - {lane: r5-native-retained, run_id: '47179154029'}
     name: metadata (${{ matrix.lane }})
     uses: ./.github/workflows/factory-evidence-metadata-reusable.yml
     with:
