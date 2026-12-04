@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   lint:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == '18b84ff347feccfe8930b841bf4863b98be8a344' && github.run_attempt == 1
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'ccf92c2198fe7558fa22582dbcb7b26c11c79627' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
@@ -67,12 +67,15 @@ jobs:
               /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LC_ALL=C "$root/actionlint" -shellcheck= -pyflakes= "$@"
           }
           run_lint "$root/valid.yml"
+          echo POSITIVE_CONTROL_PASS
           set +e
           run_lint "$root/invalid.yml" > "$RUNNER_TEMP/negative.log" 2>&1
           rc=$?
           set -e
+          printf 'NEGATIVE_CONTROL_EXIT=%s\n' "$rc"
+          cat "$RUNNER_TEMP/negative.log"
           test "$rc" = 1
-          grep -qi 'unknown key' "$RUNNER_TEMP/negative.log"
+          grep -Fq 'unexpected key "unknown-key"' "$RUNNER_TEMP/negative.log"
           echo 'Positive and negative controls passed'
           args=()
           for file in "${files[@]}"; do args+=(".github/workflows/$file.yml"); done
