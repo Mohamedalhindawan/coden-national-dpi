@@ -1,6 +1,6 @@
 {
   "schema": "coden.review.gh-aw-producer-lineage.v1",
-  "status": "OFFICIAL_RELEASE_BUILD_LOGS_AND_RELEASE_SBOM_RECONCILED_REVIEW_ONLY",
+  "status": "BLOCKED_MODERATE_DEPENDENCY_FINDING_REVIEW_ONLY",
   "source_repository": "github/gh-aw",
   "version": "v1.2.2",
   "source_commit": "399a445fe2d8926c616b54b1b82a16b5b2be4445",
@@ -68,5 +68,35 @@
   "legal_approved": false,
   "security_approved": false,
   "build_authorized": false,
-  "release_authorized": false
+  "release_authorized": false,
+  "dependency_review": {
+    "run": 47427371930,
+    "job": 145371319495,
+    "conclusion": "failure",
+    "advisory": "GHSA-q7gw-24fr-5p69",
+    "severity": "moderate",
+    "module": "go.opentelemetry.io/otel/trace",
+    "version": "1.45.0",
+    "scope": "source manifest dependency; compiled reachability not established",
+    "disposition": "blocked; retain finding, no waiver or exclusion"
+  },
+  "alternative_candidate": {
+    "version": "v1.4.6",
+    "prerelease": true,
+    "immutable": true,
+    "source_commit": "79cfc942b7f16ca851047a70edb151279523d6c6",
+    "source_commit_verified": true,
+    "go_mod_blob": "9442354c5558eb9dbf1ddcd7248aeda9a1b007bc",
+    "go_version": "1.27.4",
+    "otel_trace_version": "1.47.0",
+    "upstream_fix_release": "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.47.0",
+    "fix_note_confirmed": true,
+    "asset": {
+      "id": 830509639,
+      "bytes": 55828640,
+      "digest": "sha256:1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262"
+    },
+    "status": "ALTERNATIVE_REQUIRES_FULL_ADMISSION_AND_PRERELEASE_APPROVAL",
+    "executed": false
+  }
 }
