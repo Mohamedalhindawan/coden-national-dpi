@@ -1,0 +1,115 @@
+{
+  "schema": "coden.review.r5.runtime-quarantine.v1",
+  "status": "ALL_126_RUNTIME_WHEEL_BYTES_RETAINED_NOT_ADMITTED",
+  "baseline": "944b7d24198e9f48d45658c715d529ad52e272cc",
+  "run": 47376488536,
+  "shards": [
+    {
+      "shard": 0,
+      "job": 145192855550,
+      "id": 15861137334,
+      "archive_bytes": 12131412,
+      "sha256": "ed4651cf112a86d35c7b58941430d1cdc1120232be605c1be4cb07a2c0250c75",
+      "wheels": 32,
+      "wheel_bytes": 12111115,
+      "strict_pass": 32
+    },
+    {
+      "shard": 1,
+      "job": 145192855939,
+      "id": 15861327001,
+      "archive_bytes": 6123834,
+      "sha256": "aeb65d4950e35c16ec8ed43c6611c58ddbe807a7a7011cd4a81ccb0d86e0e1e8",
+      "wheels": 32,
+      "wheel_bytes": 6104252,
+      "strict_pass": 32
+    },
+    {
+      "shard": 2,
+      "job": 145192856281,
+      "id": 15861923934,
+      "archive_bytes": 51333342,
+      "sha256": "da4eae9395d50b30561baee04e04902db4282229af215478a9d2ffa9ecfe4a6d",
+      "wheels": 31,
+      "wheel_bytes": 51313295,
+      "strict_pass": 30
+    },
+    {
+      "shard": 3,
+      "job": 145192856160,
+      "id": 15862198017,
+      "archive_bytes": 33707380,
+      "sha256": "24ea8027919383d964e24263e2f967a63ef6bda9ada46f4e8132a0ff2b8a81cb",
+      "wheels": 31,
+      "wheel_bytes": 33687983,
+      "strict_pass": 30
+    }
+  ],
+  "retention_days": 7,
+  "observed": {
+    "exact_files": 126,
+    "compressed_bytes": 103216645,
+    "strict_pass": 124,
+    "strict_failures_observed": 0,
+    "strict_not_run": 2,
+    "strict_members": 6752,
+    "strict_record_hashed_members": 6628,
+    "strict_logical_io_bytes": 266171164,
+    "strict_expanded_bytes": 165153614,
+    "local_archive_sha256_crc_verified": 4,
+    "local_member_sha256_verified": 126,
+    "previous_receipt_exact_match": true,
+    "local_report_bytes": 55890,
+    "local_report_sha256": "662f3f83a0962d1c6f250fa482c1fb0d4de56ef621a2ae2cffae2e5fbe11bf7f"
+  },
+  "exceptions": [
+    {
+      "name": "litellm",
+      "version": "1.108.3",
+      "bytes": 36341841,
+      "reason": "8 MiB strict scanner compressed limit; no strict RECORD result"
+    },
+    {
+      "name": "botocore",
+      "version": "1.44.3",
+      "bytes": 16368633,
+      "reason": "8 MiB strict scanner compressed limit; no strict RECORD result"
+    }
+  ],
+  "combined_retained_binaries": {
+    "build_artifacts": [
+      15860168339,
+      15860921537
+    ],
+    "local_build_artifact_and_member_hashes_verified": true,
+    "overlap_filename": "packaging-26.3-py3-none-any.whl",
+    "overlap_exact_match": true,
+    "unique_external_wheels": 128,
+    "interpreter_archives": 1,
+    "unique_binary_files": 129,
+    "total_bytes": 181467844
+  },
+  "tests": [
+    {
+      "job": 145192855149,
+      "lines": [
+        "2026-12-04T16:29:52.4726474Z Ran 664 tests in 15.982s",
+        "2026-12-04T16:29:52.4726678Z OK (skipped=1)",
+        "2026-12-04T16:29:55.6019660Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "independent_review_count": 0,
+  "limitations": [
+    "Strict scanner reused per wheel with existing ceilings; not a three-wheel admission or aggregate audit scope; no limit expansion. Two larger exact archives retained without strict RECORD claim.",
+    "Artifacts retain actual public publisher bytes in review-only quarantine for seven days; no installation, candidate extraction/execution, immutable common runtime mount or actual build. Source and license review remain unapproved.",
+    "Full target OS remediation, independent acceptance and exact replacement-scope approval remain outstanding; no conditional build attempt consumed."
+  ],
+  "full_record_verified": false,
+  "actual_build": false,
+  "installed": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "release_authorized": false
+}
