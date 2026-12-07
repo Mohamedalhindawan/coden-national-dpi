@@ -1,0 +1,58 @@
+{
+  "schema": "coden.review.r5.combined-stage.v1",
+  "status": "COMBINED_EXACT_INPUTS_READONLY_STAGE_OBSERVED_NOT_ADMITTED",
+  "baseline": "690cfa7c7c08860266fe777cc099e763e917c059",
+  "run": 47415975304,
+  "job": 145331659686,
+  "artifact": {
+    "id": 15884970666,
+    "size": 8447,
+    "sha256": "43ca11bfd4fcddf7d7b43d3904c6297ee6d35b95a6f001d4554b271cdcad74a0",
+    "expires": "2027-01-03T20:11:47Z",
+    "local_sha256_and_crc_verified": true,
+    "members": [
+      "after.json",
+      "stage.json",
+      "cleanup.txt",
+      "inputs.json"
+    ]
+  },
+  "files": 133,
+  "bytes": 188413823,
+  "unique_filenames": 133,
+  "before_after_all_hashes_match": true,
+  "cleanup": [
+    "SERVICE_inactive",
+    "MOUNT_UNMOUNTED_AND_REMOVED",
+    "MOUNT_UNMOUNTED_AND_REMOVED"
+  ],
+  "observed_input_used_bytes": 188657664,
+  "input_capacity_bytes": 201326592,
+  "scratch_capacity_bytes": 805306368,
+  "aggregate_ordinary_inodes": 61440,
+  "denials": [
+    30,
+    30,
+    97,
+    97
+  ],
+  "capacity_comparison": {
+    "aggregate_ordinary_capacity_bytes": 1006632960,
+    "input_unused_bytes": 12668928,
+    "prior_synthetic_runtime_writable_used_bytes": 766074880,
+    "remaining_scratch_vs_prior_synthetic_bytes": 39231488,
+    "actual_peak_proven": false
+  },
+  "limitations": [
+    "Read-only stage used actual input bytes, not candidate extraction, build, installation, or live model invocation.",
+    "Comparison against previous synthetic runtime writable usage is illustrative, not a measurement of actual combined build/runtime peak.",
+    "OS candidate and its security remediation not part of this input mount; auxiliary resource accounting, cross-UID transport, legal/security decisions, independent review and scoped execution authorization remain outstanding."
+  ],
+  "actual_build": false,
+  "actual_installation": false,
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
