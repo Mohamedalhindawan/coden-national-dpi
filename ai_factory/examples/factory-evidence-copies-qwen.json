@@ -1,0 +1,81 @@
+{
+  "id": "CODEN-EVIDENCE-COPIES-08",
+  "title": "Estimate missing copies of synthetic evidence",
+  "description": "The input value is a list of nonnegative integer copy counts. Each entry represents one synthetic artifact. The target is two copies per artifact. Initialize missing = 0 and single = 0. Loop over the counts. If a count equals 0, increment missing. If a count equals 1, increment single. Return a dictionary with exactly the keys artifacts_below_target (missing + single) and copies_to_add (missing + missing + single). Counts of 2 or more need no additional copy. Only compute the totals.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "artifacts_below_target": 0,
+        "copies_to_add": 0
+      }
+    },
+    {
+      "input": [
+        0,
+        1,
+        2
+      ],
+      "expected": {
+        "artifacts_below_target": 2,
+        "copies_to_add": 3
+      }
+    },
+    {
+      "input": [
+        1,
+        1,
+        4
+      ],
+      "expected": {
+        "artifacts_below_target": 2,
+        "copies_to_add": 2
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        0,
+        0,
+        0,
+        3
+      ],
+      "expected": {
+        "artifacts_below_target": 3,
+        "copies_to_add": 6
+      }
+    },
+    {
+      "input": [
+        8,
+        2,
+        2
+      ],
+      "expected": {
+        "artifacts_below_target": 0,
+        "copies_to_add": 0
+      }
+    },
+    {
+      "input": [
+        3,
+        1,
+        0,
+        2,
+        1,
+        5
+      ],
+      "expected": {
+        "artifacts_below_target": 3,
+        "copies_to_add": 4
+      }
+    }
+  ]
+}
