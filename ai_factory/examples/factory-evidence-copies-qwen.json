@@ -1,7 +1,7 @@
 {
   "id": "CODEN-EVIDENCE-COPIES-08",
   "title": "Estimate missing copies of synthetic evidence",
-  "description": "The input value is a list of nonnegative integer copy counts. Each entry represents one synthetic artifact. The target is two copies per artifact. Initialize missing = 0 and single = 0. Loop over the counts. If a count equals 0, increment missing. If a count equals 1, increment single. Return a dictionary with exactly the keys artifacts_below_target (missing + single) and copies_to_add (missing + missing + single). Counts of 2 or more need no additional copy. Only compute the totals.",
+  "description": "Return two exact keys artifacts_below_target and copies_to_add for a list of nonnegative integer copy counts. Set artifacts_below_target = 0 and copies_to_add = 0 before the loop. For each count in value: if count is less than 2, increase artifacts_below_target by 1 and increase copies_to_add by (2 - count). Both increments belong inside that same if statement. After the entire loop, return a dictionary mapping the two keys to those two variables. Always return that dictionary, even for an empty list. There are no other keys.",
   "data_classification": "synthetic",
   "requested_actions": [
     "run_tests"
