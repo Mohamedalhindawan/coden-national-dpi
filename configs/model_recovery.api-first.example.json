@@ -1,0 +1,33 @@
+{
+  "observation": {
+    "kind": "provider_unavailable"
+  },
+  "failed_provider": "local_qwen",
+  "task": {
+    "classification": "synthetic",
+    "required_capabilities": [
+      "coding"
+    ],
+    "budget_remaining_usd": "0",
+    "allowed_providers": [
+      "openai_api"
+    ],
+    "allow_external_api": false
+  },
+  "routes": [
+    {
+      "provider_id": "openai_api",
+      "model_id": "unselected",
+      "transport": "official_api_key",
+      "enabled": false,
+      "approved": false,
+      "capabilities": [
+        "coding"
+      ],
+      "data_classes": [
+        "synthetic"
+      ],
+      "estimated_cost_usd": "0"
+    }
+  ]
+}
