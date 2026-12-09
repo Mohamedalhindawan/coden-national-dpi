@@ -47,6 +47,44 @@ class FactoryTests(unittest.TestCase):
         self.assertTrue((directory/'candidate-2.sql').exists())
         self.assertIn('wrong result', (directory/'events.jsonl').read_text())
 
+    def test_supplied_sql_does_not_repeat_a_rejected_candidate(self):
+        import subprocess
+        import sys
+
+        cmd = [sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+               '--attempts', '2', '--output', str(self.root)]
+        sql = b'SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY status DESC'
+        result = subprocess.run(cmd, input=sql, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        response = json.loads(result.stdout)
+        self.assertEqual(response['status'], 'failed')
+        directory = Path(response['directory'])
+        events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
+        self.assertEqual([e['reason'] for e in events if e['role'] == 'qa'], ['wrong result'])
+        self.assertEqual((directory/'candidate-1.sql').read_bytes(), sql)
+        self.assertFalse((directory/'candidate-2.sql').exists())
+
+    def test_supplied_sql_retries_when_sqlite_is_temporarily_unavailable(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from ai_factory.phase_zero import SuppliedSql
+
+        connect = sqlite3.connect
+        calls = 0
+
+        def connect_after_first_attempt(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise sqlite3.OperationalError('temporary database failure')
+            return connect(*args, **kwargs)
+
+        coder = SuppliedSql(BytesIO(CodingAgent().write().encode()))
+        with patch('ai_factory.phase_zero.sqlite3.connect', side_effect=connect_after_first_attempt):
+            directory, status = self.execute(coder=coder, attempts=2)
+        self.assertEqual(status, 'awaiting_human_review')
+        self.assertTrue((directory/'candidate-2.sql').exists())
+
     def test_attempt_limit(self):
         coder = Mock(spec=CodingAgent)
         coder.mode = 'simulation'

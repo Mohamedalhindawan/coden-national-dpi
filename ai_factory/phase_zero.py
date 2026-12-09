@@ -90,6 +90,7 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
 
     record('orchestrator', 'planned', task_id=task['id'], recipe='build-summary', steps=['coding', 'qa', 'human_review'],
            budget_usd=0, attempts=attempts, execution_authorized=False)
+    fixed_sql_review = type(coder) is SuppliedSql and type(qa) is QAAgent
     for attempt in range(1, attempts + 1):
         role = 'coding'
         try:
@@ -106,6 +107,9 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
             # SDK errors may include request details. Only emit fixed diagnostics.
             reason = 'wrong result' if type(exc) is ValueError and exc.args == ('wrong result',) else type(exc).__name__
             record(role, 'failed', attempt=attempt, reason=reason)
+            if fixed_sql_review and role == 'qa' and isinstance(exc, ValueError):
+                # The same bytes would fail the same built-in acceptance check again.
+                break
             continue
         record('orchestrator', 'awaiting_human_review')
         return directory, 'awaiting_human_review'
