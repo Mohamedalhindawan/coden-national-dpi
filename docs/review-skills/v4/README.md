@@ -1,0 +1,3 @@
+# Recovered historical factory skills — review only
+
+Six original instruction files from #206, pinned at 62db59828dfa68d01188b3ecac634933955ed323. Stored outside auto-discovery directories. Do not execute these historical instructions as current policy: references to Qwen, OpenHands, old catalogs and prior admission gates need reconciliation. Use current AGENTS.md and owner-selected v4.0. Candidate reuse: intake, TDD, independent review, PR stack recovery, component review and sandbox preflight. No installation, provider call or runtime activation. Before future promotion, verify current source references, Codex compatibility and all controls; retain independently reviewed evidence.
