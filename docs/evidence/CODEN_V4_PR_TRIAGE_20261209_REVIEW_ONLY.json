@@ -1,0 +1,1898 @@
+{
+  "schema": "coden.v4.transition.inventory.v1",
+  "date": "2026-12-09",
+  "baseline": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+  "scope": "Open PRs observed in two paginated API calls, excluding newly created PR #240. Title-only preliminary triage; not review, closure, merge or authorization.",
+  "count": 188,
+  "drafts": 183,
+  "counts": {
+    "P0_CODEX_CANDIDATE": 1,
+    "DEFER_VPS_DESIGN": 1,
+    "LEGACY_RUNTIME_REVIEW": 46,
+    "REVIEW_SHARED_CI_EVIDENCE": 3,
+    "OTHER_BACKLOG_REVIEW": 81,
+    "REUSE_CANDIDATE_REVIEW": 56
+  },
+  "records": [
+    {
+      "number": 239,
+      "title": "Run the Phase 0 factory on SQL supplied by a Codex session",
+      "draft": true,
+      "head_sha": "c4f7454ce5370dfbe35cf5a747929f3c48caef2b",
+      "base_ref": "main",
+      "base_sha": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+      "category": "P0_CODEX_CANDIDATE",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/239"
+    },
+    {
+      "number": 238,
+      "title": "Review: CPU VPS and official API-first factory activation candidate",
+      "draft": true,
+      "head_sha": "5f291f13922f5dac362db1d1fa5f3a0611df3f9e",
+      "base_ref": "main",
+      "base_sha": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+      "category": "DEFER_VPS_DESIGN",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/238"
+    },
+    {
+      "number": 237,
+      "title": "Run the isolated Qwen CPU factory on a synthetic evidence-copy task",
+      "draft": true,
+      "head_sha": "7d2274e64272279925f6ffdbac2587a0196cf895",
+      "base_ref": "feat/factory-queue-summary-qwen-20261203",
+      "base_sha": "d12affbf3a57cfe9e85e92d796040108e35c3471",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/237"
+    },
+    {
+      "number": 236,
+      "title": "ci(factory): include gh-aw review artifacts in existing read-only monitors",
+      "draft": true,
+      "head_sha": "afcde57f34fe657a495804b015c1de2e694b3cd0",
+      "base_ref": "main",
+      "base_sha": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+      "category": "REVIEW_SHARED_CI_EVIDENCE",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/236"
+    },
+    {
+      "number": 235,
+      "title": "Review: gh-aw patched prerelease static admission",
+      "draft": true,
+      "head_sha": "89321f482d8505d9ff2e87ed8049badcb90251eb",
+      "base_ref": "main",
+      "base_sha": "43c9f7317da303a823ab2a791cb37e9bdba204a8",
+      "category": "REVIEW_SHARED_CI_EVIDENCE",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/235"
+    },
+    {
+      "number": 230,
+      "title": "ci(factory): parallel GitHub-native evidence availability checks",
+      "draft": true,
+      "head_sha": "a308f3de6e372ae244fdef74b453b34f695d09db",
+      "base_ref": "review/r5-os-provider-recovery-20261203",
+      "base_sha": "6f9a7cf0f44eb4437de11d13b45057d68eff4839",
+      "category": "REVIEW_SHARED_CI_EVIDENCE",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/230"
+    },
+    {
+      "number": 229,
+      "title": "review(factory): recover frozen OS providers and compare newer official Noble",
+      "draft": true,
+      "head_sha": "026fea27faccea6a08bbfd78d1edda75cd565e36",
+      "base_ref": "review/r5-native-and-retained-evidence-20261203",
+      "base_sha": "0fa4678fb5b6a825f832c1beda9d5bb33a486ab5",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/229"
+    },
+    {
+      "number": 228,
+      "title": "review(factory): inspect R5 native ELF and preserve expiring build evidence",
+      "draft": true,
+      "head_sha": "0fa4678fb5b6a825f832c1beda9d5bb33a486ab5",
+      "base_ref": "review/r5-python-static-archive-20261203",
+      "base_sha": "98f15e20bf79d1f72b8d7e2cf7ffc0bdf3b2eb3c",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/228"
+    },
+    {
+      "number": 227,
+      "title": "review(factory): one bounded R5 Python archive byte and provenance review",
+      "draft": true,
+      "head_sha": "98f15e20bf79d1f72b8d7e2cf7ffc0bdf3b2eb3c",
+      "base_ref": "review/r5-cryptographic-provenance-20261203",
+      "base_sha": "de12744eca1bf3159f3e7cd091630e8e69251b3b",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/227"
+    },
+    {
+      "number": 226,
+      "title": "review(factory): verify exact R5 digest provenance and compare build-stage candidates",
+      "draft": true,
+      "head_sha": "de12744eca1bf3159f3e7cd091630e8e69251b3b",
+      "base_ref": "review/r5-provenance-subset-20261203",
+      "base_sha": "4364b3caf5a85835f93066495f0306def9d4f1c9",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/226"
+    },
+    {
+      "number": 225,
+      "title": "review(factory): corroborate exact Python release and remaining vendored subset applicability",
+      "draft": true,
+      "head_sha": "4364b3caf5a85835f93066495f0306def9d4f1c9",
+      "base_ref": "review/r5-python-remediation-20261203",
+      "base_sha": "b9026634001e071fa0d83a07b6d011868aafe545",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/225"
+    },
+    {
+      "number": 224,
+      "title": "review(factory): assess refreshed Python 3.13.18 and nested installer remediation",
+      "draft": true,
+      "head_sha": "b9026634001e071fa0d83a07b6d011868aafe545",
+      "base_ref": "review/r4-byte-preflight-20261203",
+      "base_sha": "eb839abd011ec603be1a8ae8753d6c4b0d69695a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/224"
+    },
+    {
+      "number": 223,
+      "title": "review(factory): Python 3.13.18 candidate and nested advisory remediation",
+      "draft": true,
+      "head_sha": "9075285d761a207f70730677c1732845f8354573",
+      "base_ref": "review/r4-byte-preflight-20261203",
+      "base_sha": "eb839abd011ec603be1a8ae8753d6c4b0d69695a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/223"
+    },
+    {
+      "number": 222,
+      "title": "review(factory): exact R4 staged byte preflight without changing R2 admission",
+      "draft": true,
+      "head_sha": "eb839abd011ec603be1a8ae8753d6c4b0d69695a",
+      "base_ref": "review/r4-source-payload-stage-20261203",
+      "base_sha": "05a5ee297f56560ee1dd98e2ae4359b40fe434e3",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/222"
+    },
+    {
+      "number": 221,
+      "title": "review(factory): recover exact root payload contract and separate R4 stage inputs",
+      "draft": true,
+      "head_sha": "05a5ee297f56560ee1dd98e2ae4359b40fe434e3",
+      "base_ref": "review/r4-build-admission-materials-20261203",
+      "base_sha": "b1a3f2ed05c7fa248d669fd17d44321eb33f0b86",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/221"
+    },
+    {
+      "number": 220,
+      "title": "review(factory): R4 build handoff, actual source tree and parallel admission evidence",
+      "draft": true,
+      "head_sha": "b1a3f2ed05c7fa248d669fd17d44321eb33f0b86",
+      "base_ref": "review/r4-metadata-closure-20261203",
+      "base_sha": "73e0a2f61caccc930296b9c41894f09934d61626",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/220"
+    },
+    {
+      "number": 219,
+      "title": "review: derive replacement R4 target dependency lock from exact metadata",
+      "draft": true,
+      "head_sha": "73e0a2f61caccc930296b9c41894f09934d61626",
+      "base_ref": "review/r2-recovery-integrity-tests-20261203",
+      "base_sha": "cd195054363ec8089410044237310d452ae6542b",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/219"
+    },
+    {
+      "number": 218,
+      "title": "test(review): guard recovered R2 patch identities and unresolved original lock",
+      "draft": true,
+      "head_sha": "cd195054363ec8089410044237310d452ae6542b",
+      "base_ref": "review/r2-exact-source-recovery-20261203",
+      "base_sha": "55c515009723a25e75a9b60f2167743fc5166d96",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/218"
+    },
+    {
+      "number": 217,
+      "title": "review(factory): reproduce exact historical R2 source patch and notice amendment",
+      "draft": true,
+      "head_sha": "55c515009723a25e75a9b60f2167743fc5166d96",
+      "base_ref": "review/r3-runtime-wheel-lock-20261203",
+      "base_sha": "46d46747f19b2a5117ef10d00cd7dddb881bed65",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/217"
+    },
+    {
+      "number": 216,
+      "title": "docs(factory): preserve three model receipts and failure-to-knowledge experiment",
+      "draft": true,
+      "head_sha": "d4d3b4b13e9817c693a0dd91946a5e59dc0a5260",
+      "base_ref": "feat/factory-v1-worker-recovery-real-model-20261123",
+      "base_sha": "e462921bfbe6402eecf56e3a9f4e8d72b8f587c1",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/216"
+    },
+    {
+      "number": 215,
+      "title": "test(factory): bounded real Qwen synthetic queue-summary pilot",
+      "draft": true,
+      "head_sha": "d12affbf3a57cfe9e85e92d796040108e35c3471",
+      "base_ref": "feat/factory-v1-worker-recovery-real-model-20261123",
+      "base_sha": "e462921bfbe6402eecf56e3a9f4e8d72b8f587c1",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/215"
+    },
+    {
+      "number": 214,
+      "title": "docs: R3 proposed runtime wheel lock replacement evidence",
+      "draft": true,
+      "head_sha": "46d46747f19b2a5117ef10d00cd7dddb881bed65",
+      "base_ref": "review/build-tool-attestation-evidence-20261128",
+      "base_sha": "7d66a6c1293f4e02f191badc7e0cc08492765abe",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/214"
+    },
+    {
+      "number": 212,
+      "title": "review(factory): collect exact build-tool publication attestations",
+      "draft": true,
+      "head_sha": "7d66a6c1293f4e02f191badc7e0cc08492765abe",
+      "base_ref": "fix/self001-generator-test-intake-20261128",
+      "base_sha": "58ee02db571e459a67099064544df56f80039783",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/212"
+    },
+    {
+      "number": 211,
+      "title": "fix(factory): reject generator and uncompilable SELF-001 tests",
+      "draft": true,
+      "head_sha": "58ee02db571e459a67099064544df56f80039783",
+      "base_ref": "parallel/fasttrack-integrated-20261127",
+      "base_sha": "023dc426ef506d103883895834a3ed1f71a368c3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/211"
+    },
+    {
+      "number": 210,
+      "title": "review(factory): integrate R2 and Qwen guard candidates before SELF-001",
+      "draft": true,
+      "head_sha": "023dc426ef506d103883895834a3ed1f71a368c3",
+      "base_ref": "parallel/chatgpt-r2-recovery-20261127",
+      "base_sha": "62db59828dfa68d01188b3ecac634933955ed323",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/210"
+    },
+    {
+      "number": 208,
+      "title": "fix(factory): guard local Qwen evidence file intake",
+      "draft": true,
+      "head_sha": "ee45b8d5455bf6e91b37781ea60775fafe214f1e",
+      "base_ref": "parallel/chatgpt-r2-recovery-20261127",
+      "base_sha": "62db59828dfa68d01188b3ecac634933955ed323",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/208"
+    },
+    {
+      "number": 207,
+      "title": "fix(factory): deny implicit historical wheel acquisition",
+      "draft": true,
+      "head_sha": "e6c9a1ea0e066a2a2a9da2b29d1c4c4ea9658c04",
+      "base_ref": "parallel/chatgpt-r2-recovery-20261127",
+      "base_sha": "62db59828dfa68d01188b3ecac634933955ed323",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/207"
+    },
+    {
+      "number": 206,
+      "title": "review(factory): consolidated candidate and recovered exact R2 lock evidence",
+      "draft": true,
+      "head_sha": "62db59828dfa68d01188b3ecac634933955ed323",
+      "base_ref": "parallel/chatgpt-integration-20261127",
+      "base_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/206"
+    },
+    {
+      "number": 205,
+      "title": "review(factory): combined Skills and QA candidate for integrated CI",
+      "draft": true,
+      "head_sha": "15c74d925956731872e40a7bc13ca22162215aaf",
+      "base_ref": "parallel/chatgpt-integration-20261127",
+      "base_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/205"
+    },
+    {
+      "number": 204,
+      "title": "docs(factory): critical-path evidence expiry and admission queue",
+      "draft": true,
+      "head_sha": "bf35ea58020cf8dcb203c585c5271aaa012c7676",
+      "base_ref": "parallel/chatgpt-integration-20261127",
+      "base_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/204"
+    },
+    {
+      "number": 203,
+      "title": "fix(factory): bounded candidate intake and structured blocked receipt",
+      "draft": true,
+      "head_sha": "e9014f457eb50f1eedb4f1531f773f9c9ffda664",
+      "base_ref": "parallel/chatgpt-integration-20261127",
+      "base_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/203"
+    },
+    {
+      "number": 202,
+      "title": "fix(factory): strict skill catalog manifest boundary",
+      "draft": true,
+      "head_sha": "379e3d70bf0be2026c4f1ec57b6d815357951200",
+      "base_ref": "parallel/chatgpt-integration-20261127",
+      "base_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/202"
+    },
+    {
+      "number": 201,
+      "title": "docs(factory): v1.1 parallel integration intake and pinned handoffs",
+      "draft": true,
+      "head_sha": "f38c3242e75c99ae30aad0ecf557af89e22dc19b",
+      "base_ref": "review/factory-v3-sprint05-candidate-20261125",
+      "base_sha": "e97cbc565bea6873e5b9f6d40e5f7951f742ebd9",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/201"
+    },
+    {
+      "number": 200,
+      "title": "review(factory): Sprint05 unified engineering candidate v0.5",
+      "draft": true,
+      "head_sha": "e97cbc565bea6873e5b9f6d40e5f7951f742ebd9",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/200"
+    },
+    {
+      "number": 199,
+      "title": "review(factory): Sprint04 integrated engineering candidate",
+      "draft": true,
+      "head_sha": "dea5bc02126055c095f3c5ce9184c96cd8ed9877",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/199"
+    },
+    {
+      "number": 198,
+      "title": "review(factory): Sprint 04 integrated engineering candidate from #194–#197",
+      "draft": true,
+      "head_sha": "d4f22080f9400367200615c1b73963a9fc22d612",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/198"
+    },
+    {
+      "number": 197,
+      "title": "fix(factory): gate real SDK launch and reject uncertain cleanup",
+      "draft": true,
+      "head_sha": "8ca8b6be90da02ee4550ef3bac77016473a4ab47",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/197"
+    },
+    {
+      "number": 196,
+      "title": "fix(factory): prepare digest-bound reviewed skill staging without activation",
+      "draft": true,
+      "head_sha": "87c5410d5d0efc139b6c45cf91af1009aa1730a4",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/196"
+    },
+    {
+      "number": 195,
+      "title": "fix(factory): fail closed on bound worker monitor read failure",
+      "draft": true,
+      "head_sha": "1a77aace6538b15e219ed5e6d724a072643c4e1b",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/195"
+    },
+    {
+      "number": 194,
+      "title": "fix(factory): bind individual wheel capacity records to reviewed evidence",
+      "draft": true,
+      "head_sha": "4ad7583d92bf79576a91b0af1cac37f1f5dbc41c",
+      "base_ref": "feat/factory-acceleration-batch01-20261124",
+      "base_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/194"
+    },
+    {
+      "number": 193,
+      "title": "CODEN Acceleration Batch 01 — reuse six skills and existing 84-source registry",
+      "draft": true,
+      "head_sha": "8643a4cb64a185caf223841a164bb433938f50b8",
+      "base_ref": "audit/factory-p0-coding-wheel-notices-20261124",
+      "base_sha": "9fd4de5cf8cd2b09a56c6d4ed356f645f02e7509",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/193"
+    },
+    {
+      "number": 192,
+      "title": "CODEN v3 P1 — reuse existing offline worker and supervisor (synthetic-only)",
+      "draft": true,
+      "head_sha": "13fec6b1cfc8503d1dd6201b6d78783caded1b70",
+      "base_ref": "audit/factory-p0-coding-wheel-notices-20261124",
+      "base_sha": "c55048238929adc1ecc56751127716a10c547769",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/192"
+    },
+    {
+      "number": 191,
+      "title": "audit(factory): collect exact reduced coding candidate wheel notices",
+      "draft": true,
+      "head_sha": "9fd4de5cf8cd2b09a56c6d4ed356f645f02e7509",
+      "base_ref": "audit/factory-p0-linux-metadata-resolution-20261124",
+      "base_sha": "bc95ab4ea5b8b0cb8d3a1cffb7c1e314654e0294",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/191"
+    },
+    {
+      "number": 190,
+      "title": "audit(factory): resolve candidate Linux lock without building legacy sdist",
+      "draft": true,
+      "head_sha": "bc95ab4ea5b8b0cb8d3a1cffb7c1e314654e0294",
+      "base_ref": "audit/factory-p0-runtime-dependency-remediation-20261124",
+      "base_sha": "4ae4588aab9f8ee237757a39d881f7c8fa05bb03",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/190"
+    },
+    {
+      "number": 189,
+      "title": "audit(factory): dependency closure and medium vulnerability lock preflight",
+      "draft": true,
+      "head_sha": "4ae4588aab9f8ee237757a39d881f7c8fa05bb03",
+      "base_ref": "feat/factory-p0-authenticated-qwen3-link-20261124",
+      "base_sha": "42c0d0fd59308d2154bed59cccc3bc247627d9f4",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/189"
+    },
+    {
+      "number": 188,
+      "title": "test(factory): authenticated Qwen3 to OpenHands internal link",
+      "draft": true,
+      "head_sha": "42c0d0fd59308d2154bed59cccc3bc247627d9f4",
+      "base_ref": "feat/factory-p0-openhands-watchdog-proof-20261124",
+      "base_sha": "3a1e11bbe97a76ae24a4ca1d3f58ba0646b22c32",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/188"
+    },
+    {
+      "number": 187,
+      "title": "test(factory): prove independent OpenHands process deadline and cleanup",
+      "draft": true,
+      "head_sha": "3a1e11bbe97a76ae24a4ca1d3f58ba0646b22c32",
+      "base_ref": "feat/factory-p0-qwen-tool-benchmark-20261124",
+      "base_sha": "6a3e89bd6bbda4ebda32a73f239f6cd47b456929",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/187"
+    },
+    {
+      "number": 186,
+      "title": "test(factory): benchmark real Qwen3 across distinct synthetic tool choices",
+      "draft": true,
+      "head_sha": "6a3e89bd6bbda4ebda32a73f239f6cd47b456929",
+      "base_ref": "feat/factory-p0-qwen-tool-schema-probe-20261124",
+      "base_sha": "9107c2d9ec86836ea4ecd252e3310348a3d5fe70",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/186"
+    },
+    {
+      "number": 185,
+      "title": "test(factory): real Qwen structured tool-call preflight without tool execution",
+      "draft": true,
+      "head_sha": "9107c2d9ec86836ea4ecd252e3310348a3d5fe70",
+      "base_ref": "audit/openhands-license-gap-20261124",
+      "base_sha": "096a9bb8b9e3f1b8dac398bebb23142a3f925850",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/185"
+    },
+    {
+      "number": 184,
+      "title": "audit(factory): identify nine exact OpenHands license metadata gaps (Draft)",
+      "draft": true,
+      "head_sha": "096a9bb8b9e3f1b8dac398bebb23142a3f925850",
+      "base_ref": "feat/factory-p0-authenticated-tool-api-probe-20261124",
+      "base_sha": "50f1304b7dd6bce726df47e89af1a213bfd9c2d6",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/184"
+    },
+    {
+      "number": 183,
+      "title": "test(factory): real authenticated OpenHands Bash tool API in isolated Rootless Qwen sandbox (Draft)",
+      "draft": true,
+      "head_sha": "50f1304b7dd6bce726df47e89af1a213bfd9c2d6",
+      "base_ref": "feat/factory-p0-rootless-session-auth-gate-20261124",
+      "base_sha": "72fd263ac357b83c3039c26f2eb7a743d7bae5e1",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/183"
+    },
+    {
+      "number": 182,
+      "title": "security(factory): prove ephemeral authenticated OpenHands API in real Rootless Qwen sandbox (Draft)",
+      "draft": true,
+      "head_sha": "72fd263ac357b83c3039c26f2eb7a743d7bae5e1",
+      "base_ref": "feat/factory-p0-rootless-openhands-qwen-link-20261124",
+      "base_sha": "3d6715cb19e48df06995b6e74b9f5e97dbfc04ce",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/182"
+    },
+    {
+      "number": 181,
+      "title": "feat(factory): rootless OpenHands source server ↔ real local Qwen private-network integration (Draft)",
+      "draft": true,
+      "head_sha": "3d6715cb19e48df06995b6e74b9f5e97dbfc04ce",
+      "base_ref": "audit/openhands-signed-runtime",
+      "base_sha": "222386eeba4ccb459b3338f6f5231ae232f57ac3",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/181"
+    },
+    {
+      "number": 180,
+      "title": "Verify real OpenHands server health in a rootless network-none sandbox",
+      "draft": true,
+      "head_sha": "222386eeba4ccb459b3338f6f5231ae232f57ac3",
+      "base_ref": "audit/openhands-source-build",
+      "base_sha": "d1572624c384d19c795896749f303e110ce8104a",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/180"
+    },
+    {
+      "number": 179,
+      "title": "Build OpenHands from pinned upstream source with verifiable build provenance",
+      "draft": true,
+      "head_sha": "d1572624c384d19c795896749f303e110ce8104a",
+      "base_ref": "audit/openhands-offline-rebase",
+      "base_sha": "8ccb1a77afdeeffb307b7d670b26e0db449cb38a",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/179"
+    },
+    {
+      "number": 178,
+      "title": "Build and independently scan a reduced OpenHands candidate without agent execution",
+      "draft": true,
+      "head_sha": "8ccb1a77afdeeffb307b7d670b26e0db449cb38a",
+      "base_ref": "audit/openhands-debian-repair",
+      "base_sha": "a6aceb97dc5d1b8f71bf0498cc79198938831254",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/178"
+    },
+    {
+      "number": 177,
+      "title": "Verify signed Debian repair candidates for the blocked OpenHands minimal image",
+      "draft": true,
+      "head_sha": "a6aceb97dc5d1b8f71bf0498cc79198938831254",
+      "base_ref": "audit/openhands-175-source-lock",
+      "base_sha": "4aa7e9256322adb8734c4769badd4a302a28ee89",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/177"
+    },
+    {
+      "number": 176,
+      "title": "Audit OpenHands 1.63.1 lock and verify candidate image metadata before live session",
+      "draft": true,
+      "head_sha": "4aa7e9256322adb8734c4769badd4a302a28ee89",
+      "base_ref": "feat/factory-p0-real-qwen-private-server-20261124",
+      "base_sha": "5def8197a67346972e0992f2f0ff05787096145e",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/176"
+    },
+    {
+      "number": 175,
+      "title": "feat(factory): real pinned Qwen llama.cpp CPU server over isolated Docker network (Draft)",
+      "draft": true,
+      "head_sha": "5def8197a67346972e0992f2f0ff05787096145e",
+      "base_ref": "feat/factory-p0-private-local-model-network-20261124",
+      "base_sha": "ea3a26a178aac6b8cf68bb2e9022d1011797b4d2",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/175"
+    },
+    {
+      "number": 174,
+      "title": "feat(factory): real OCI private local-model network plus denied external egress (Draft)",
+      "draft": true,
+      "head_sha": "ea3a26a178aac6b8cf68bb2e9022d1011797b4d2",
+      "base_ref": "feat/factory-p0-real-docker-resource-boundary-20261124",
+      "base_sha": "8fed3cd51aa9916404f2d27a5d2b72d7ac38bfd5",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/174"
+    },
+    {
+      "number": 173,
+      "title": "feat(factory): P0 real pinned Docker resource-boundary smoke pilot (not OpenHands)",
+      "draft": true,
+      "head_sha": "8fed3cd51aa9916404f2d27a5d2b72d7ac38bfd5",
+      "base_ref": "feat/factory-openhands-source-preflight-20261123",
+      "base_sha": "fbe2d83e74377fa5c6912b78573c390d15aa9973",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/173"
+    },
+    {
+      "number": 172,
+      "title": "feat(factory): supervised cancellation of explicitly bound worker child with human review (Draft)",
+      "draft": true,
+      "head_sha": "d9f32a2eb2030166999a4a0bf3b3bc089c6e8d65",
+      "base_ref": "feat/factory-operator-safe-cancellation-20261123",
+      "base_sha": "8fca9e43a5a582103e147493d66ee30140131160",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/172"
+    },
+    {
+      "number": 171,
+      "title": "feat(factory): operator-only safe queue cancellation with race/quarantine tests (Draft)",
+      "draft": true,
+      "head_sha": "8fca9e43a5a582103e147493d66ee30140131160",
+      "base_ref": "feat/factory-worker-queue-readonly-recovery-20261123",
+      "base_sha": "38431d8b52dd1af41147888862da82632c81396e",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/171"
+    },
+    {
+      "number": 170,
+      "title": "feat(factory): real SQLite worker lease recovery telemetry without unsafe retries (Draft)",
+      "draft": true,
+      "head_sha": "38431d8b52dd1af41147888862da82632c81396e",
+      "base_ref": "feat/factory-operator-worker-review-20261121",
+      "base_sha": "a05708cf8cdd0a17eb610d7d413ee2b2c28eeb49",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/170"
+    },
+    {
+      "number": 169,
+      "title": "feat(factory): real free-Qwen self-development pilot for approved v1 worker recovery (Draft)",
+      "draft": true,
+      "head_sha": "e462921bfbe6402eecf56e3a9f4e8d72b8f587c1",
+      "base_ref": "feat/factory-oss-admission-metric-real-qwen-20261123",
+      "base_sha": "ca26c39c92f2dfcdb04eb5cb24c4e6a063554508",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/169"
+    },
+    {
+      "number": 168,
+      "title": "docs(factory): freeze founder-approved CODEN AI Factory v1.0 master plan (80 sections)",
+      "draft": true,
+      "head_sha": "377d8756f0d62156def5de5f4c7bb64caac9bca8",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/168"
+    },
+    {
+      "number": 167,
+      "title": "feat(factory): first real pinned actionlint P0 CI guard with negative proof (Draft)",
+      "draft": true,
+      "head_sha": "2581264c6a001ea7b492978086f45a30958159c9",
+      "base_ref": "feat/factory-execution-acceleration-skills-20261123",
+      "base_sha": "e007c3fa8f0804c6d03042f0b24c45c2ee2dc118",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/167"
+    },
+    {
+      "number": 166,
+      "title": "feat(factory): six high-impact execution skills, safe chooser and CI validation (Draft)",
+      "draft": true,
+      "head_sha": "e007c3fa8f0804c6d03042f0b24c45c2ee2dc118",
+      "base_ref": "feat/factory-84-admission-readonly-report-20261123",
+      "base_sha": "09ed68458e414b366230a730b795af84610335aa",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/166"
+    },
+    {
+      "number": 165,
+      "title": "feat(factory): read-only real 84-source admission backlog + quarantined Qwen candidate (Draft)",
+      "draft": true,
+      "head_sha": "09ed68458e414b366230a730b795af84610335aa",
+      "base_ref": "feat/factory-84-unified-adopt-first-index-20261123",
+      "base_sha": "7d598ec27fcf7f02da39258350b3da1e25cb7afd",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/165"
+    },
+    {
+      "number": 164,
+      "title": "feat(factory): real Qwen CPU trial #2 generates OSS admission blockers metric (Draft)",
+      "draft": true,
+      "head_sha": "ca26c39c92f2dfcdb04eb5cb24c4e6a063554508",
+      "base_ref": "feat/factory-self-improvement-freecpu-20261123",
+      "base_sha": "5d5f246bc911ed61d29b673fe80aa34cb40c2cdc",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/164"
+    },
+    {
+      "number": 161,
+      "title": "feat(factory): verify real pinned OpenHands DockerWorkspace source and block unproven live execution (Draft)",
+      "draft": true,
+      "head_sha": "fbe2d83e74377fa5c6912b78573c390d15aa9973",
+      "base_ref": "feat/factory-openhands-sdk-operator-bridge-20261121",
+      "base_sha": "ac25d97d5e0466f724c96f2ef64bae7d6f93639c",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/161"
+    },
+    {
+      "number": 160,
+      "title": "feat(factory): first real pinned upstream Spec Kit assets as offline review-only pilot (Draft)",
+      "draft": true,
+      "head_sha": "3928eb458969e8ceb3a8d149988f225127624c78",
+      "base_ref": "feat/factory-84-unified-adopt-first-index-20261123",
+      "base_sha": "7d598ec27fcf7f02da39258350b3da1e25cb7afd",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/160"
+    },
+    {
+      "number": 158,
+      "title": "feat(factory): connect all 84 Adopt-First source entries into one guarded factory registry (Draft)",
+      "draft": true,
+      "head_sha": "7d598ec27fcf7f02da39258350b3da1e25cb7afd",
+      "base_ref": "feat/factory-critical-source-pins-20261123",
+      "base_sha": "b711427ef94ec1c614446bdd25d4a20be519251b",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/158"
+    },
+    {
+      "number": 155,
+      "title": "feat(factory): RUN real free CPU model on self-improvement review-queue metric (Draft)",
+      "draft": true,
+      "head_sha": "5d5f246bc911ed61d29b673fe80aa34cb40c2cdc",
+      "base_ref": "feat/factory-free-cpu-real-inference-20261123",
+      "base_sha": "786d63fefcb253b34ce2acf00bdc9608fcf837d0",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/155"
+    },
+    {
+      "number": 153,
+      "title": "feat(factory): pinned upstream source-evidence for critical P0 candidates (Draft, stacked on #152)",
+      "draft": true,
+      "head_sha": "b711427ef94ec1c614446bdd25d4a20be519251b",
+      "base_ref": "feat/factory-72-adopt-first-registry-20261123",
+      "base_sha": "9fe8904f47d5e26cbc365d6ff42ec36dfa452963",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/153"
+    },
+    {
+      "number": 152,
+      "title": "feat(factory): index 72 Adopt-First open-source candidates safely (Draft)",
+      "draft": true,
+      "head_sha": "9fe8904f47d5e26cbc365d6ff42ec36dfa452963",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/152"
+    },
+    {
+      "number": 151,
+      "title": "feat(factory): real free CPU Qwen inference evidence on GitHub Actions (Draft)",
+      "draft": true,
+      "head_sha": "786d63fefcb253b34ce2acf00bdc9608fcf837d0",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/151"
+    },
+    {
+      "number": 150,
+      "title": "feat(factory): Supabase Free private zero-cost control plane (review required)",
+      "draft": true,
+      "head_sha": "f27e82740b187c513012476f69944f2518c43d43",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/150"
+    },
+    {
+      "number": 149,
+      "title": "feat(factory): operator-gated official OpenHands SDK Conversation bridge",
+      "draft": true,
+      "head_sha": "ac25d97d5e0466f724c96f2ef64bae7d6f93639c",
+      "base_ref": "feat/factory-openhands-multifile-review-20261121",
+      "base_sha": "56e2ccac37b850a45f75e31a425e7c83dc2318c8",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/149"
+    },
+    {
+      "number": 148,
+      "title": "feat(factory): OpenHands multi-file sandbox export independent acceptance",
+      "draft": true,
+      "head_sha": "56e2ccac37b850a45f75e31a425e7c83dc2318c8",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/148"
+    },
+    {
+      "number": 147,
+      "title": "feat(factory): official Ollama Python SDK coding pilot with isolated CODEN acceptance",
+      "draft": true,
+      "head_sha": "5f6ab3b85ed0b91728627777d5ee35e58d483982",
+      "base_ref": "feat/factory-ollama-adopt-first-probe-20261121",
+      "base_sha": "01b22cccca2179ded16f6f9ef2e07d27075f21ce",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/147"
+    },
+    {
+      "number": 146,
+      "title": "feat(factory): adopt-first Ollama loopback admission probe and gateway shortlist",
+      "draft": true,
+      "head_sha": "01b22cccca2179ded16f6f9ef2e07d27075f21ce",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/146"
+    },
+    {
+      "number": 145,
+      "title": "feat(factory): tested standalone Python golden template starter (synthetic-only)",
+      "draft": false,
+      "head_sha": "2e85085296ba288b567891b3ea7f956025cb29d7",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/145"
+    },
+    {
+      "number": 144,
+      "title": "feat(rag): canonical GitHub/Notion source authority gate (synthetic, test-first)",
+      "draft": false,
+      "head_sha": "722241b6ccf1a251f78d0af1c93fd7ad44960f79",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/144"
+    },
+    {
+      "number": 140,
+      "title": "feat(factory): remaining operator-only offline worker & supervisor — review required",
+      "draft": true,
+      "head_sha": "a05708cf8cdd0a17eb610d7d413ee2b2c28eeb49",
+      "base_ref": "main",
+      "base_sha": "ca1eb4e728a8bd09552d8d4b8fdc9594ea5a862a",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/140"
+    },
+    {
+      "number": 129,
+      "title": "Run eight local AI specialists and verify a multi-file application",
+      "draft": true,
+      "head_sha": "bfa353c6ab1e2c361ed5e1a2dbe1b4426cced526",
+      "base_ref": "feat/factory-operations",
+      "base_sha": "b7eeb35eb1af966f9a5204e72da9487c4aec7e45",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/129"
+    },
+    {
+      "number": 128,
+      "title": "Connect durable task control and budgeted local model routing",
+      "draft": true,
+      "head_sha": "b7eeb35eb1af966f9a5204e72da9487c4aec7e45",
+      "base_ref": "integration/factory-review",
+      "base_sha": "65127740779ad21e05e82451c7ce81346a899dc1",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/128"
+    },
+    {
+      "number": 127,
+      "title": "Review integrated factory and Codex tooling stacks",
+      "draft": true,
+      "head_sha": "65127740779ad21e05e82451c7ce81346a899dc1",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/127"
+    },
+    {
+      "number": 125,
+      "title": "feat(codex): measure targeted context lookup and CI diagnosis",
+      "draft": true,
+      "head_sha": "8fd3e85aa4de8ea4897eac6d6e6677711eea7e87",
+      "base_ref": "feat/codex-mobile-skill-discovery-20261111",
+      "base_sha": "c49737b01ee679e95320fdb931fc807c7a05c963",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/125"
+    },
+    {
+      "number": 122,
+      "title": "Stage 86: FinOps Governance API & Dashboard specification",
+      "draft": true,
+      "head_sha": "aa0d6e4cf79c458978d5009a816f1bfc8983619f",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/122"
+    },
+    {
+      "number": 121,
+      "title": "docs(ai-factory): prepare OpenHands upstream pilot instead of rebuilding runtime",
+      "draft": true,
+      "head_sha": "0e69c02f3842f56ddc5af210e9fe41736a853414",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "LEGACY_RUNTIME_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/121"
+    },
+    {
+      "number": 120,
+      "title": "ci: cloud-first browser pilot with bounded GitHub Actions runs",
+      "draft": true,
+      "head_sha": "6966e775dbb81f9c20a8213254039fd188eeb01a",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/120"
+    },
+    {
+      "number": 119,
+      "title": "feat(tamam): RTL synthetic request review filter with acceptance contracts",
+      "draft": true,
+      "head_sha": "0b67472ba6bebf0dbcee3454759d8ba52b5debf9",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/119"
+    },
+    {
+      "number": 117,
+      "title": "feat(codex): add six mobile-first project skill entry points",
+      "draft": true,
+      "head_sha": "c49737b01ee679e95320fdb931fc807c7a05c963",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/117"
+    },
+    {
+      "number": 115,
+      "title": "docs: reduce V4 delivery fragmentation and prioritize tested vertical slices",
+      "draft": true,
+      "head_sha": "5b4de2f0f51d1bcfb344ee5ddfea0c7ca1dcc935",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/115"
+    },
+    {
+      "number": 114,
+      "title": "test(v4): detect drift between PR inventory and live metadata",
+      "draft": true,
+      "head_sha": "51b3bb40c6a22bb645104b847b5815bb99939a98",
+      "base_ref": "fix/v4-pr-inventory-shared-head-20261111",
+      "base_sha": "033df017187d1310d59e71ab7056f0557d90a2cf",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/114"
+    },
+    {
+      "number": 113,
+      "title": "fix(v4): accept merged/open PR shared historical head in inventory guard",
+      "draft": true,
+      "head_sha": "033df017187d1310d59e71ab7056f0557d90a2cf",
+      "base_ref": "test/v4-pr-inventory-integrity-20261111",
+      "base_sha": "9687b3f429acb273dae5664eba1ae734b49f1ecb",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/113"
+    },
+    {
+      "number": 112,
+      "title": "test(v4): reject corrupted PR dependency inventory metadata",
+      "draft": true,
+      "head_sha": "9687b3f429acb273dae5664eba1ae734b49f1ecb",
+      "base_ref": "docs/v4-pr-dependency-inventory-20261111",
+      "base_sha": "bffac36f60e6a4d51b1345cf3127b993c743c474",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/112"
+    },
+    {
+      "number": 111,
+      "title": "test(v4): evidence-based PR #26/#37–54 dependency inventory",
+      "draft": true,
+      "head_sha": "bffac36f60e6a4d51b1345cf3127b993c743c474",
+      "base_ref": "docs/v4-issue55-reconciliation-evidence-20261111",
+      "base_sha": "8376e14645a46d7ac2b7b9aefcd824e7a9edfb1c",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/111"
+    },
+    {
+      "number": 110,
+      "title": "docs(v4): evidence-limited PR overlap reconciliation for issue #55",
+      "draft": true,
+      "head_sha": "8376e14645a46d7ac2b7b9aefcd824e7a9edfb1c",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/110"
+    },
+    {
+      "number": 109,
+      "title": "test(v4): fail-closed weighted progress baseline gate (no invented percentages)",
+      "draft": true,
+      "head_sha": "a27dcc7910ec8ec8f6a7b6725d230ae315f8d5ea",
+      "base_ref": "fix/v4-kpi-root-regression-20261111",
+      "base_sha": "9b2275f8c4de0688eea67d5215744f22a2823877",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/109"
+    },
+    {
+      "number": 108,
+      "title": "fix(v4): restore KPI draft and missing-list diagnostics after root hardening",
+      "draft": true,
+      "head_sha": "9b2275f8c4de0688eea67d5215744f22a2823877",
+      "base_ref": "fix/v4-kpi-root-keys-20261111",
+      "base_sha": "f4fa754be7f6913912346c4a43f9dad7a927e274",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/108"
+    },
+    {
+      "number": 107,
+      "title": "fix(v4): reject unrecognized KPI registry root keys (#55)",
+      "draft": true,
+      "head_sha": "f4fa754be7f6913912346c4a43f9dad7a927e274",
+      "base_ref": "test/v4-kpi-pr53-legacy-compat-20261111",
+      "base_sha": "5cb508bdb612a43fb15f30e53ec9adb0732f833f",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/107"
+    },
+    {
+      "number": 106,
+      "title": "test(v4): fail-closed PR53 legacy KPI registry compatibility",
+      "draft": true,
+      "head_sha": "5cb508bdb612a43fb15f30e53ec9adb0732f833f",
+      "base_ref": "test/v4-kpi-upstream-drift-20261111",
+      "base_sha": "514603f18918aea7f7df7865487f7dde8909f659",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/106"
+    },
+    {
+      "number": 105,
+      "title": "test(v4): detect live PR43 KPI schema drift before regression checks",
+      "draft": true,
+      "head_sha": "514603f18918aea7f7df7865487f7dde8909f659",
+      "base_ref": "test/v4-kpi-schema-fixture-integrity-20261111",
+      "base_sha": "e7952e1906df8db2d2cb518a01476be3bdf919eb",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/105"
+    },
+    {
+      "number": 104,
+      "title": "test(v4): verify pinned KPI PR43 schema fixture integrity",
+      "draft": true,
+      "head_sha": "e7952e1906df8db2d2cb518a01476be3bdf919eb",
+      "base_ref": "test/v4-kpi-registry-boundaries-20261111",
+      "base_sha": "b71eb8970890c3a7e6deb97a0fde1fb6665803d3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/104"
+    },
+    {
+      "number": 103,
+      "title": "test(v4): guard KPI registry duplicates and synthetic boundary cases",
+      "draft": true,
+      "head_sha": "b71eb8970890c3a7e6deb97a0fde1fb6665803d3",
+      "base_ref": "fix/v4-kpi-ci-deps-format-20261111",
+      "base_sha": "0b0d2621444a3a647df7ce05075a2787bb58cc7a",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/103"
+    },
+    {
+      "number": 102,
+      "title": "fix(ci): pin KPI schema and RFC3339 dependencies across test workflows",
+      "draft": true,
+      "head_sha": "0b0d2621444a3a647df7ce05075a2787bb58cc7a",
+      "base_ref": "test/v4-kpi-jsonschema-draft202012-20261111",
+      "base_sha": "1608a1d6ea3f3719c14b394611de3040189374b1",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/102"
+    },
+    {
+      "number": 101,
+      "title": "test(v4): validate synthetic KPI records with pinned Draft 2020-12 schema (#55)",
+      "draft": true,
+      "head_sha": "1608a1d6ea3f3719c14b394611de3040189374b1",
+      "base_ref": "test/v4-kpi-pr43-parity-20261111",
+      "base_sha": "45dec623dfd0dd63ec4d58faee16cdff918243d3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/101"
+    },
+    {
+      "number": 100,
+      "title": "test(v4): pin KPI preflight contract parity against PR #43 (#55)",
+      "draft": true,
+      "head_sha": "45dec623dfd0dd63ec4d58faee16cdff918243d3",
+      "base_ref": "test/v4-kpi-registry-template-gate-20261111",
+      "base_sha": "ab87dfe9c94528d27e937ecca573459d3b7c6971",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/100"
+    },
+    {
+      "number": 99,
+      "title": "test(v4): gate KPI registry placeholder and trigger regression on registry changes (#55)",
+      "draft": true,
+      "head_sha": "ab87dfe9c94528d27e937ecca573459d3b7c6971",
+      "base_ref": "test/v4-kpi-ci-regressions-20261110",
+      "base_sha": "4fc82fb953dd9306580f56b84d1847276e3cc86b",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/99"
+    },
+    {
+      "number": 98,
+      "title": "ci(v4): run KPI preflight regression tests on PRs (#55)",
+      "draft": true,
+      "head_sha": "4fc82fb953dd9306580f56b84d1847276e3cc86b",
+      "base_ref": "fix/v4-kpi-huge-int-overflow-20261110",
+      "base_sha": "8f57aed204f504b8ef89aee212e50594fafcd0b7",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/98"
+    },
+    {
+      "number": 97,
+      "title": "fix(v4): fail closed on oversized KPI integers (#55)",
+      "draft": true,
+      "head_sha": "8f57aed204f504b8ef89aee212e50594fafcd0b7",
+      "base_ref": "fix/v4-kpi-nonstring-keys-20261110",
+      "base_sha": "21c50bddf00059ab495ef68a8f435516ef322a50",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/97"
+    },
+    {
+      "number": 96,
+      "title": "fix(v4): reject malformed KPI mapping keys without crashing (#55)",
+      "draft": true,
+      "head_sha": "21c50bddf00059ab495ef68a8f435516ef322a50",
+      "base_ref": "fix/v4-kpi-strict-fields-timestamp-20261110",
+      "base_sha": "6a1d2d1a946162dfaf89d808e278acecd270b6a8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/96"
+    },
+    {
+      "number": 95,
+      "title": "fix(v4): validate KPI timestamps and reject unknown schema fields (#55)",
+      "draft": true,
+      "head_sha": "6a1d2d1a946162dfaf89d808e278acecd270b6a8",
+      "base_ref": "fix/v4-kpi-schema-bounds-20261110",
+      "base_sha": "0324a80f1835b1463fd5e8a439e2c3f94d1f5840",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/95"
+    },
+    {
+      "number": 94,
+      "title": "fix(v4): align KPI preflight identifier and text bounds with #43 schema",
+      "draft": true,
+      "head_sha": "0324a80f1835b1463fd5e8a439e2c3f94d1f5840",
+      "base_ref": "fix/v4-kpi-integrity-20261110",
+      "base_sha": "6bb20581f4c415876a2eae7a6ea8fb16c6f3c7fa",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/94"
+    },
+    {
+      "number": 93,
+      "title": "fix(v4): fail closed on nonfinite KPI values and duplicate IDs (#55)",
+      "draft": true,
+      "head_sha": "6bb20581f4c415876a2eae7a6ea8fb16c6f3c7fa",
+      "base_ref": "test/v4-kpi-preflight-20261110",
+      "base_sha": "110d457e9e44f3b99e6b19b0d9ea961f10a14ea7",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/93"
+    },
+    {
+      "number": 92,
+      "title": "test(v4): fail-closed KPI registry preflight for #43/#44/#53 (#55)",
+      "draft": true,
+      "head_sha": "110d457e9e44f3b99e6b19b0d9ea961f10a14ea7",
+      "base_ref": "feat/playbook-v4-operations-foundation",
+      "base_sha": "6defd60c72b25b3e5b4d30ea328ff5c0ae879182",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/92"
+    },
+    {
+      "number": 91,
+      "title": "docs(v4): reconcile risk registry and schema with fail-closed preflight (#55)",
+      "draft": true,
+      "head_sha": "eb72cfe67499cecf237d650f2b356926365adaa7",
+      "base_ref": "feat/playbook-v4-traceability-foundation",
+      "base_sha": "cd409c64ffc3c6e4fa3b16ed04398b7bb2d3aebe",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/91"
+    },
+    {
+      "number": 90,
+      "title": "fix(v4): prevent recursion failures in PR dependency validation (#55)",
+      "draft": true,
+      "head_sha": "71f3d68ef370da72521f299a13f9f0f7d31408c4",
+      "base_ref": "fix/v4-pr-overlap-integrity-20261110",
+      "base_sha": "09fc2345d6185efab1fc7148834a5c4cf8dd0703",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/90"
+    },
+    {
+      "number": 89,
+      "title": "fix(v4): reject ambiguous overlap and dependency references (#55)",
+      "draft": true,
+      "head_sha": "09fc2345d6185efab1fc7148834a5c4cf8dd0703",
+      "base_ref": "test/v4-pr-dependency-graph-validation-20261110",
+      "base_sha": "5ee87631db5627016c13b3bd14d47415093315c7",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/89"
+    },
+    {
+      "number": 88,
+      "title": "test(v4): fail-closed PR dependency graph integrity for issue #55",
+      "draft": true,
+      "head_sha": "5ee87631db5627016c13b3bd14d47415093315c7",
+      "base_ref": "docs/v4-pr-dependency-review-20261110",
+      "base_sha": "9dc729036b98c7d9b32c2abae3312c38efb6b703",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/88"
+    },
+    {
+      "number": 87,
+      "title": "docs(v4): conservative PR dependency review inventory for issue #55",
+      "draft": true,
+      "head_sha": "9dc729036b98c7d9b32c2abae3312c38efb6b703",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/87"
+    },
+    {
+      "number": 86,
+      "title": "test(v4): verify real baseline CLI stays unmeasurable and read-only (#55)",
+      "draft": true,
+      "head_sha": "9ac1ef23ccdcba8b79c32eba562517fc1aa7ac2d",
+      "base_ref": "feat/v4-readonly-progress-report-20261110",
+      "base_sha": "b0718a5166c7c62657f9fa284d7e34331be56b54",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/86"
+    },
+    {
+      "number": 85,
+      "title": "feat(v4): read-only fail-closed progress report for four domains (#55)",
+      "draft": true,
+      "head_sha": "b0718a5166c7c62657f9fa284d7e34331be56b54",
+      "base_ref": "feat/v4-domain-weighted-progress-20261110",
+      "base_sha": "fb65d1ddc0237eb17d7778d4c413d3bf20be9127",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/85"
+    },
+    {
+      "number": 84,
+      "title": "feat(v4): evidence-gated weighted progress for four CODEN domains (#55)",
+      "draft": true,
+      "head_sha": "fb65d1ddc0237eb17d7778d4c413d3bf20be9127",
+      "base_ref": "fix/v4-measurement-canonical-requirement-ids-20261110",
+      "base_sha": "9d818491d4ab96d3b60334eaceaff1205de26cd0",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/84"
+    },
+    {
+      "number": 83,
+      "title": "fix(v4): reject ambiguous requirement identifiers in progress baseline",
+      "draft": true,
+      "head_sha": "9d818491d4ab96d3b60334eaceaff1205de26cd0",
+      "base_ref": "test/v4-measurement-requirement-identity-20261110",
+      "base_sha": "69ecd99b06ccb7e1a0e2cd6d81cee7e9f2182500",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/83"
+    },
+    {
+      "number": 82,
+      "title": "test(v4): require unique requirement IDs before measuring progress (#55)",
+      "draft": true,
+      "head_sha": "69ecd99b06ccb7e1a0e2cd6d81cee7e9f2182500",
+      "base_ref": "test/v4-measurement-failclosed-validation-20261109",
+      "base_sha": "e351e8e160dedf8f4cb58ae327e004dcae2238e3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/82"
+    },
+    {
+      "number": 81,
+      "title": "test(v4): harden fail-closed measurement baseline validation (#55)",
+      "draft": true,
+      "head_sha": "e351e8e160dedf8f4cb58ae327e004dcae2238e3",
+      "base_ref": "docs/v4-measurement-baseline-unverified-20261109",
+      "base_sha": "458c6061d8409ea48f7a04e66a52dd0ad3637dbf",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/81"
+    },
+    {
+      "number": 80,
+      "title": "test/docs(v4): establish fail-closed eight-phase measurement baseline (#55)",
+      "draft": true,
+      "head_sha": "458c6061d8409ea48f7a04e66a52dd0ad3637dbf",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/80"
+    },
+    {
+      "number": 79,
+      "title": "fix(v4): reject noncanonical PR IDs and control characters in approval URLs (#55)",
+      "draft": true,
+      "head_sha": "2083c1843e01c070be0a4ce1575ecc77f533afa5",
+      "base_ref": "fix/v4-issue55-canonical-approval-url-20261109",
+      "base_sha": "e80a8d2cdc862ed825d80e7afb00a75e2600f7c4",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/79"
+    },
+    {
+      "number": 78,
+      "title": "fix(v4): reject noncanonical approval evidence paths (#55)",
+      "draft": true,
+      "head_sha": "e80a8d2cdc862ed825d80e7afb00a75e2600f7c4",
+      "base_ref": "fix/v4-issue55-approval-url-scope-20261109",
+      "base_sha": "cabfeb9589a48c74145e7488921fb046166362ad",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/78"
+    },
+    {
+      "number": 77,
+      "title": "test(v4): reject cross-repository and ambiguous approval evidence URLs (#55)",
+      "draft": true,
+      "head_sha": "cabfeb9589a48c74145e7488921fb046166362ad",
+      "base_ref": "fix/v4-issue55-human-approval-gate-20261109",
+      "base_sha": "9163cbe64135d77457f933102028c205b23d048e",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/77"
+    },
+    {
+      "number": 76,
+      "title": "fix(v4): fail closed on unapproved KPI/risk registry migrations (#55)",
+      "draft": true,
+      "head_sha": "9163cbe64135d77457f933102028c205b23d048e",
+      "base_ref": "docs/v4-issue55-schema-instance-reconciliation-20261109",
+      "base_sha": "e7f3b1cd66cadadc5c9f07949f8e55ea38b6ce8b",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/76"
+    },
+    {
+      "number": 75,
+      "title": "test/docs(v4): fail-closed KPI and risk schema-to-registry compatibility (#55)",
+      "draft": true,
+      "head_sha": "e7f3b1cd66cadadc5c9f07949f8e55ea38b6ce8b",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/75"
+    },
+    {
+      "number": 74,
+      "title": "fix(v4): reject non-object PR inventory roots",
+      "draft": true,
+      "head_sha": "41916e21c858ad65c4a07f6b6220777939c7522e",
+      "base_ref": "fix/v4-pr-inventory-malformed-input-20261109",
+      "base_sha": "2194977155f4bd2095fad28190a71d5cf2d66009",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/74"
+    },
+    {
+      "number": 73,
+      "title": "test(v4): fail closed on malformed PR inventory data",
+      "draft": true,
+      "head_sha": "2194977155f4bd2095fad28190a71d5cf2d66009",
+      "base_ref": "test/v4-pr-snapshot-integrity-gates-20261109",
+      "base_sha": "86e56dca7b52dd4bd504fd57f4cb03401034c23a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/73"
+    },
+    {
+      "number": 72,
+      "title": "test(v4): fail-closed PR snapshot integrity gates for issue #55",
+      "draft": true,
+      "head_sha": "86e56dca7b52dd4bd504fd57f4cb03401034c23a",
+      "base_ref": "audit/v4-issue55-pr-dependency-snapshot-20261109",
+      "base_sha": "7933dc5ec5755f8bf89aa2730afc84a6c7787547",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/72"
+    },
+    {
+      "number": 71,
+      "title": "test/docs(v4): capture verifiable PR dependency snapshot for issue #55",
+      "draft": true,
+      "head_sha": "7933dc5ec5755f8bf89aa2730afc84a6c7787547",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/71"
+    },
+    {
+      "number": 70,
+      "title": "docs(v4): record issue #55 overlap decisions and review gates",
+      "draft": true,
+      "head_sha": "29305211098437e92a12d98f277dd889650c9812",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/70"
+    },
+    {
+      "number": 69,
+      "title": "fix: honor default branch in PR audit CLI",
+      "draft": true,
+      "head_sha": "a09610b3b1701ac96f62449d2fe741ed3e42c8fa",
+      "base_ref": "fix/v4-pr-audit-unresolved-bases",
+      "base_sha": "bb61bec1ee0a42655bd1ba0d3185eb77c1b4f65e",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/69"
+    },
+    {
+      "number": 68,
+      "title": "fix: flag unresolved PR base branches in dependency audit",
+      "draft": true,
+      "head_sha": "bb61bec1ee0a42655bd1ba0d3185eb77c1b4f65e",
+      "base_ref": "fix/v4-pr-audit-input-validation",
+      "base_sha": "5fd4d03e123b474ad536839232346340b3c08102",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/68"
+    },
+    {
+      "number": 67,
+      "title": "fix: validate duplicate and malformed PR dependency audit records",
+      "draft": true,
+      "head_sha": "5fd4d03e123b474ad536839232346340b3c08102",
+      "base_ref": "tool/v4-pr-dependency-audit",
+      "base_sha": "2163ecb24f5811748afdfae615314caa9612d031",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/67"
+    },
+    {
+      "number": 66,
+      "title": "tool: audit stacked V4 pull request dependencies offline",
+      "draft": true,
+      "head_sha": "2163ecb24f5811748afdfae615314caa9612d031",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/66"
+    },
+    {
+      "number": 65,
+      "title": "test(v4): exercise real baseline JSON through CLI and scoring",
+      "draft": true,
+      "head_sha": "2978eba4e3a7431f6719d8ef6c58c4594c632f74",
+      "base_ref": "test/v4-progress-approval-evidence-gates",
+      "base_sha": "67c3f410938570c762a5de48ad84f7c32c56ea49",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/65"
+    },
+    {
+      "number": 64,
+      "title": "test: add V4 progress approval and evidence gate regressions",
+      "draft": true,
+      "head_sha": "67c3f410938570c762a5de48ad84f7c32c56ea49",
+      "base_ref": "fix/v4-progress-approval-type-validation",
+      "base_sha": "4ee194a1815b8280bff29bf0741affb0106d3bdf",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/64"
+    },
+    {
+      "number": 63,
+      "title": "fix(v4): reject truthy approval strings and invalid baseline metadata",
+      "draft": true,
+      "head_sha": "4ee194a1815b8280bff29bf0741affb0106d3bdf",
+      "base_ref": "fix/v4-progress-malformed-input-types",
+      "base_sha": "6bbaa73f7d24947c3d6892dc1cbbfccdffd2f576",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/63"
+    },
+    {
+      "number": 62,
+      "title": "fix: reject malformed V4 progress baseline structures",
+      "draft": true,
+      "head_sha": "6bbaa73f7d24947c3d6892dc1cbbfccdffd2f576",
+      "base_ref": "feat/v4-progress-baseline-cli-guard",
+      "base_sha": "ac36278788fa92650741268042496137cf8e9df4",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/62"
+    },
+    {
+      "number": 61,
+      "title": "test(v4): add safe on-disk baseline and no-fabricated-progress regression",
+      "draft": true,
+      "head_sha": "ac36278788fa92650741268042496137cf8e9df4",
+      "base_ref": "fix/v4-progress-validator-evidence-url",
+      "base_sha": "1422b6cc146fe96665e8e261e324242e1381e519",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/61"
+    },
+    {
+      "number": 60,
+      "title": "fix: reject credentialed and malformed V4 evidence URLs",
+      "draft": true,
+      "head_sha": "1422b6cc146fe96665e8e261e324242e1381e519",
+      "base_ref": "fix/v4-progress-validator-input-hardening",
+      "base_sha": "41af4e934bdaf27c77be821f4f7b977f09a89cfe",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/60"
+    },
+    {
+      "number": 59,
+      "title": "test/fix: harden V4 progress scoring input validation",
+      "draft": true,
+      "head_sha": "41af4e934bdaf27c77be821f4f7b977f09a89cfe",
+      "base_ref": "feat/v4-progress-validator-tests",
+      "base_sha": "2b8c73a3df2643b6cb78e1ff046a94317555d221",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/59"
+    },
+    {
+      "number": 58,
+      "title": "test: add evidence-gated CODEN V4 progress calculator",
+      "draft": true,
+      "head_sha": "2b8c73a3df2643b6cb78e1ff046a94317555d221",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/58"
+    },
+    {
+      "number": 57,
+      "title": "docs: map CODEN V4 PR dependencies and duplicate registries",
+      "draft": true,
+      "head_sha": "f6422113c9eeccd8440d90cee86e40f0206902bc",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/57"
+    },
+    {
+      "number": 56,
+      "title": "docs: establish evidence-gated V4.0 progress measurement baseline",
+      "draft": true,
+      "head_sha": "5254da0caf98dd0fba537877d3ebdd0c8cc1cac1",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/56"
+    },
+    {
+      "number": 54,
+      "title": "docs: add TAMAM, engineering factory and agent security foundation",
+      "draft": true,
+      "head_sha": "9f563e368a199e67e6f3fa161b19f70d5d14880e",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/54"
+    },
+    {
+      "number": 53,
+      "title": "docs: establish V4 finance, commercial, KPI, security and SRE templates",
+      "draft": true,
+      "head_sha": "6defd60c72b25b3e5b4d30ea328ff5c0ae879182",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/53"
+    },
+    {
+      "number": 52,
+      "title": "docs: scaffold DPI registry and V4 enterprise stage gates",
+      "draft": true,
+      "head_sha": "cd0117f87e6b85a94fed917bf728cb41e8ee43a5",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/52"
+    },
+    {
+      "number": 51,
+      "title": "docs: add V4.0 90-section traceability and enterprise foundation registers",
+      "draft": true,
+      "head_sha": "cd409c64ffc3c6e4fa3b16ed04398b7bb2d3aebe",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/51"
+    },
+    {
+      "number": 50,
+      "title": "docs: establish CODEN Playbook V4.0 skills foundation",
+      "draft": true,
+      "head_sha": "d24f95a7ffe801332017f5580c801ee567712e80",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/50"
+    },
+    {
+      "number": 49,
+      "title": "Add architecture board visual QA quality gate",
+      "draft": false,
+      "head_sha": "a1fa312f51d096184cd700c817b47f6387c8371b",
+      "base_ref": "main",
+      "base_sha": "921b2b848366a2a7a368660d5460ca5e6d712ba3",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/49"
+    },
+    {
+      "number": 47,
+      "title": "feat(stage-3b): add enterprise dependency register",
+      "draft": true,
+      "head_sha": "b012794e8fcdeabac5db319b1c75b649431291be",
+      "base_ref": "feat/stage-3b-enterprise-risk-register",
+      "base_sha": "d302556703180375404fef36232cbd4f16bb11e5",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/47"
+    },
+    {
+      "number": 46,
+      "title": "feat(stage-3b): add enterprise risk register contract",
+      "draft": true,
+      "head_sha": "d302556703180375404fef36232cbd4f16bb11e5",
+      "base_ref": "feat/stage-3b-resource-allocation-contracts",
+      "base_sha": "b57212da3846b5225967a6ad35efe067704e864d",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/46"
+    },
+    {
+      "number": 45,
+      "title": "feat(stage-3b): add resource allocation contract",
+      "draft": true,
+      "head_sha": "b57212da3846b5225967a6ad35efe067704e864d",
+      "base_ref": "feat/stage-3b-kpi-measurement-records",
+      "base_sha": "f8b4358abfa94287ca69ab8a764d4419870b8f09",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/45"
+    },
+    {
+      "number": 44,
+      "title": "feat(stage-3b): add KPI measurement and provenance contract",
+      "draft": true,
+      "head_sha": "f8b4358abfa94287ca69ab8a764d4419870b8f09",
+      "base_ref": "feat/stage-3b-strategic-objective-kpi-contracts",
+      "base_sha": "fa907b89a41e65eebc834d0bcfd95dae6961d10a",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/44"
+    },
+    {
+      "number": 43,
+      "title": "feat(stage-3b): add strategic objective and KPI contracts",
+      "draft": true,
+      "head_sha": "fa907b89a41e65eebc834d0bcfd95dae6961d10a",
+      "base_ref": "feat/stage-3b-portfolio-initiative-contracts",
+      "base_sha": "e3d925cb0b8c9e73c363193e5e4c253fae95cb63",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/43"
+    },
+    {
+      "number": 42,
+      "title": "feat(stage-3b): add portfolio and initiative canonical contracts",
+      "draft": true,
+      "head_sha": "e3d925cb0b8c9e73c363193e5e4c253fae95cb63",
+      "base_ref": "feat/stage-3a-audit-event-hash-chain",
+      "base_sha": "07419f6f6ceb1c82645ced8d70b8d17489267473",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/42"
+    },
+    {
+      "number": 41,
+      "title": "feat(stage-3a): add verifiable audit event hash chain",
+      "draft": true,
+      "head_sha": "07419f6f6ceb1c82645ced8d70b8d17489267473",
+      "base_ref": "feat/stage-3a-approval-separation-of-duties",
+      "base_sha": "f4f093d248dc97d041b9d06a40857a0b638ea834",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/41"
+    },
+    {
+      "number": 40,
+      "title": "feat(stage-3a): enforce approval separation of duties",
+      "draft": true,
+      "head_sha": "f4f093d248dc97d041b9d06a40857a0b638ea834",
+      "base_ref": "feat/stage-3a-transition-command-contract",
+      "base_sha": "a5aff4ba54dd0a348ca32ae8b9d93244f787b640",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/40"
+    },
+    {
+      "number": 39,
+      "title": "feat(stage-3a): define idempotent transition command contract",
+      "draft": true,
+      "head_sha": "a5aff4ba54dd0a348ca32ae8b9d93244f787b640",
+      "base_ref": "feat/stage-3a-work-item-lifecycle",
+      "base_sha": "98d5941cdc5d560d04ac96f39483d0f7938aaf5c",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/39"
+    },
+    {
+      "number": 38,
+      "title": "feat(stage-3a): enforce work-item lifecycle transitions",
+      "draft": true,
+      "head_sha": "98d5941cdc5d560d04ac96f39483d0f7938aaf5c",
+      "base_ref": "feat/stage-3a-canonical-json-schemas",
+      "base_sha": "06053c06cf4f3567b6b00d1aed47c6703719f162",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/38"
+    },
+    {
+      "number": 37,
+      "title": "feat(stage-3a): add canonical enterprise management schemas",
+      "draft": true,
+      "head_sha": "06053c06cf4f3567b6b00d1aed47c6703719f162",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/37"
+    },
+    {
+      "number": 36,
+      "title": "docs(stage-3): define AI enterprise management system requirements",
+      "draft": true,
+      "head_sha": "3ea7f4a419aa47cc3cee8022a0bae23a8c3d3a39",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/36"
+    },
+    {
+      "number": 35,
+      "title": "fix(security): bind observability snapshots to principal scopes",
+      "draft": true,
+      "head_sha": "8c219341d5c9bc08872c340961be817d53f9cf10",
+      "base_ref": "feat/coden-enterprise-skills-library-v1",
+      "base_sha": "2c775421baa89a5dc89d34a2777d90dad4690a8f",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/35"
+    },
+    {
+      "number": 34,
+      "title": "docs(openg2p): add source-based social protection fit-gap assessment",
+      "draft": true,
+      "head_sha": "716c0994a9a0ca916424a915cc082ef62a11fefe",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/34"
+    },
+    {
+      "number": 33,
+      "title": "fix(tamam): provide feedback for whitespace-only names",
+      "draft": true,
+      "head_sha": "add4ce94d1bb4a9b6ea25fffe4014c5fdfaec7fd",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/33"
+    },
+    {
+      "number": 32,
+      "title": "docs(workflow): refresh safe agent runbook and original batch tracking",
+      "draft": true,
+      "head_sha": "adc79cd76e47f6f9a9f700a251d81f3f9de7bb94",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/32"
+    },
+    {
+      "number": 31,
+      "title": "ci(preflight): refresh AI-agent repository guardrails on current main",
+      "draft": true,
+      "head_sha": "7b7ba636a116574ef22df1783f1de69540ebc7d8",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/31"
+    },
+    {
+      "number": 29,
+      "title": "chore(governance): add repository issue, PR, ADR and versioning templates",
+      "draft": true,
+      "head_sha": "d33e5dea8660ea25a5f16da86e4c028acf3be57c",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/29"
+    },
+    {
+      "number": 28,
+      "title": "fix(security): isolate finance roles from workflow control plane",
+      "draft": true,
+      "head_sha": "e1a49fd4c842c3d0bbafd1ec547d1f320930eefc",
+      "base_ref": "feat/coden-enterprise-skills-library-v1",
+      "base_sha": "2c775421baa89a5dc89d34a2777d90dad4690a8f",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/28"
+    },
+    {
+      "number": 27,
+      "title": "docs(audit): add CODEN GitHub master audit baseline",
+      "draft": true,
+      "head_sha": "83e03a7a0497d0b7317217a8019fba5d4c0ee4ae",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/27"
+    },
+    {
+      "number": 26,
+      "title": "Add CODEN Enterprise Skills Library v1.0",
+      "draft": true,
+      "head_sha": "2c775421baa89a5dc89d34a2777d90dad4690a8f",
+      "base_ref": "main",
+      "base_sha": "8bd7db90e58f9a3515612354bf56f00a27b4f0ef",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/26"
+    },
+    {
+      "number": 24,
+      "title": "Add safe ChatGPT + AI agent operating runbook",
+      "draft": true,
+      "head_sha": "f641e8a32feabb214e83696170548000f585fd44",
+      "base_ref": "main",
+      "base_sha": "9ec8ca2eb0c1a80eaa6bd22624f04201b88d4185",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/24"
+    },
+    {
+      "number": 22,
+      "title": "ci: add fast AI-agent preflight guardrails",
+      "draft": true,
+      "head_sha": "8cbade3f5e832bd9c974a09f207edc949e7621dc",
+      "base_ref": "main",
+      "base_sha": "9ec8ca2eb0c1a80eaa6bd22624f04201b88d4185",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/22"
+    },
+    {
+      "number": 20,
+      "title": "docs: add traceable workflow for the original 31 implementation batches",
+      "draft": true,
+      "head_sha": "7e8ad8e646035a6094a0c9e6fbc9e08b0045e822",
+      "base_ref": "main",
+      "base_sha": "9ec8ca2eb0c1a80eaa6bd22624f04201b88d4185",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/20"
+    },
+    {
+      "number": 15,
+      "title": "Document a mobile-only free AI agent setup path",
+      "draft": true,
+      "head_sha": "9f946cff8aa71f2d0f674346ae15ffc4258b008a",
+      "base_ref": "main",
+      "base_sha": "2d89a6223de823ba5f65521a3f56cf9c214db0f8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/15"
+    },
+    {
+      "number": 14,
+      "title": "Add mobile-only free AI agent setup guide",
+      "draft": false,
+      "head_sha": "5880397ccea3583cfcf12167191b1800cff7eb9b",
+      "base_ref": "main",
+      "base_sha": "2d89a6223de823ba5f65521a3f56cf9c214db0f8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/14"
+    },
+    {
+      "number": 13,
+      "title": "Harden Tamam demo session persistence and clearing",
+      "draft": false,
+      "head_sha": "a90b6839538c84cf534b15a45e1faba2fd9d5d17",
+      "base_ref": "main",
+      "base_sha": "2d89a6223de823ba5f65521a3f56cf9c214db0f8",
+      "category": "OTHER_BACKLOG_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/13"
+    },
+    {
+      "number": 10,
+      "title": "Add guarded AI coding agent quickstart",
+      "draft": true,
+      "head_sha": "c47aa3e8f9144f79f9285d378d4992c0d232a7d4",
+      "base_ref": "main",
+      "base_sha": "2d89a6223de823ba5f65521a3f56cf9c214db0f8",
+      "category": "REUSE_CANDIDATE_REVIEW",
+      "url": "https://github.com/Mohamedalhindawan/coden-national-dpi/pull/10"
+    }
+  ]
+}
