@@ -22,7 +22,7 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(status, 'awaiting_human_review')
         events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
         self.assertEqual([e['role'] for e in events], ['orchestrator', 'coding', 'qa', 'orchestrator'])
-        self.assertEqual(events[2]['passed'], 3)
+        self.assertEqual(events[2]['passed'], 4)
         self.assertIn('COUNT', (directory/'candidate-1.sql').read_text())
         self.assertNotEqual(directory, self.execute()[0])
 
@@ -32,6 +32,12 @@ class FactoryTests(unittest.TestCase):
             with self.subTest(sql=sql), self.assertRaises((ValueError, sqlite3.Error)):
                 QAAgent().check(sql)
 
+    def test_build_summary_rejects_ordering_by_count(self):
+        query = ('SELECT status, COUNT(*) AS total FROM builds '
+                 'GROUP BY status ORDER BY total ASC, status ASC')
+        with self.assertRaisesRegex(ValueError, 'wrong result'):
+            QAAgent().check(query)
+
     def test_retries_retain_failed_candidate(self):
         coder = Mock(spec=CodingAgent)
         coder.mode = 'simulation'
@@ -40,6 +46,57 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(status, 'awaiting_human_review')
         self.assertTrue((directory/'candidate-2.sql').exists())
         self.assertIn('wrong result', (directory/'events.jsonl').read_text())
+
+    def test_supplied_sql_does_not_repeat_a_rejected_candidate(self):
+        import subprocess
+        import sys
+
+        cmd = [sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+               '--attempts', '2', '--output', str(self.root)]
+        sql = b'SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY status DESC'
+        result = subprocess.run(cmd, input=sql, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        response = json.loads(result.stdout)
+        self.assertEqual(response['status'], 'failed')
+        directory = Path(response['directory'])
+        events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
+        self.assertEqual([e['reason'] for e in events if e['role'] == 'qa'], ['wrong result'])
+        self.assertEqual((directory/'candidate-1.sql').read_bytes(), sql)
+        self.assertFalse((directory/'candidate-2.sql').exists())
+
+    def test_supplied_sql_does_not_retry_invalid_cached_input(self):
+        from io import BytesIO
+        from ai_factory.phase_zero import SuppliedSql
+
+        for candidate in (b'', b'x' * 4097, b'\xff'):
+            with self.subTest(size=len(candidate)):
+                directory, status = self.execute(coder=SuppliedSql(BytesIO(candidate)), attempts=2)
+                self.assertEqual(status, 'failed')
+                events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
+                failures = [event for event in events if event['role'] == 'coding' and event['status'] == 'failed']
+                self.assertEqual(len(failures), 1)
+                self.assertFalse(list(directory.glob('*.sql')))
+
+    def test_supplied_sql_retries_when_sqlite_is_temporarily_unavailable(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from ai_factory.phase_zero import SuppliedSql
+
+        connect = sqlite3.connect
+        calls = 0
+
+        def connect_after_first_attempt(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise sqlite3.OperationalError('temporary database failure')
+            return connect(*args, **kwargs)
+
+        coder = SuppliedSql(BytesIO(CodingAgent().write().encode()))
+        with patch('ai_factory.phase_zero.sqlite3.connect', side_effect=connect_after_first_attempt):
+            directory, status = self.execute(coder=coder, attempts=2)
+        self.assertEqual(status, 'awaiting_human_review')
+        self.assertTrue((directory/'candidate-2.sql').exists())
 
     def test_attempt_limit(self):
         coder = Mock(spec=CodingAgent)
@@ -94,6 +151,37 @@ class FactoryTests(unittest.TestCase):
         with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
             main(['--task', str(self.root/'absent')])
         self.assertEqual(error.exception.code, 2)
+
+    def test_sql_stdin_runs_supplied_bytes_through_factory(self):
+        import subprocess
+        import sys
+
+        sql = b'SELECT status, COUNT(*) AS total FROM builds GROUP BY status ORDER BY status ASC;\n'
+        cmd = [sys.executable, '-m', 'ai_factory.phase_zero', '--output', str(self.root), '--sql-stdin']
+        for candidate, expected in [(sql, 'awaiting_human_review'), (b'SELECT status FROM builds', 'failed'),
+                                    (b' ' * 4097, 'failed'), (b'\xff', 'failed')]:
+            with self.subTest(status=expected, size=len(candidate)):
+                result = subprocess.run(cmd, input=candidate, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, int(expected == 'failed'), result.stderr)
+                response = json.loads(result.stdout)
+                self.assertEqual(response['status'], expected)
+                path = Path(response['directory'])
+                events = [json.loads(line) for line in (path/'events.jsonl').read_text().splitlines()]
+                self.assertEqual({event['mode'] for event in events}, {'supplied-sql'})
+                if expected == 'awaiting_human_review':
+                    self.assertEqual((path/'candidate-1.sql').read_bytes(), sql)
+                    self.assertEqual(events[2]['passed'], 4)
+                elif len(candidate) > 4096 or candidate == b'\xff':
+                    self.assertFalse((path/'candidate-1.sql').exists())
+
+    def test_sql_stdin_and_remote_artifact_are_mutually_exclusive(self):
+        import subprocess
+        import sys
+
+        result = subprocess.run([sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+                                 '--codex-artifact', 's', 't'], input=b'', capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b'not allowed with argument', result.stderr)
 
     def test_sdk_artifact_flow_without_network(self):
         try:
