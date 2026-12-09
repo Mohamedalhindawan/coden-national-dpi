@@ -1,0 +1,81 @@
+{
+  "id": "CODEN-EVIDENCE-COPIES-08",
+  "title": "Estimate missing copies of synthetic evidence",
+  "description": "Return two exact keys artifacts_below_target and copies_to_add for a list of nonnegative integer copy counts. Set artifacts_below_target = 0 and copies_to_add = 0 before the loop. For each count in value: if count is less than 2, increase artifacts_below_target by 1 and increase copies_to_add by (2 - count). Both increments belong inside that same if statement. After the entire loop, return a dictionary mapping the two keys to those two variables. Always return that dictionary, even for an empty list. There are no other keys.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": [],
+      "expected": {
+        "artifacts_below_target": 0,
+        "copies_to_add": 0
+      }
+    },
+    {
+      "input": [
+        0,
+        1,
+        2
+      ],
+      "expected": {
+        "artifacts_below_target": 2,
+        "copies_to_add": 3
+      }
+    },
+    {
+      "input": [
+        1,
+        1,
+        4
+      ],
+      "expected": {
+        "artifacts_below_target": 2,
+        "copies_to_add": 2
+      }
+    }
+  ],
+  "review_cases": [
+    {
+      "input": [
+        0,
+        0,
+        0,
+        3
+      ],
+      "expected": {
+        "artifacts_below_target": 3,
+        "copies_to_add": 6
+      }
+    },
+    {
+      "input": [
+        8,
+        2,
+        2
+      ],
+      "expected": {
+        "artifacts_below_target": 0,
+        "copies_to_add": 0
+      }
+    },
+    {
+      "input": [
+        3,
+        1,
+        0,
+        2,
+        1,
+        5
+      ],
+      "expected": {
+        "artifacts_below_target": 3,
+        "copies_to_add": 4
+      }
+    }
+  ]
+}

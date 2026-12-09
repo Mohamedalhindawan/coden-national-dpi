@@ -1,0 +1,110 @@
+name: CODEN evidence-copy planner on local Qwen
+on:
+  pull_request:
+    types: [synchronize]
+    paths: ['.github/workflows/factory-evidence-copies-qwen.yml']
+permissions: {}
+jobs:
+  evidence-copies:
+    if: >-
+      github.repository == 'Mohamedalhindawan/coden-national-dpi' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.number == 237 &&
+      github.head_ref == 'pilot/qwen-evidence-copies-20261209' &&
+      github.base_ref == 'feat/factory-queue-summary-qwen-20261203' &&
+      github.event.before == '7ffe7bff6aeaa246435c9510711abf6716634164' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      CODEN_REQUIRE_SANDBOX: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7ffe7bff6aeaa246435c9510711abf6716634164
+          persist-credentials: false
+      - name: Set up Python runtime
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Prepare pinned bubblewrap sandbox and static lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes --no-deps --only-binary=:all: -r ai_factory/locks/review-linux-x86_64.txt -r ai_factory/locks/ci-build.txt
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 -o bubblewrap.tar.xz https://github.com/containers/bubblewrap/releases/download/v0.12.0/bubblewrap-0.12.0.tar.xz
+          echo "9760d007363e3abba7c747489910f9f82d9fca53ba3bd3282e396fa3c97a3314  bubblewrap.tar.xz" | sha256sum --check
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 -o libcap.deb https://security.ubuntu.com/ubuntu/pool/main/libc/libcap2/libcap-dev_2.44-1ubuntu0.22.04.3_amd64.deb
+          echo "5c733a6f0d9e438763ab123e15b26113efc391ced3a785e20e8723c5b354aefc  libcap.deb" | sha256sum --check
+          dpkg-deb -x libcap.deb headers
+          export PKG_CONFIG_PATH="$PWD/headers/usr/lib/x86_64-linux-gnu/pkgconfig"
+          export CFLAGS="-I$PWD/headers/usr/include"
+          export LDFLAGS="-L$PWD/headers/usr/lib/x86_64-linux-gnu"
+          tar -xf bubblewrap.tar.xz
+          meson setup bwrap-build bubblewrap-0.12.0 -Dman=disabled -Dselinux=disabled -Dtests=false -Dbash_completion=disabled -Dzsh_completion=disabled --wrap-mode=nodownload
+          meson compile -C bwrap-build bwrap
+          echo "$RUNNER_TEMP/bwrap-build" >> "$GITHUB_PATH"
+      - name: Fetch official hash-pinned llama.cpp and Qwen GGUF
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          # This is a public GitHub release, not an install shell script.
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 10 --max-time 120 \
+            -o llama-b12600-bin-ubuntu-x64.tar.gz \
+            https://github.com/ggml-org/llama.cpp/releases/download/b12600/llama-b12600-bin-ubuntu-x64.tar.gz
+          echo "da524c71f9dd09913df29264bb7229b99a2de82d8a26e6902e6921d413560d6d  llama-b12600-bin-ubuntu-x64.tar.gz" | sha256sum --check
+          # Exact immutable model revision, SHA matches ai_factory/local_coder.py.
+          curl --fail --silent --show-error --location --retry 2 --connect-timeout 15 --max-time 240 \
+            -o qwen2.5-coder-0.5b-instruct-q4_k_m.gguf \
+            "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/ebb2015119c907b064c512bf053e945850b5875f/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf?download=true"
+          echo "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32  qwen2.5-coder-0.5b-instruct-q4_k_m.gguf" | sha256sum --check
+      - name: Run the bounded factory with pinned local Qwen weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python -m unittest discover -s tests -p test_factory_evidence_copies_task.py
+          mkdir -m 0700 "$RUNNER_TEMP/coden-model-run"
+          if ! python -m ai_factory.project --task ai_factory/examples/factory-evidence-copies-qwen.json \
+            --local-model "$RUNNER_TEMP/llama-b12600-bin-ubuntu-x64.tar.gz" "$RUNNER_TEMP/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf" \
+            --output "$RUNNER_TEMP/coden-model-run" > "$RUNNER_TEMP/coden-result.json"; then
+            python -m ai_factory.factory_failure_diagnostic --result "$RUNNER_TEMP/coden-result.json" --root "$RUNNER_TEMP/coden-model-run"
+            exit 1
+          fi
+          python -m ai_factory.free_cpu_receipt --result "$RUNNER_TEMP/coden-result.json" --root "$RUNNER_TEMP/coden-model-run" \
+            --summary "$RUNNER_TEMP/coden-model-summary.json" --export-dir "$RUNNER_TEMP/coden-reviewed-artifact"
+      - name: Check the reviewed package on additional synthetic inputs and retain its bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          from ai_factory import project
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "coden-reviewed-artifact"
+          package = root / "candidate.pyz"
+          receipt = json.loads((root / "model_receipt.json").read_text())
+          assert receipt["task_id"] == "CODEN-EVIDENCE-COPIES-08"
+          assert receipt["paid_calls"] == 0 and receipt["release_authorized"] is False
+          assert receipt["verified_cases"] == receipt["independent_review_cases"] == 3
+          assert package.stat().st_size <= 16384 and project.digest(package) == receipt["artifact_sha256"]
+          outcomes = []
+          for counts in ([7] * 40, [0, 2, 1, 5] * 24, [0] * 87 + [1] * 12):
+              deficits = [max(0, 2 - copies) for copies in counts]
+              expected = {"artifacts_below_target": sum(n > 0 for n in deficits), "copies_to_add": sum(deficits)}
+              actual = project.execute(package, counts)
+              assert actual == expected and all(type(n) is int for n in actual.values())
+              outcomes.append({"input_size": len(counts), "result": actual})
+          assert project.digest(package) == receipt["artifact_sha256"]
+          print("CODEN_MODEL_RESULT " + json.dumps({"receipt": receipt, "additional_cases": outcomes}, sort_keys=True))
+          print("CODEN_REVIEW_PACKAGE " + base64.b64encode(package.read_bytes()).decode("ascii"))
+          PY
