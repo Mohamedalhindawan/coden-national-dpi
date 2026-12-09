@@ -107,6 +107,10 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
             # SDK errors may include request details. Only emit fixed diagnostics.
             reason = 'wrong result' if type(exc) is ValueError and exc.args == ('wrong result',) else type(exc).__name__
             record(role, 'failed', attempt=attempt, reason=reason)
+            if (type(coder) is SuppliedSql and role == 'coding'
+                    and coder.raw is not None and isinstance(exc, ValueError)):
+                # Cached empty, oversized or invalid UTF-8 input cannot change on retry.
+                break
             if fixed_sql_review and role == 'qa' and isinstance(exc, ValueError):
                 # The same bytes would fail the same built-in acceptance check again.
                 break
