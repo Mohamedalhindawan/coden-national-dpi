@@ -45,6 +45,8 @@ class QAAgent:
         ([], []),
         (['queued'], [('queued', 1)]),
         (['queued', 'failed', 'queued', 'done'], [('done', 1), ('failed', 1), ('queued', 2)]),
+        (['done', 'queued', 'failed', 'done', 'queued', 'done'],
+         [('done', 3), ('failed', 1), ('queued', 2)]),
     )
 
     def check(self, query):

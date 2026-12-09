@@ -22,7 +22,7 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(status, 'awaiting_human_review')
         events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
         self.assertEqual([e['role'] for e in events], ['orchestrator', 'coding', 'qa', 'orchestrator'])
-        self.assertEqual(events[2]['passed'], 3)
+        self.assertEqual(events[2]['passed'], 4)
         self.assertIn('COUNT', (directory/'candidate-1.sql').read_text())
         self.assertNotEqual(directory, self.execute()[0])
 
@@ -31,6 +31,12 @@ class FactoryTests(unittest.TestCase):
                     "ATTACH DATABASE '/tmp/out' AS data", 'SELECT randomblob(1000000)']:
             with self.subTest(sql=sql), self.assertRaises((ValueError, sqlite3.Error)):
                 QAAgent().check(sql)
+
+    def test_build_summary_rejects_ordering_by_count(self):
+        query = ('SELECT status, COUNT(*) AS total FROM builds '
+                 'GROUP BY status ORDER BY total ASC, status ASC')
+        with self.assertRaisesRegex(ValueError, 'wrong result'):
+            QAAgent().check(query)
 
     def test_retries_retain_failed_candidate(self):
         coder = Mock(spec=CodingAgent)
@@ -113,7 +119,7 @@ class FactoryTests(unittest.TestCase):
                 self.assertEqual({event['mode'] for event in events}, {'supplied-sql'})
                 if expected == 'awaiting_human_review':
                     self.assertEqual((path/'candidate-1.sql').read_bytes(), sql)
-                    self.assertEqual(events[2]['passed'], 3)
+                    self.assertEqual(events[2]['passed'], 4)
                 elif len(candidate) > 4096 or candidate == b'\xff':
                     self.assertFalse((path/'candidate-1.sql').exists())
 
