@@ -64,6 +64,19 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual((directory/'candidate-1.sql').read_bytes(), sql)
         self.assertFalse((directory/'candidate-2.sql').exists())
 
+    def test_supplied_sql_does_not_retry_invalid_cached_input(self):
+        from io import BytesIO
+        from ai_factory.phase_zero import SuppliedSql
+
+        for candidate in (b'', b'x' * 4097, b'\xff'):
+            with self.subTest(size=len(candidate)):
+                directory, status = self.execute(coder=SuppliedSql(BytesIO(candidate)), attempts=2)
+                self.assertEqual(status, 'failed')
+                events = [json.loads(line) for line in (directory/'events.jsonl').read_text().splitlines()]
+                failures = [event for event in events if event['role'] == 'coding' and event['status'] == 'failed']
+                self.assertEqual(len(failures), 1)
+                self.assertFalse(list(directory.glob('*.sql')))
+
     def test_supplied_sql_retries_when_sqlite_is_temporarily_unavailable(self):
         from io import BytesIO
         from unittest.mock import patch
