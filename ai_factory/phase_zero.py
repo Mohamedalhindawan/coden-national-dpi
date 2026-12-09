@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import json
 import re
 import sqlite3
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,6 +21,21 @@ class CodingAgent:
 
     def write(self):
         return 'SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY status;\n'
+
+
+class SuppliedSql:
+    mode = 'supplied-sql'
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.raw = None
+
+    def write(self):
+        if self.raw is None:
+            self.raw = self.stream.read(MAX_BYTES + 1)
+        if not 0 < len(self.raw) <= MAX_BYTES:
+            raise ValueError('invalid candidate size')
+        return self.raw.decode('utf-8')
 
 
 class QAAgent:
@@ -100,7 +116,10 @@ def main(argv=None):
     parser.add_argument('--task', type=Path, default=EXAMPLE)
     parser.add_argument('--output', type=Path, help='Existing parent directory (default: system temp)')
     parser.add_argument('--attempts', type=int, choices=(1, 2), default=1)
-    parser.add_argument('--codex-artifact', nargs=2, metavar=('SESSION', 'TURN'),
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--sql-stdin', action='store_true',
+                        help='Review a UTF-8 SQL candidate from standard input (4096 bytes maximum)')
+    source.add_argument('--codex-artifact', nargs=2, metavar=('SESSION', 'TURN'),
                         help='Read an existing Codex artifact via the Agents API')
     args = parser.parse_args(argv)
     try:
@@ -110,6 +129,8 @@ def main(argv=None):
             with OpenAI(max_retries=0, timeout=15.0) as client:
                 result = run(task, args.output, attempts=args.attempts,
                              coder=CodexArtifact(client, *args.codex_artifact))
+        elif args.sql_stdin:
+            result = run(task, args.output, attempts=args.attempts, coder=SuppliedSql(sys.stdin.buffer))
         else:
             result = run(task, args.output, attempts=args.attempts)
     except Exception as exc:

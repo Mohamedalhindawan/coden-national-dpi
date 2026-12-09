@@ -95,6 +95,37 @@ class FactoryTests(unittest.TestCase):
             main(['--task', str(self.root/'absent')])
         self.assertEqual(error.exception.code, 2)
 
+    def test_sql_stdin_runs_supplied_bytes_through_factory(self):
+        import subprocess
+        import sys
+
+        sql = b'SELECT status, COUNT(*) AS total FROM builds GROUP BY status ORDER BY status ASC;\n'
+        cmd = [sys.executable, '-m', 'ai_factory.phase_zero', '--output', str(self.root), '--sql-stdin']
+        for candidate, expected in [(sql, 'awaiting_human_review'), (b'SELECT status FROM builds', 'failed'),
+                                    (b' ' * 4097, 'failed'), (b'\xff', 'failed')]:
+            with self.subTest(status=expected, size=len(candidate)):
+                result = subprocess.run(cmd, input=candidate, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, int(expected == 'failed'), result.stderr)
+                response = json.loads(result.stdout)
+                self.assertEqual(response['status'], expected)
+                path = Path(response['directory'])
+                events = [json.loads(line) for line in (path/'events.jsonl').read_text().splitlines()]
+                self.assertEqual({event['mode'] for event in events}, {'supplied-sql'})
+                if expected == 'awaiting_human_review':
+                    self.assertEqual((path/'candidate-1.sql').read_bytes(), sql)
+                    self.assertEqual(events[2]['passed'], 3)
+                elif len(candidate) > 4096 or candidate == b'\xff':
+                    self.assertFalse((path/'candidate-1.sql').exists())
+
+    def test_sql_stdin_and_remote_artifact_are_mutually_exclusive(self):
+        import subprocess
+        import sys
+
+        result = subprocess.run([sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+                                 '--codex-artifact', 's', 't'], input=b'', capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b'not allowed with argument', result.stderr)
+
     def test_sdk_artifact_flow_without_network(self):
         try:
             from openai import OpenAI
