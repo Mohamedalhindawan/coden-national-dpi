@@ -118,6 +118,42 @@ class FactoryTests(unittest.TestCase):
                 coder.write.assert_not_called()
                 self.assertFalse((directory / 'summary.json').exists())
 
+    def test_job_assessment_cli(self):
+        import subprocess
+        import sys
+
+        path = self.root / 'assessment.json'
+        report = dict(scope='EXPECTED_JOB_METADATA_ONLY', results={'a': 'failed', 'b': 'success'},
+                      unexpected_job_records=0, state='INCOMPLETE',
+                      runtime_authorized=False, release_authorized=False)
+        cmd = [sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+               '--job-assessment', str(path), '--output', str(self.root)]
+        for changes in ({}, {'results': {'a': 'missing'}}, {'results': {'a': 'ambiguous'}},
+                        {'results': {'a': 'unknown'}}, {'unexpected_job_records': 1},
+                        {'results': {}}, {'runtime_authorized': True}, {'release_authorized': True},
+                        {'state': 'EXPECTED_JOBS_SUCCEEDED'}):
+            with self.subTest(changes=changes):
+                path.write_text(json.dumps(dict(report, **changes)), encoding='utf-8')
+                result = subprocess.run(cmd, input=CodingAgent().write().encode(),
+                                        capture_output=True, timeout=10)
+                if changes:
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, b'')
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    response = json.loads(result.stdout)
+                    self.assertEqual(response['status'], 'awaiting_human_review')
+                    summary = Path(response['directory']) / 'summary.json'
+                    self.assertEqual(json.loads(summary.read_text()), {'failure': 1, 'success': 1})
+
+    def test_duplicate_assessment_fields_rejected(self):
+        from ai_factory.phase_zero import assessment_statuses
+
+        path = self.root / 'duplicate.json'
+        path.write_text('{"results":{"a":"failed","a":"success"}}', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'duplicate assessment field'):
+            assessment_statuses(path)
+
     def test_attempt_limit(self):
         coder = Mock(spec=CodingAgent)
         coder.mode = 'simulation'

@@ -141,11 +141,46 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
     return directory, 'failed'
 
 
+def assessment_statuses(path):
+    """Import only aggregate-safe status labels from a CODEN Cloud MCP assessment."""
+    with path.open('rb') as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('oversized assessment')
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError('duplicate assessment field')
+        return fields
+
+    report = json.loads(raw, object_pairs_hook=unique_fields)
+    if (not isinstance(report, dict) or report.get('scope') != 'EXPECTED_JOB_METADATA_ONLY'
+            or report.get('runtime_authorized') is not False
+            or report.get('release_authorized') is not False
+            or type(report.get('unexpected_job_records')) is not int
+            or report['unexpected_job_records'] != 0):
+        raise ValueError('invalid assessment')
+    results = report.get('results')
+    if not isinstance(results, dict) or not 1 <= len(results) <= 100:
+        raise ValueError('invalid job count')
+    labels = {'failed': 'failure', 'success': 'success', 'pending': 'pending', 'skipped': 'skipped'}
+    statuses = []
+    for name, result in results.items():
+        if not name.strip() or not isinstance(result, str) or result not in labels:
+            raise ValueError('unresolved job record')
+        statuses.append(labels[result])
+    state = 'EXPECTED_JOBS_SUCCEEDED' if all(s == 'success' for s in statuses) else 'INCOMPLETE'
+    if report.get('state') != state:
+        raise ValueError('inconsistent assessment')
+    return statuses
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', type=Path, default=EXAMPLE)
     parser.add_argument('--output', type=Path, help='Existing parent directory (default: system temp)')
     parser.add_argument('--attempts', type=int, choices=(1, 2), default=1)
+    parser.add_argument('--job-assessment', type=Path, help='CODEN Cloud MCP expected-job JSON for SQL QA')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--sql-stdin', action='store_true',
                         help='Review a UTF-8 SQL candidate from standard input (4096 bytes maximum)')
@@ -154,6 +189,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         task = json.loads(args.task.read_text(encoding='utf-8'))
+        if args.job_assessment is not None:
+            if not args.sql_stdin or not isinstance(task, dict) or 'sample_statuses' in task:
+                parser.error('--job-assessment requires --sql-stdin and no inline sample')
+            task['sample_statuses'] = assessment_statuses(args.job_assessment)
         if args.codex_artifact:
             from openai import OpenAI
             with OpenAI(max_retries=0, timeout=15.0) as client:

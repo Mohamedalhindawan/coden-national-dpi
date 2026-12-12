@@ -42,3 +42,13 @@ python -m ai_factory.phase_zero --codex-artifact SESSION_ID TURN_ID
 ## تقرير حالات البناء التجريبية
 
 مع `--sql-stdin` يمكن إضافة `"sample_statuses": ["success", "failure", "success"]` إلى ملف المهمة الاصطناعية وتمريره عبر `--task`. يقبل الحقل حتى 100 حالة من `success` و`failure` و`skipped` و`cancelled` و`pending`. يقارن المصنع ناتج الاستعلام بعدّ مستقل، ثم يحفظ الأعداد في `summary.json` داخل مجلد المراجعة. القائمة الفارغة تنتج `{}`.
+
+## تلخيص تقييم مهام GitHub
+
+حدّد أسماء المهام المتوقعة من تعريف سير العمل مسبقًا. احفظ نتيجة `assess_expected_jobs` من CODEN Cloud MCP في ملف JSON، ثم شغّل الأمر التالي.
+
+```sh
+python -m ai_factory.phase_zero --sql-stdin --job-assessment assessment.json < report.sql
+```
+
+يستورد المصنع حالات المهام فقط ويحوّل `failed` إلى `failure`. يُرفض التقرير عند وجود مهام غائبة أو ملتبسة أو زائدة أو مجهولة، أو عند تعارض حالة التقرير مع نتائجه. يقتصر الإدخال على 100 مهمة و64 كيلوبايت. يتحقق المشغّل من مصدر التقرير ورقم التشغيل قبل الاستيراد. نجاح المراجعة يعني صحة العدّ حتى إذا فشلت بعض المهام.
