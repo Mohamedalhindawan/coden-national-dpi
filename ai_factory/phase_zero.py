@@ -141,14 +141,27 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
     return directory, 'failed'
 
 
-def assessment_statuses(path):
+def assessment_statuses(path, pin=None):
     """Import only aggregate-safe status labels from a CODEN Cloud MCP assessment."""
     with path.open('rb') as stream:
         raw = stream.read(65537)
     if len(raw) > 65536:
         raise ValueError('oversized assessment')
     report = json.loads(raw, object_pairs_hook=unique_fields)
-    if (not isinstance(report, dict) or report.get('scope') != 'EXPECTED_JOB_METADATA_ONLY'
+    if not isinstance(report, dict):
+        raise ValueError('invalid report')
+    scope = 'EXPECTED_JOB_METADATA_ONLY'
+    if pin is not None:
+        scope = 'PINNED_RUN_METADATA_ONLY'
+        run, sha, attempt = pin
+        if (not re.fullmatch(r'[a-f0-9]{40}', sha) or report.get('head_sha') != sha
+                or report.get('state') != 'EXPECTED_JOBS_SUCCEEDED'):
+            raise ValueError('invalid pinned run')
+        for field, expected in (('run_id', run), ('run_attempt', attempt)):
+            if (not re.fullmatch(r'[1-9][0-9]*', expected)
+                    or type(report.get(field)) is not int or str(report[field]) != expected):
+                raise ValueError('invalid run identity')
+    if (report.get('scope') != scope
             or report.get('runtime_authorized') is not False
             or report.get('release_authorized') is not False
             or type(report.get('unexpected_job_records')) is not int
@@ -175,6 +188,8 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, help='Existing parent directory (default: system temp)')
     parser.add_argument('--attempts', type=int, choices=(1, 2), default=1)
     parser.add_argument('--job-assessment', type=Path, help='CODEN Cloud MCP expected-job JSON for SQL QA')
+    parser.add_argument('--job-pin', nargs=3, metavar=('RUN_ID', 'HEAD_SHA', 'ATTEMPT'),
+                        help='Require a matching successful pinned job assessment')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--sql-stdin', action='store_true',
                         help='Review a UTF-8 SQL candidate from standard input (4096 bytes maximum)')
@@ -183,10 +198,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         task = json.loads(args.task.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
+        if args.job_pin and args.job_assessment is None:
+            parser.error('--job-pin requires --job-assessment')
         if args.job_assessment is not None:
             if not args.sql_stdin or not isinstance(task, dict) or 'sample_statuses' in task:
                 parser.error('--job-assessment requires --sql-stdin and no inline sample')
-            task['sample_statuses'] = assessment_statuses(args.job_assessment)
+            task['sample_statuses'] = assessment_statuses(args.job_assessment, args.job_pin)
         if args.codex_artifact:
             from openai import OpenAI
             with OpenAI(max_retries=0, timeout=15.0) as client:

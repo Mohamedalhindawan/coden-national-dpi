@@ -146,6 +146,27 @@ class FactoryTests(unittest.TestCase):
                     summary = Path(response['directory']) / 'summary.json'
                     self.assertEqual(json.loads(summary.read_text()), {'failure': 1, 'success': 1})
 
+    def test_pinned_assessment_requires_matching_run_commit_and_attempt(self):
+        from ai_factory.phase_zero import assessment_statuses
+
+        path = self.root / 'pinned.json'
+        pin = ('10', 'a' * 40, '1')
+        report = dict(scope='PINNED_RUN_METADATA_ONLY', run_id=10, head_sha=pin[1],
+                      run_attempt=1, results={'contract-tests': 'success'},
+                      unexpected_job_records=0, state='EXPECTED_JOBS_SUCCEEDED',
+                      runtime_authorized=False, release_authorized=False)
+        path.write_text(json.dumps(report))
+        self.assertEqual(assessment_statuses(path, pin), ['success'])
+        with self.assertRaises(ValueError):
+            assessment_statuses(path)
+        for changes in (dict(run_id=11), dict(head_sha='b' * 40), dict(run_attempt=2),
+                        dict(run_attempt=True), dict(scope='EXPECTED_JOB_METADATA_ONLY'),
+                        dict(state='INCOMPLETE'), dict(unexpected_job_records=1),
+                        dict(results={'contract-tests': 'failed'})):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                path.write_text(json.dumps(dict(report, **changes)))
+                assessment_statuses(path, pin)
+
     def test_duplicate_task_fields_rejected_before_sql(self):
         import subprocess
         import sys
