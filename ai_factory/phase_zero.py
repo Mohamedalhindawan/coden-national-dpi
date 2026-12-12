@@ -188,7 +188,13 @@ def report_statuses(report, pin):
     return statuses
 
 
-def import_assessments(path, pins):
+def import_assessments(path, pins, *, factory_pr=False):
+    required = {}
+    if factory_pr:
+        profile = read_assessment(Path(__file__).with_name('factory_pr_checks.json'))
+        required = profile['workflows'].copy()
+        if not pins or len(pins) != len(required) or len(pins) < 2:
+            raise ValueError('incomplete factory PR pins')
     if not pins or len(pins) == 1:
         return assessment_statuses(path, pins[0] if pins else None)
     if (len(pins) > 100 or len({pin[0] for pin in pins}) != len(pins)
@@ -200,6 +206,13 @@ def import_assessments(path, pins):
     statuses = []
     for report, pin in zip(reports, pins):
         statuses.extend(report_statuses(report, pin))
+        if factory_pr:
+            workflow = report.get('workflow_path')
+            if (report.get('repository') != profile['repository']
+                    or report.get('event') != profile['event']
+                    or not isinstance(workflow, str) or workflow not in required
+                    or set(report['results']) != set(required.pop(workflow))):
+                raise ValueError('unexpected factory PR workflow or jobs')
         if len(statuses) > 100:
             raise ValueError('too many jobs')
     return statuses
@@ -211,6 +224,8 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, help='Existing parent directory (default: system temp)')
     parser.add_argument('--attempts', type=int, choices=(1, 2), default=1)
     parser.add_argument('--job-assessment', type=Path, help='CODEN Cloud MCP expected-job JSON for SQL QA')
+    parser.add_argument('--factory-pr', action='store_true',
+                        help='Require all workflows in the CODEN three-check PR profile')
     parser.add_argument('--job-pin', action='append', nargs=3, metavar=('RUN_ID', 'HEAD_SHA', 'ATTEMPT'),
                         help='Repeat in report order for distinct successful runs on one commit')
     source = parser.add_mutually_exclusive_group()
@@ -221,12 +236,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         task = json.loads(args.task.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
-        if args.job_pin and args.job_assessment is None:
-            parser.error('--job-pin requires --job-assessment')
+        if (args.factory_pr or args.job_pin) and args.job_assessment is None:
+            parser.error('--factory-pr and --job-pin require --job-assessment')
         if args.job_assessment is not None:
             if not args.sql_stdin or not isinstance(task, dict) or 'sample_statuses' in task:
                 parser.error('--job-assessment requires --sql-stdin and no inline sample')
-            task['sample_statuses'] = import_assessments(args.job_assessment, args.job_pin)
+            task['sample_statuses'] = import_assessments(args.job_assessment, args.job_pin, factory_pr=args.factory_pr)
         if args.codex_artifact:
             from openai import OpenAI
             with OpenAI(max_retries=0, timeout=15.0) as client:
