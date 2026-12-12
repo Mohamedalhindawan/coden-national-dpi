@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
-from .review_queue import prepare_review_queue
+from .review_queue import prepare_review_queue, unique_fields
 
 EXAMPLE = Path(__file__).with_name("examples") / "status-counts.json"
 LIMIT = 16384
@@ -422,7 +422,7 @@ def main():
     )
     args = parser.parse_args()
     try:
-        task = json.loads(read_text(args.task, 32768))
+        task = json.loads(read_text(args.task, 32768), object_pairs_hook=unique_fields)
         work, status = run(
             task, args.output, args.source, local_assets=args.local_model
         )
