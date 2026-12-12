@@ -142,12 +142,18 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
 
 
 def assessment_statuses(path, pin=None):
-    """Import only aggregate-safe status labels from a CODEN Cloud MCP assessment."""
+    return report_statuses(read_assessment(path), pin)
+
+
+def read_assessment(path):
     with path.open('rb') as stream:
         raw = stream.read(65537)
     if len(raw) > 65536:
         raise ValueError('oversized assessment')
-    report = json.loads(raw, object_pairs_hook=unique_fields)
+    return json.loads(raw, object_pairs_hook=unique_fields)
+
+
+def report_statuses(report, pin):
     if not isinstance(report, dict):
         raise ValueError('invalid report')
     scope = 'EXPECTED_JOB_METADATA_ONLY'
@@ -182,14 +188,31 @@ def assessment_statuses(path, pin=None):
     return statuses
 
 
+def import_assessments(path, pins):
+    if not pins or len(pins) == 1:
+        return assessment_statuses(path, pins[0] if pins else None)
+    if (len(pins) > 100 or len({pin[0] for pin in pins}) != len(pins)
+            or len({pin[1] for pin in pins}) != 1):
+        raise ValueError('expected distinct runs on one commit')
+    reports = read_assessment(path)
+    if not isinstance(reports, list) or len(reports) != len(pins):
+        raise ValueError('incomplete run batch')
+    statuses = []
+    for report, pin in zip(reports, pins):
+        statuses.extend(report_statuses(report, pin))
+        if len(statuses) > 100:
+            raise ValueError('too many jobs')
+    return statuses
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', type=Path, default=EXAMPLE)
     parser.add_argument('--output', type=Path, help='Existing parent directory (default: system temp)')
     parser.add_argument('--attempts', type=int, choices=(1, 2), default=1)
     parser.add_argument('--job-assessment', type=Path, help='CODEN Cloud MCP expected-job JSON for SQL QA')
-    parser.add_argument('--job-pin', nargs=3, metavar=('RUN_ID', 'HEAD_SHA', 'ATTEMPT'),
-                        help='Require a matching successful pinned job assessment')
+    parser.add_argument('--job-pin', action='append', nargs=3, metavar=('RUN_ID', 'HEAD_SHA', 'ATTEMPT'),
+                        help='Repeat in report order for distinct successful runs on one commit')
     source = parser.add_mutually_exclusive_group()
     source.add_argument('--sql-stdin', action='store_true',
                         help='Review a UTF-8 SQL candidate from standard input (4096 bytes maximum)')
@@ -203,7 +226,7 @@ def main(argv=None):
         if args.job_assessment is not None:
             if not args.sql_stdin or not isinstance(task, dict) or 'sample_statuses' in task:
                 parser.error('--job-assessment requires --sql-stdin and no inline sample')
-            task['sample_statuses'] = assessment_statuses(args.job_assessment, args.job_pin)
+            task['sample_statuses'] = import_assessments(args.job_assessment, args.job_pin)
         if args.codex_artifact:
             from openai import OpenAI
             with OpenAI(max_retries=0, timeout=15.0) as client:

@@ -167,6 +167,26 @@ class FactoryTests(unittest.TestCase):
                 path.write_text(json.dumps(dict(report, **changes)))
                 assessment_statuses(path, pin)
 
+    def test_batch_pins_are_distinct_ordered_and_atomic(self):
+        from ai_factory.phase_zero import import_assessments
+
+        path = self.root / 'batch.json'
+        pins = [('10', 'a' * 40, '1'), ('11', 'a' * 40, '2')]
+        first = dict(scope='PINNED_RUN_METADATA_ONLY', run_id=10, head_sha=pins[0][1],
+                     run_attempt=1, results={'build': 'success'}, unexpected_job_records=0,
+                     state='EXPECTED_JOBS_SUCCEEDED', runtime_authorized=False, release_authorized=False)
+        second = dict(first, run_id=11, run_attempt=2)
+        path.write_text(json.dumps([first, second]))
+        self.assertEqual(import_assessments(path, pins), ['success', 'success'])
+        for reports, expected in [
+                ([first], pins), ([second, first], pins), ([first, first], pins[:1] * 2),
+                ([first, dict(second, run_attempt=1)], pins),
+                ([first, dict(second, head_sha='b' * 40)], [pins[0], ('11', 'b' * 40, '2')]),
+                ([first, dict(second, results={str(i): 'success' for i in range(100)})], pins)]:
+            path.write_text(json.dumps(reports))
+            with self.assertRaises(ValueError):
+                import_assessments(path, expected)
+
     def test_duplicate_task_fields_rejected_before_sql(self):
         import subprocess
         import sys
