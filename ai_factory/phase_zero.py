@@ -141,18 +141,19 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
     return directory, 'failed'
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('duplicate JSON field')
+    return fields
+
+
 def assessment_statuses(path):
     """Import only aggregate-safe status labels from a CODEN Cloud MCP assessment."""
     with path.open('rb') as stream:
         raw = stream.read(65537)
     if len(raw) > 65536:
         raise ValueError('oversized assessment')
-    def unique_fields(pairs):
-        fields = dict(pairs)
-        if len(fields) != len(pairs):
-            raise ValueError('duplicate assessment field')
-        return fields
-
     report = json.loads(raw, object_pairs_hook=unique_fields)
     if (not isinstance(report, dict) or report.get('scope') != 'EXPECTED_JOB_METADATA_ONLY'
             or report.get('runtime_authorized') is not False
@@ -188,7 +189,7 @@ def main(argv=None):
                         help='Read an existing Codex artifact via the Agents API')
     args = parser.parse_args(argv)
     try:
-        task = json.loads(args.task.read_text(encoding='utf-8'))
+        task = json.loads(args.task.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
         if args.job_assessment is not None:
             if not args.sql_stdin or not isinstance(task, dict) or 'sample_statuses' in task:
                 parser.error('--job-assessment requires --sql-stdin and no inline sample')
