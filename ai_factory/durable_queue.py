@@ -49,7 +49,13 @@ class DurableQueue:
     @staticmethod
     def _now(value):
         now = time.time() if value is None else value
-        if type(now) not in (int, float) or not math.isfinite(now) or now < 0:
+        if type(now) not in (int, float):
+            raise ValueError('invalid timestamp')
+        try:
+            valid = math.isfinite(now) and now >= 0
+        except OverflowError:
+            valid = False
+        if not valid:
             raise ValueError('invalid timestamp')
         return float(now)
 

@@ -116,5 +116,26 @@ class DurableQueueTests(unittest.TestCase):
         self.assertFalse(final['execution_authorized'])
 
 
+    def test_unrepresentable_timestamps_rejected_without_mutation(self):
+        self.enqueue()
+        lease = self.queue.claim('worker_a', now=1000, lease_seconds=30)
+        self.enqueue('waiting')
+        before = self.path.read_bytes()
+        for stamp in (10**400, -10**400):
+            operations = (
+                lambda: self.queue.claim('worker_b', now=stamp),
+                lambda: self.queue.heartbeat('sample_task', lease['lease_token'], now=stamp),
+                lambda: self.queue.finish('sample_task', lease['lease_token'], 'blocked', now=stamp),
+                lambda: self.queue.recover_expired(now=stamp),
+            )
+            for index, operation in enumerate(operations):
+                with self.subTest(sign=stamp > 0, operation=index):
+                    with self.assertRaises(ValueError):
+                        operation()
+                    self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.queue.read('sample_task')['status'], 'leased')
+        self.assertEqual(self.queue.read('waiting')['status'], 'queued')
+
+
 if __name__ == '__main__':
     unittest.main()

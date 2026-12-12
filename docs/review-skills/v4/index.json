@@ -1,0 +1,44 @@
+{
+  "status": "REVIEW_ONLY_NOT_ACTIVE",
+  "source_commit": "62db59828dfa68d01188b3ecac634933955ed323",
+  "skills": [
+    {
+      "name": "factory-adopt-first-gate",
+      "path": "docs/review-skills/v4/factory-adopt-first-gate/SKILL.md",
+      "source": ".github/skills/factory-adopt-first-gate/SKILL.md",
+      "status": "historical_review_required"
+    },
+    {
+      "name": "factory-batch-intake",
+      "path": "docs/review-skills/v4/factory-batch-intake/SKILL.md",
+      "source": ".github/skills/factory-batch-intake/SKILL.md",
+      "status": "historical_review_required"
+    },
+    {
+      "name": "factory-independent-review",
+      "path": "docs/review-skills/v4/factory-independent-review/SKILL.md",
+      "source": ".github/skills/factory-independent-review/SKILL.md",
+      "status": "historical_review_required"
+    },
+    {
+      "name": "factory-pr-stack-recovery",
+      "path": "docs/review-skills/v4/factory-pr-stack-recovery/SKILL.md",
+      "source": ".github/skills/factory-pr-stack-recovery/SKILL.md",
+      "status": "historical_review_required"
+    },
+    {
+      "name": "factory-sandbox-preflight",
+      "path": "docs/review-skills/v4/factory-sandbox-preflight/SKILL.md",
+      "source": ".github/skills/factory-sandbox-preflight/SKILL.md",
+      "status": "historical_review_required"
+    },
+    {
+      "name": "factory-tdd-multifile",
+      "path": "docs/review-skills/v4/factory-tdd-multifile/SKILL.md",
+      "source": ".github/skills/factory-tdd-multifile/SKILL.md",
+      "status": "historical_review_required"
+    }
+  ],
+  "execution_authorized": false,
+  "release_authorized": false
+}

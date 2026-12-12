@@ -21,3 +21,11 @@ class BudgetGuardTests(unittest.TestCase):
                         {"approved": True, "estimated_usd": 0, "max_usd": 0}):
             with self.subTest(request=request):
                 self.assertFalse(authorize_run(request)["allowed"])
+
+    def test_unrepresentable_integer_budget_is_rejected_without_crashing(self):
+        for estimate, ceiling in ((10**400, 1), (0, 10**400), (-10**400, 1)):
+            with self.subTest(estimate=estimate, ceiling=ceiling):
+                self.assertEqual(authorize_run({"approved": True,
+                                                "estimated_usd": estimate,
+                                                "max_usd": ceiling}),
+                                 {"allowed": False, "reason": "invalid_budget"})
