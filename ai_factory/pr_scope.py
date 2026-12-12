@@ -85,15 +85,50 @@ def analyze(snapshot, *, review_tasks=False):
     return result
 
 
+def compare(snapshot):
+    """Check selected PR file records against independent head tree exports."""
+    result = analyze(snapshot, review_tasks=True)
+    heads = snapshot['head_trees']
+    tasks = result['review_tasks']
+    if not isinstance(heads, dict) or set(heads) != {str(t['number']) for t in tasks}:
+        raise ValueError('tree selection mismatch')
+    pulls = {pr['number']: pr for pr in snapshot['pulls']}
+    for task in tasks:
+        number = task['number']
+        tree = heads[str(number)]
+        if tree['head'] != task['head'] or not isinstance(tree['blobs'], dict):
+            raise ValueError('stale head')
+        task['tree_sha'] = sha(tree['tree_sha'])
+        blobs = tree['blobs']
+        for item in pulls[number]['files']:
+            path = item['filename']
+            if item['status'] == 'removed':
+                if path in blobs:
+                    raise ValueError('removed file present')
+            elif sha(item['sha']) != blobs.get(path):
+                raise ValueError('head blob mismatch')
+        comparisons = []
+        for path in task['compare_paths']:
+            before = sha(snapshot['blobs'][path]) if path in snapshot['blobs'] else None
+            after = sha(blobs[path]) if path in blobs else None
+            state = ('absent_both' if before is after is None else 'equal' if before == after else 'head_only' if before is None
+                     else 'main_only' if after is None else 'different')
+            comparisons.append(dict(path=path, main_blob=before, head_blob=after, state=state))
+        task['comparisons'] = comparisons
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('snapshot', type=Path)
     parser.add_argument('--review-tasks', action='store_true',
                         help='Include pinned read-only comparisons without selected path overlaps')
+    parser.add_argument('--compare', action='store_true',
+                        help='Require matching head tree exports and compare selected blobs')
     args = parser.parse_args()
     try:
         data = json.loads(args.snapshot.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
-        result = analyze(data, review_tasks=args.review_tasks)
+        result = compare(data) if args.compare else analyze(data, review_tasks=args.review_tasks)
     except (OSError, KeyError, TypeError, ValueError, RecursionError):
         parser.exit(2, 'Invalid PR snapshot or incomplete file records\n')
     print(json.dumps(result, sort_keys=True))
