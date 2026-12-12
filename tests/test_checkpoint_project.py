@@ -54,6 +54,26 @@ class CheckpointProjectTests(unittest.TestCase):
         runner.assert_not_called()
         self.assertFalse(self.store.exists())
 
+    def test_invalid_cli_input_does_not_reserve_task_id(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+
+        path = self.root / "task.json"
+        args = ["--task", str(path), "--output-root", str(self.root),
+                "--store", str(self.store), "--branch", self.branch, "--commit", self.commit]
+        raw = json.dumps(self.task)
+        with patch.object(project, "run", return_value=(self.root, "blocked")) as runner, \
+                redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+            for invalid in ('{"id":"other",' + raw[1:], " " * 32768 + raw, "[" * 4000 + "]" * 4000):
+                path.write_text(invalid, encoding="utf-8")
+                self.assertEqual(checkpoint_project.main(args), 2)
+                runner.assert_not_called()
+                self.assertFalse(self.store.exists())
+            path.write_text(raw, encoding="utf-8")
+            self.assertEqual(checkpoint_project.main(args), 1)
+            self.assertEqual(checkpoint_project.main(args), 2)
+            runner.assert_called_once()
+
     def test_existing_journal_prevents_reexecution(self):
         with patch.object(project, "run", return_value=(self.root / "work", "blocked")) as runner:
             self.launch()
