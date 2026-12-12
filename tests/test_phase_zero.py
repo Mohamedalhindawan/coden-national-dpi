@@ -187,6 +187,32 @@ class FactoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 import_assessments(path, expected)
 
+    def test_factory_pr_checks_are_independent_of_supplied_runs(self):
+        from ai_factory.phase_zero import import_assessments
+
+        path = self.root / 'reports.json'
+        pins = [(str(i), 'a' * 40, '1') for i in range(1, 4)]
+        checks = [('prototype-checks', 'contract-tests'),
+                  ('ai-factory-intake-dry-run', 'synthetic-intake'),
+                  ('factory-dependency-review', 'dependency-review / review')]
+        reports = [dict(scope='PINNED_RUN_METADATA_ONLY', run_id=i, run_attempt=1,
+                        repository='Mohamedalhindawan/coden-national-dpi', event='pull_request',
+                        workflow_path=f'.github/workflows/{name}.yml', head_sha='a' * 40,
+                        results={job: 'success'}, unexpected_job_records=0,
+                        state='EXPECTED_JOBS_SUCCEEDED', runtime_authorized=False,
+                        release_authorized=False) for i, (name, job) in enumerate(checks, 1)]
+        path.write_text(json.dumps(reports))
+        self.assertEqual(import_assessments(path, pins, factory_pr=True), ['success'] * 3)
+        for count in (1, 2):
+            path.write_text(json.dumps(reports[:count]))
+            with self.assertRaises(ValueError):
+                import_assessments(path, pins[:count], factory_pr=True)
+        for change in [dict(repository='other'), dict(event='push'), dict(results={'other': 'success'}),
+                       dict(workflow_path=reports[0]['workflow_path'], results=reports[0]['results'])]:
+            path.write_text(json.dumps(reports[:2] + [dict(reports[2], **change)]))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                import_assessments(path, pins, factory_pr=True)
+
     def test_duplicate_task_fields_rejected_before_sql(self):
         import subprocess
         import sys

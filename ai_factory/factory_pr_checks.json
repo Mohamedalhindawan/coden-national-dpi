@@ -1,0 +1,9 @@
+{
+  "repository": "Mohamedalhindawan/coden-national-dpi",
+  "event": "pull_request",
+  "workflows": {
+    ".github/workflows/prototype-checks.yml": ["contract-tests"],
+    ".github/workflows/ai-factory-intake-dry-run.yml": ["synthetic-intake"],
+    ".github/workflows/factory-dependency-review.yml": ["dependency-review / review"]
+  }
+}
