@@ -44,7 +44,7 @@ def main(argv=None):
     parser.add_argument("--source", type=Path, help="Optional reviewed local transform(value) source")
     args = parser.parse_args(argv)
     try:
-        task = json.loads(args.task.read_text(encoding="utf-8"))
+        task = project.read_task(args.task)
         result = run_with_checkpoint(task, args.output_root, args.store, branch=args.branch,
                                      commit=args.commit, source_path=args.source)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:

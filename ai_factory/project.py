@@ -62,6 +62,10 @@ def read_text(path, limit):
     return raw.decode("utf-8")
 
 
+def read_task(path):
+    return json.loads(read_text(path, 32768), object_pairs_hook=unique_fields)
+
+
 def valid(task):
     if not isinstance(task, dict) or len(encoded(task)) > 32768:
         return False
@@ -422,7 +426,7 @@ def main():
     )
     args = parser.parse_args()
     try:
-        task = json.loads(read_text(args.task, 32768), object_pairs_hook=unique_fields)
+        task = read_task(args.task)
         work, status = run(
             task, args.output, args.source, local_assets=args.local_model
         )
