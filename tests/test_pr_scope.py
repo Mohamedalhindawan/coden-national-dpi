@@ -37,3 +37,26 @@ class ScopeTests(unittest.TestCase):
                       (pr(1, 'same', sha=None),)]:
             with self.assertRaises(ValueError):
                 self.review(*items)
+
+    def test_review_tasks_hold_stacked_overlaps_and_skip_matching_blobs(self):
+        scoped = pr(3, 'different')
+        scoped['files'].extend(pr(4, 'existing')['files'])
+        scoped['changed_files'] = 2
+        data = dict(main='b' * 40, blobs={'existing': 'c' * 40},
+                    pulls=[pr(1, 'same'), dict(pr(2, 'same'), base='feature'), scoped])
+        result = analyze(data, review_tasks=True)
+        self.assertEqual(result['held_overlaps'], [1])
+        self.assertEqual([t['number'] for t in result['review_tasks']], [3])
+        task = result['review_tasks'][0]
+        self.assertEqual(task['compare_paths'], ['different'])
+        self.assertFalse(task['execution_authorized'])
+        self.assertEqual(task['main'], data['main'])
+        self.assertEqual(task['head'], scoped['head'])
+
+    def test_review_task_includes_rename_origin_and_removed_paths(self):
+        data = dict(main='b' * 40, blobs={'old': 'c' * 40},
+                    pulls=[pr(1, 'new', status='renamed', previous_filename='old'),
+                           pr(2, 'deleted', status='removed')])
+        result = analyze(data, review_tasks=True)
+        self.assertEqual([t['compare_paths'] for t in result['review_tasks']],
+                         [['new', 'old'], ['deleted']])
