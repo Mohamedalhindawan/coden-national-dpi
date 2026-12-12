@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -78,3 +79,13 @@ class ManifestTests(unittest.TestCase):
                 result = self.run_monitor([expected], [actual], retained=data)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertEqual(json.loads(result.stdout)['results'][0]['status'], 'AVAILABLE')
+
+    def test_expiry_warning_keeps_stdout_machine_readable(self):
+        expected = {'id': 7, 'name': 'evidence', 'digest': 'sha256:'+'a'*64, 'size': 42}
+        expiry = datetime.now(timezone.utc) + timedelta(hours=24)
+        actual = {'id': 7, 'name': 'evidence', 'digest': expected['digest'],
+                  'size_in_bytes': 42, 'expired': False, 'expires_at': expiry.isoformat()}
+        result = self.run_monitor([expected], [actual])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['results'][0]['status'], 'EXPIRING')
+        self.assertIn('::warning::Artifact 7 expires within 48 hours', result.stderr)

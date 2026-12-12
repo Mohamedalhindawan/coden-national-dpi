@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -97,7 +98,7 @@ def main():
                       'release_authorized': False, 'results': rows}, indent=2))
     for row in rows:
         if row['status'] == 'EXPIRING':
-            print('::warning::Artifact %d expires within 48 hours' % row['id'])
+            print('::warning::Artifact %d expires within 48 hours' % row['id'], file=sys.stderr)
     return int(any(r['status'] not in ('AVAILABLE', 'EXPIRING')
                    or (args.retained_dir is not None and r['retained_copy'] != 'VERIFIED')
                    for r in rows))
