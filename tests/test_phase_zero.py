@@ -146,12 +146,27 @@ class FactoryTests(unittest.TestCase):
                     summary = Path(response['directory']) / 'summary.json'
                     self.assertEqual(json.loads(summary.read_text()), {'failure': 1, 'success': 1})
 
+    def test_duplicate_task_fields_rejected_before_sql(self):
+        import subprocess
+        import sys
+
+        path = self.root / 'task.json'
+        task = EXAMPLE.read_text(encoding='utf-8').lstrip()
+        path.write_text('{"sample_statuses":["failure"],"sample_statuses":["success"],'
+                        + task[1:], encoding='utf-8')
+        result = subprocess.run([sys.executable, '-m', 'ai_factory.phase_zero', '--sql-stdin',
+                                 '--task', str(path), '--output', str(self.root)],
+                                input=CodingAgent().write().encode(), capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b'')
+        self.assertEqual(list(self.root.glob('coden-run-*')), [])
+
     def test_duplicate_assessment_fields_rejected(self):
         from ai_factory.phase_zero import assessment_statuses
 
         path = self.root / 'duplicate.json'
         path.write_text('{"results":{"a":"failed","a":"success"}}', encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'duplicate assessment field'):
+        with self.assertRaisesRegex(ValueError, 'duplicate JSON field'):
             assessment_statuses(path)
 
     def test_attempt_limit(self):
