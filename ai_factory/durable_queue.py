@@ -98,11 +98,11 @@ class DurableQueue:
 
     def claim(self, worker_id, *, now=None, lease_seconds=60):
         checkpoint._id(worker_id)
-        stamp = self._now(now)
         self._duration(lease_seconds)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
+                stamp = self._now(now)
                 row = db.execute("SELECT task_id FROM tasks WHERE status='queued' "
                                  'ORDER BY created_at,task_id LIMIT 1').fetchone()
                 if row is None:
@@ -118,13 +118,13 @@ class DurableQueue:
 
     def heartbeat(self, task_id, lease_token, *, now=None, extend_seconds=60):
         checkpoint._id(task_id)
-        stamp = self._now(now)
         self._duration(extend_seconds)
         if not isinstance(lease_token, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_token):
             raise ValueError('invalid lease token')
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
+                stamp = self._now(now)
                 cur = db.execute("UPDATE tasks SET lease_until=MAX(lease_until,?),updated_at=? "
                                  "WHERE task_id=? AND status='leased' AND lease_token=? AND lease_until>=?",
                                  (stamp + extend_seconds, stamp, task_id, lease_token, stamp))
@@ -135,7 +135,6 @@ class DurableQueue:
 
     def finish(self, task_id, lease_token, outcome, *, now=None):
         checkpoint._id(task_id)
-        stamp = self._now(now)
         if outcome not in OUTCOMES:
             raise ValueError('not a permitted queue outcome')
         if not isinstance(lease_token, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_token):
@@ -143,6 +142,7 @@ class DurableQueue:
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
+                stamp = self._now(now)
                 cur = db.execute('UPDATE tasks SET status=?,lease_token=NULL,lease_until=NULL, '
                                  'next_action=?,updated_at=? WHERE task_id=? AND status=? '
                                  'AND lease_token=? AND lease_until>=?',
@@ -155,10 +155,10 @@ class DurableQueue:
 
     def recover_expired(self, *, now=None):
         """Quarantine expired leases for human inspection; NEVER re-enqueue."""
-        stamp = self._now(now)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
+                stamp = self._now(now)
                 count = db.execute("UPDATE tasks SET status='needs_review',lease_token=NULL,"
                                    "lease_until=NULL,next_action='inspect_last_run',updated_at=? "
                                    "WHERE status='leased' AND lease_until<?", (stamp, stamp)).rowcount
