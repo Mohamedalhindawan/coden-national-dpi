@@ -136,6 +136,37 @@ class DurableQueueTests(unittest.TestCase):
         self.assertEqual(self.queue.read('sample_task')['status'], 'leased')
         self.assertEqual(self.queue.read('waiting')['status'], 'queued')
 
+    def test_lease_clock_sampled_after_writer_lock(self):
+        from unittest.mock import patch
+
+        self.enqueue()
+        clock = [1000]
+        connect = self.queue._connect
+
+        def delayed_connect():
+            db = connect()
+
+            def advance(statement):
+                if statement == 'BEGIN IMMEDIATE':
+                    clock[0] += 2
+
+            db.set_trace_callback(advance)
+            return db
+
+        with patch.object(self.queue, '_connect', delayed_connect), \
+                patch.object(durable_queue.time, 'time', lambda: clock[0]):
+            lease = self.queue.claim('worker_a', lease_seconds=1)
+            self.assertEqual(lease['lease_until'], 1003)
+            token = lease['lease_token']
+            with self.assertRaises(ValueError):
+                self.queue.heartbeat('sample_task', token)
+            clock[0] = 1003
+            with self.assertRaises(ValueError):
+                self.queue.finish('sample_task', token, 'awaiting_human_review')
+            clock[0] = 1003
+            self.assertEqual(self.queue.recover_expired(), 1)
+            self.assertEqual(self.queue.read('sample_task')['status'], 'needs_review')
+
 
 if __name__ == '__main__':
     unittest.main()
