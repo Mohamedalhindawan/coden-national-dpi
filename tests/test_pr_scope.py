@@ -1,6 +1,6 @@
 import unittest
 
-from ai_factory.pr_scope import analyze
+from ai_factory.pr_scope import analyze, compare
 
 
 def pr(n, path, **change):
@@ -60,3 +60,26 @@ class ScopeTests(unittest.TestCase):
         result = analyze(data, review_tasks=True)
         self.assertEqual([t['compare_paths'] for t in result['review_tasks']],
                          [['new', 'old'], ['deleted']])
+
+    def test_compare_rechecks_matching_paths_and_rejects_stale_heads(self):
+        item = pr(1, 'new')
+        item['files'] += pr(2, 'existing')['files']
+        item['changed_files'] = 2
+        tree = dict(head=item['head'], tree_sha='e' * 40,
+                    blobs={'new': 'c' * 40, 'existing': 'c' * 40})
+        data = dict(main='b' * 40, blobs={'existing': 'c' * 40},
+                    pulls=[item], head_trees={'1': tree})
+        task = compare(data)['review_tasks'][0]
+        self.assertEqual(task['comparisons'][0]['state'], 'head_only')
+        for bad in [{}, {'1': dict(tree, head='f' * 40)},
+                    {'1': dict(tree, blobs={'new': 'c' * 40})}]:
+            with self.assertRaises(ValueError):
+                compare(dict(data, head_trees=bad))
+
+    def test_compare_rename_and_changed_content(self):
+        item = pr(1, 'new', status='renamed', previous_filename='old')
+        tree = dict(head=item['head'], tree_sha='e' * 40, blobs={'new': 'c' * 40})
+        data = dict(main='b' * 40, blobs={'old': 'd' * 40, 'new': 'a' * 40},
+                    pulls=[item], head_trees={'1': tree})
+        rows = compare(data)['review_tasks'][0]['comparisons']
+        self.assertEqual([row['state'] for row in rows], ['different', 'main_only'])
