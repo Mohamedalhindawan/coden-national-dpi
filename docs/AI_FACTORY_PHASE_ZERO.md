@@ -38,3 +38,7 @@ python -m ai_factory.phase_zero --codex-artifact SESSION_ID TURN_ID
 يستخدم المحوّل واجهتي سرد الملفات وقراءة محتواها في SDK. يتحقق من الدورة والمسار ويعيد فحص المحتوى محلياً. اختبار SDK يستخدم نقل HTTP وهمياً داخل العملية. إنشاء جلسة أو بدء دورة مدفوعة غير متاح في هذه المرحلة. لم يُختبر الوصول إلى حساب حي. لتوسعة المصنع، يمكن تمرير وكيل برمجة يوفّر `mode` و`write()` أو وكيل QA يوفّر `check(query)` إلى `run`.
 
 [دليل OpenAI الرسمي لملفات الجلسات](https://developers.openai.com/api/docs/guides/agents-api/environments/files)
+
+## تقرير حالات البناء التجريبية
+
+مع `--sql-stdin` يمكن إضافة `"sample_statuses": ["success", "failure", "success"]` إلى ملف المهمة الاصطناعية وتمريره عبر `--task`. يقبل الحقل حتى 100 حالة من `success` و`failure` و`skipped` و`cancelled` و`pending`. يقارن المصنع ناتج الاستعلام بعدّ مستقل، ثم يحفظ الأعداد في `summary.json` داخل مجلد المراجعة. القائمة الفارغة تنتج `{}`.

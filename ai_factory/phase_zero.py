@@ -1,6 +1,7 @@
 """Phase 0 factory. Run python -m ai_factory.phase_zero --help."""
 
 import argparse
+from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
 import json
@@ -49,21 +50,27 @@ class QAAgent:
          [('done', 3), ('failed', 1), ('queued', 2)]),
     )
 
-    def check(self, query):
+    def check(self, query, *, sample=None):
         if not query or len(query.encode()) > MAX_BYTES:
             raise ValueError('invalid candidate size')
         tokens = re.findall(r'[a-zA-Z]+|[^\s]', query)
         if any(t.lower() not in self.vocabulary and t not in '(),*;' for t in tokens):
             raise ValueError('unsupported SQL token')
-        for statuses, expected in self.cases:
+        cases = list(self.cases)
+        if sample is not None:
+            cases.append((sample, sorted(Counter(sample).items())))
+        for statuses, expected in cases:
             with closing(sqlite3.connect(':memory:')) as db:
                 db.execute('CREATE TABLE builds(status TEXT)')
                 db.executemany('INSERT INTO builds VALUES (?)', [(s,) for s in statuses])
                 db.execute('PRAGMA query_only=ON')
                 db.set_progress_handler(lambda: 1, 10000)
-                if db.execute(query).fetchmany(len(expected) + 1) != expected:
+                rows = db.execute(query).fetchmany(len(expected) + 1)
+                if rows != expected:
                     raise ValueError('wrong result')
-        return len(self.cases)
+        if sample is not None:
+            return len(cases), dict(rows)
+        return len(cases)
 
 
 def run(task, root, *, attempts=1, coder=None, qa=None):
@@ -88,6 +95,15 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
         record('orchestrator', 'blocked', reason='unsupported recipe or actions')
         return directory, 'blocked'
 
+    sample = task.get('sample_statuses')
+    if 'sample_statuses' in task:
+        allowed = ('success', 'failure', 'skipped', 'cancelled', 'pending')
+        if (not isinstance(sample, list) or len(sample) > 100
+                or any(item not in allowed for item in sample)
+                or type(qa) is not QAAgent or type(coder) is not SuppliedSql):
+            record('orchestrator', 'blocked', reason='invalid sample or unsupported source')
+            return directory, 'blocked'
+
     record('orchestrator', 'planned', task_id=task['id'], recipe='build-summary', steps=['coding', 'qa', 'human_review'],
            budget_usd=0, attempts=attempts, execution_authorized=False)
     fixed_sql_review = type(coder) is SuppliedSql and type(qa) is QAAgent
@@ -101,7 +117,11 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
             (directory / filename).write_text(query, encoding='utf-8')
             record(role, 'candidate', attempt=attempt, artifact=filename)
             role = 'qa'
-            passed = qa.check(query)
+            if sample is None:
+                passed = qa.check(query)
+            else:
+                passed, counts = qa.check(query, sample=sample)
+                (directory / 'summary.json').write_text(json.dumps(counts) + '\n', encoding='utf-8')
             record(role, 'passed', attempt=attempt, passed=passed)
         except Exception as exc:
             # SDK errors may include request details. Only emit fixed diagnostics.

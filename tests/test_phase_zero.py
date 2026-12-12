@@ -98,6 +98,26 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(status, 'awaiting_human_review')
         self.assertTrue((directory/'candidate-2.sql').exists())
 
+    def test_supplied_sql_reports_verified_synthetic_counts(self):
+        from io import BytesIO
+        from ai_factory.phase_zero import SuppliedSql
+
+        self.task['sample_statuses'] = ['failure', 'success', 'success']
+        directory, status = self.execute(coder=SuppliedSql(BytesIO(CodingAgent().write().encode())))
+        self.assertEqual(status, 'awaiting_human_review')
+        report = json.loads((directory / 'summary.json').read_text())
+        self.assertEqual(report, {'failure': 1, 'success': 2})
+
+    def test_invalid_sample_blocks_before_coding(self):
+        for sample in (None, 'success', ['unknown'], ['success'] * 101, [{}]):
+            with self.subTest(sample=type(sample)):
+                self.task['sample_statuses'] = sample
+                coder = Mock(mode='supplied-sql')
+                directory, status = self.execute(coder=coder)
+                self.assertEqual(status, 'blocked')
+                coder.write.assert_not_called()
+                self.assertFalse((directory / 'summary.json').exists())
+
     def test_attempt_limit(self):
         coder = Mock(spec=CodingAgent)
         coder.mode = 'simulation'
