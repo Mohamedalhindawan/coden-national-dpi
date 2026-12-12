@@ -73,13 +73,15 @@ def analyze(snapshot, *, review_tasks=False):
     if review_tasks:
         tasks, held = [], []
         for row in reviews:
-            if row['route'] != 'review_diff':
+            if row['route'] not in ('review_diff', 'verify_existing_content'):
                 continue
             n = row['number']
             if row['overlaps']:
                 held.append(n)
                 continue
-            tasks.append(dict(number=n, main=main, head=row['head'], compare_paths=compare[n],
+            paths_to_check = (sorted(scopes[n]) if row['route'] == 'verify_existing_content'
+                              else compare[n])
+            tasks.append(dict(number=n, main=main, head=row['head'], compare_paths=paths_to_check,
                               action='compare_content', execution_authorized=False))
         result.update(review_tasks=tasks, held_overlaps=held)
     return result
