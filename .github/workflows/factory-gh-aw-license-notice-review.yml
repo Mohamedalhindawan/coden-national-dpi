@@ -1,0 +1,105 @@
+name: CODEN gh-aw source notice acquisition review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/factory-gh-aw-license-notice-review.yml']
+permissions: {}
+jobs:
+  source-notices:
+    if: github.repository == 'Mohamedalhindawan/coden-national-dpi' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.number == 235 && github.head_ref == 'review/gh-aw-alternative-admission-20261205' && github.event.before == '006281353ddaf1979846d8eee414b4afe7bba214' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Acquire exact reviewed inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 "$RUNNER_TEMP/gh-aw-notice-evidence" "$RUNNER_TEMP/gh-aw-module-cache"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15893155885/zip" > "$RUNNER_TEMP/gh-aw-inventory.zip"
+          test "$(stat -c %s "$RUNNER_TEMP/gh-aw-inventory.zip")" = 15756
+          echo "99a22164a3778c6fd074c34487cae9d491e1a1beb1c44cebfb01710c23b68e00  $RUNNER_TEMP/gh-aw-inventory.zip" | sha256sum -c -
+          unzip -t "$RUNNER_TEMP/gh-aw-inventory.zip"
+          unzip -p "$RUNNER_TEMP/gh-aw-inventory.zip" module-reconciliation.json > "$RUNNER_TEMP/gh-aw-notice-evidence/module-inventory.json"
+      - name: Retrieve checksum-pinned module source notices, no builds
+        env:
+          GOTOOLCHAIN: local
+          GOENV: 'off'
+          GOWORK: 'off'
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOPRIVATE: ''
+          GONOSUMDB: ''
+          GONOPROXY: ''
+          GOVCS: '*:off'
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          cache="$RUNNER_TEMP/gh-aw-module-cache"
+          sudo mount -t tmpfs -o size=256m,nr_inodes=65536,noexec,nosuid,nodev,uid="$(id -u)",gid="$(id -g)",mode=0700 tmpfs "$cache"
+          export GOMODCACHE="$cache/modules" GOPATH="$cache/gopath" GOCACHE="$cache/build-cache"
+          cd "$cache"
+          python3 -I - <<'PY'
+          import hashlib,json,os,re,subprocess,zipfile
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          root=Path(os.environ["RUNNER_TEMP"])/"gh-aw-notice-evidence"
+          deps=json.loads((root/"module-inventory.json").read_text())["dependencies"]
+          assert len(deps)==66
+          def collect(d):
+              a=d.get("replacement",d)
+              n,v,h=a["module"],a["version"],a["checksum"]
+              assert re.fullmatch(r"[A-Za-z0-9._~/-]+",n) and re.fullmatch(r"v[0-9][A-Za-z0-9.+-]*",v)
+              row={"module":n,"version":v,"expected_h1":h,"notices":[]}
+              try:
+                  p=subprocess.run(["go","mod","download","-json",n+"@"+v],capture_output=True,text=True,timeout=75,check=False)
+                  result=json.loads(p.stdout)
+                  if p.returncode or result.get("Error") or result.get("Sum")!=h or result.get("Path")!=n or result.get("Version")!=v:
+                      row["status"]="SOURCE_CHECK_FAILED";return row
+                  zpath=Path(result["Zip"]).resolve()
+                  assert zpath.is_relative_to(Path(os.environ["GOMODCACHE"]).resolve())
+                  assert zpath.stat().st_size<=64*1024*1024
+                  row["zip_sha256"]=hashlib.file_digest(zpath.open("rb"),"sha256").hexdigest()
+                  folder=root/"notices"/hashlib.sha256((n+"@"+v).encode()).hexdigest()
+                  folder.mkdir(parents=True,exist_ok=True)
+                  prefix=n+"@"+v+"/"
+                  total=0
+                  with zipfile.ZipFile(zpath) as z:
+                      for info in z.infolist():
+                          if not info.filename.startswith(prefix):continue
+                          rel=info.filename[len(prefix):]
+                          if not re.fullmatch(r"(?:LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT|UNLICENSE)(?:[._-].*)?",Path(rel).name,re.I):continue
+                          if info.is_dir():continue
+                          total+=info.file_size
+                          if info.file_size>262144 or total>1048576:raise ValueError("notice cap exceeded")
+                          raw=z.read(info)
+                          key=hashlib.sha256(rel.encode()).hexdigest()
+                          (folder/key).write_bytes(raw)
+                          row["notices"].append({"path":rel,"file":str((folder/key).relative_to(root)),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+                  row["status"]="SOURCE_MATCH_NOTICES_FOUND" if row["notices"] else "NO_NOTICE_FOUND"
+              except (OSError,ValueError,KeyError,AssertionError,subprocess.TimeoutExpired,zipfile.BadZipFile):
+                  row["status"]="ACQUISITION_FAILED"
+              return row
+          with ThreadPoolExecutor(max_workers=3) as ex:
+              rows=list(ex.map(collect,deps))
+          report={"modules":len(rows),"source_matches":sum(x["status"] in ("SOURCE_MATCH_NOTICES_FOUND","NO_NOTICE_FOUND") for x in rows),"with_notices":sum(x["status"]=="SOURCE_MATCH_NOTICES_FOUND" for x in rows),"rows":rows,"legal_approved":False,"candidate_executed":False,"build_authorized":False,"release_authorized":False}
+          (root/"notice-review.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({k:v for k,v in report.items() if k!="rows"}))
+          if report["source_matches"]!=66 or report["with_notices"]!=66:raise SystemExit(1)
+          PY
+      - name: Remove isolated source cache
+        if: always()
+        run: |
+          if mountpoint -q "$RUNNER_TEMP/gh-aw-module-cache"; then sudo umount "$RUNNER_TEMP/gh-aw-module-cache"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: gh-aw-v1.4.6-source-notices-review
+          path: ${{ runner.temp }}/gh-aw-notice-evidence/
+          retention-days: 30
+          if-no-files-found: error
