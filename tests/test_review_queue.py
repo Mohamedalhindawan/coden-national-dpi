@@ -83,3 +83,25 @@ class ReviewQueueTests(unittest.TestCase):
         self.assertFalse(result['valid'])
         self.assertEqual(result['plans'], [])
         self.assertIn({'index': 0, 'reason': 'task id must be canonical (no surrounding whitespace)'}, result['errors'])
+
+    def test_cli_rejects_duplicate_fields_in_entire_batch(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        task = dict(id='T-1', title='Demo', description='Synthetic',
+                    data_classification='synthetic', requested_actions=['run_tests'],
+                    estimated_cost_usd=0)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'batch.json'
+            for field in ('"id":"original"', r'"\u0069d":"original"', '"estimated_cost_usd":1'):
+                with self.subTest(field=field):
+                    second = json.dumps(dict(task, id='T-2'))
+                    path.write_text('[' + json.dumps(task) + ',{' + field + ',' + second[1:] + ']',
+                                    encoding='utf-8')
+                    output = StringIO()
+                    with redirect_stdout(output):
+                        code = main([str(path), '--budget-usd', '0'])
+                    self.assertEqual(code, 1)
+                    result = json.loads(output.getvalue())
+                    self.assertFalse(result['valid'])
+                    self.assertEqual(result['plans'], [])

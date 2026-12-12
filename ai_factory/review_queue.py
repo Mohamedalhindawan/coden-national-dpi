@@ -9,6 +9,13 @@ from decimal import Decimal, InvalidOperation
 from .intake import make_execution_plan, validate_intake
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError('duplicate JSON field')
+    return fields
+
+
 def prepare_review_queue(tasks, budget_usd=None):
     if not isinstance(tasks, list) or not tasks:
         return {'valid': False, 'plans': [], 'errors': [{'index': None, 'reason': 'tasks must be a nonempty array'}]}
@@ -58,7 +65,7 @@ def main(argv=None):
     parser.add_argument('--budget-usd', help='Optional nonnegative batch estimate ceiling; requires estimated_cost_usd on every task')
     args = parser.parse_args(argv)
     try:
-        tasks = json.loads(Path(args.input).read_text(encoding='utf-8'))
+        tasks = json.loads(Path(args.input).read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
         result = prepare_review_queue(tasks, budget_usd=args.budget_usd)
     except (OSError, UnicodeError, ValueError) as exc:
         result = {'valid': False, 'plans': [], 'errors': [{'index': None, 'reason': type(exc).__name__}]}

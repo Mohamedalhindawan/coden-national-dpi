@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from .codex_artifact import CodexArtifact, MAX_BYTES
-from .review_queue import prepare_review_queue
+from .review_queue import prepare_review_queue, unique_fields
 
 EXAMPLE = Path(__file__).with_name('examples') / 'build-summary.json'
 
@@ -139,13 +139,6 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
         return directory, 'awaiting_human_review'
     record('orchestrator', 'failed')
     return directory, 'failed'
-
-
-def unique_fields(pairs):
-    fields = dict(pairs)
-    if len(fields) != len(pairs):
-        raise ValueError('duplicate JSON field')
-    return fields
 
 
 def assessment_statuses(path):
