@@ -20,6 +20,24 @@ class ProjectTests(unittest.TestCase):
             json.loads(line) for line in (run / "events.jsonl").read_text().splitlines()
         ]
 
+    def test_cli_rejects_duplicate_fields_before_planning(self):
+        import subprocess
+        import sys
+
+        path = self.root / "task.json"
+        raw = project.EXAMPLE.read_text(encoding="utf-8")
+        for field in ('"id":"original"', '"estimated_cost_usd":1', r'"\u0069d":"original"'):
+            with self.subTest(field=field):
+                path.write_text("{" + field + "," + raw.lstrip()[1:], encoding="utf-8")
+                result = subprocess.run(
+                    [sys.executable, "-m", "ai_factory.project", "--task", str(path),
+                     "--source", str(self.root / "absent.py"), "--output", str(self.root)],
+                    capture_output=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertEqual(list(self.root.iterdir()), [path])
+
     def test_policy_blocks_before_reading_code(self):
         for change in [
             {"estimated_cost_usd": 1},
