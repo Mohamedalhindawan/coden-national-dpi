@@ -13,12 +13,13 @@ def sha(value):
     return value
 
 
-def analyze(snapshot):
+def analyze(snapshot, *, review_tasks=False):
     main = sha(snapshot['main'])
     blobs = snapshot['blobs']
     if not isinstance(blobs, dict) or not blobs or not snapshot['pulls']:
         raise ValueError('missing snapshot')
     scopes, reviews, waves = {}, [], []
+    compare = {}
     for pr in sorted(snapshot['pulls'], key=lambda item: item['number']):
         number, files = pr['number'], pr['files']
         if (type(number) is not int or number <= 0 or number in scopes
@@ -26,6 +27,7 @@ def analyze(snapshot):
                 or len(files) != pr['changed_files'] or not isinstance(pr['base'], str) or not pr['base']):
             raise ValueError('duplicate PR or incomplete file list')
         paths, seen, matches = set(), set(), 0
+        different = set()
         for item in files:
             path, status = item['filename'], item['status']
             if not isinstance(path, str) or not path or path in seen:
@@ -37,11 +39,18 @@ def analyze(snapshot):
                 if not isinstance(old, str) or not old:
                     raise ValueError('missing rename origin')
                 paths.add(old)
+                different.update((old, path))
             elif status in ('added', 'modified'):
-                matches += sha(item['sha']) == blobs.get(path)
-            elif status != 'removed':
+                if sha(item['sha']) == blobs.get(path):
+                    matches += 1
+                else:
+                    different.add(path)
+            elif status == 'removed':
+                different.add(path)
+            else:
                 raise ValueError('unsupported change')
         scopes[number] = paths
+        compare[number] = sorted(different)
         if pr['base'] != 'main':
             route = 'check_base_branch'
         elif matches == len(files):
@@ -59,17 +68,32 @@ def analyze(snapshot):
     for row in reviews:
         n = row['number']
         row['overlaps'] = [k for k in scopes if k != n and scopes[n] & scopes[k]]
-    return dict(main=main, reviews=reviews, review_waves=waves,
-                execution_authorized=False, merge_authorized=False)
+    result = dict(main=main, reviews=reviews, review_waves=waves,
+                  execution_authorized=False, merge_authorized=False)
+    if review_tasks:
+        tasks, held = [], []
+        for row in reviews:
+            if row['route'] != 'review_diff':
+                continue
+            n = row['number']
+            if row['overlaps']:
+                held.append(n)
+                continue
+            tasks.append(dict(number=n, main=main, head=row['head'], compare_paths=compare[n],
+                              action='compare_content', execution_authorized=False))
+        result.update(review_tasks=tasks, held_overlaps=held)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('snapshot', type=Path)
+    parser.add_argument('--review-tasks', action='store_true',
+                        help='Include pinned read-only comparisons without selected path overlaps')
     args = parser.parse_args()
     try:
         data = json.loads(args.snapshot.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
-        result = analyze(data)
+        result = analyze(data, review_tasks=args.review_tasks)
     except (OSError, KeyError, TypeError, ValueError, RecursionError):
         parser.exit(2, 'Invalid PR snapshot or incomplete file records\n')
     print(json.dumps(result, sort_keys=True))
