@@ -34,3 +34,23 @@ Official upstream: https://github.com/tashfeenahmed/freellmapi (MIT; upstream st
 - [ ] Provider terms and data-handling reviewed
 - [ ] Local secrets and log redaction verified
 - [ ] Explicit human approval for any shared or production use
+
+## 12 December 2026 — alternate router qualification (proposed, disabled)
+
+Owner requested evaluation of FreeLLMAPI or OmniRoute. Prefer **OmniRoute as the next isolated candidate**, retaining FreeLLMAPI as a personal experiment only. Do not stack gateways or change the active model policy. This proposal supersedes the earlier preferred candidate only if approved; it does not admit a runtime.
+
+Source pins inspected:
+- [OmniRoute README](https://github.com/cheaper-inference/OmniRoute/blob/68b36bec98bfa031d391f89472a7f9b1d0182e0d/README.md), MIT metadata, default branch release/v3.8.56.
+- [OmniRoute app-server guide](https://github.com/cheaper-inference/OmniRoute/blob/68b36bec98bfa031d391f89472a7f9b1d0182e0d/docs/guides/CODEX-APP-SERVER-PROVIDER.md). Reject OAuth session replay and credential transfer; evaluate only official, authorized authentication in a separate host. No shared auth.json mount or proxy of signed-in account tokens for this pilot.
+- [FreeLLMAPI README](https://github.com/tashfeenahmed/freellmapi/blob/dc8228cd45f498ffe37f20920af480207cc3745e/README.md), MIT metadata, personal experimentation only.
+
+Existing offline preflight reused on main 8bf8bdb4d8465c89e456c928c886d63fad6133f3: router_preflight.py blob ad59b39700ab96a119ce0719dd6bc82334b64c02; router_smoke.py blob b139a37ee9b5c9d33565b355f2e50d21ef9ed30b. Both copied and independently git-hash checked before execution. Five cases observed with Python:
+- OmniRoute loopback port 20128, responses, synthetic-placeholder: exit 0.
+- FreeLLMAPI loopback port 3001, responses, synthetic-placeholder: exit 0.
+- Remote HTTPS endpoint: exit 1.
+- Empty model: exit 1.
+- Chat-only API style: exit 1.
+
+These are configuration-only results, not network, model, tool-call or provider availability tests. A placeholder is NOT a real model ID.
+
+Admission remains BLOCKED until a suitable authorized host, pinned reviewed runtime/dependency/license inventory, permitted provider account and actual zero-cost quota, privacy/terms review, isolated synthetic Responses streaming/tool-call test, bounded fallback, and independent evidence are available. Default deny all paid routes, token replay, public endpoints, credential harvesting, and quota evasion; never send repository or user data to an unapproved model. Prefer one authorized official integration. Do not modify #162 or dispatch SELF-001. No install, secrets, external model calls, paid API, CI behavior changes, deployment or runtime authorization in this review.
