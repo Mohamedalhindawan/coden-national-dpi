@@ -39,6 +39,30 @@ python -m ai_factory.phase_zero --codex-artifact SESSION_ID TURN_ID
 
 [دليل OpenAI الرسمي لملفات الجلسات](https://developers.openai.com/api/docs/guides/agents-api/environments/files)
 
+<a id="queued-review"></a>
+## مراجعة نتيجة جلسة Codex عبر الطابور
+
+استخدم مسارًا خاصًا بالمشغّل خارج المستودع، وتقارير المسارات الثلاثة الموضّحة أدناه. تحقّق من اسم فرع الطلب ونسخته وأرقام التشغيل والمحاولات من GitHub. أرسل الأرقام بترتيب التقارير. المثال يفترض أن كل تشغيل في محاولته الأولى.
+
+```sh
+store=$(mktemp -d)
+python -m ai_factory.queued_review --store "$store" prepare PR-CHECKS \
+  --branch "$PR_BRANCH" --job-assessment reports.json \
+  --job-pin "$RUN_A" "$HEAD_SHA" 1 --job-pin "$RUN_B" "$HEAD_SHA" 1 \
+  --job-pin "$RUN_C" "$HEAD_SHA" 1
+```
+
+احتفظ بمسار المجلد وقيمة `task_sha256` من إيصال التحضير. احفظ استعلام الجلسة وحده في `report.sql` بترميز UTF-8، ثم مرّر بصمة المهمة في `TASK_SHA256`. ينفّذ الأمر فحص SQL المحلي مرة واحدة، ويترك النتيجة للمراجعة البشرية. مصدر النص مسؤولية المشغّل. لا يستدعي الأمر نموذجًا أو ينفّذ تغييرات على GitHub.
+
+```sh
+python -m ai_factory.queued_review --store "$store" review PR-CHECKS \
+  --task-sha256 "$TASK_SHA256" --sql-file report.sql
+python -m ai_factory.reconcile --queue-db "$store/queue.sqlite3" \
+  --journal "$store/journal" --task-dir "$store/tasks"
+```
+
+تتطلب المراجعة أن تكون المهمة في مقدمة الطابور. تحقّق من `consistent_review` ومن ملفي `events.jsonl` و`summary.json` في مجلد النتيجة. عند الانقطاع افحص السجل وحالة الطابور أولًا. لا تُعِد تشغيل مهمة محجوزة أو منتهية تلقائيًا. رمز الخروج 0 يعني نجاح الخطوة المطلوبة، و1 يعني إخفاق الإجابة أو حجبها، و2 يعني تعذّر إتمام الخطوة.
+
 ## تقرير حالات البناء التجريبية
 
 مع `--sql-stdin` يمكن إضافة `"sample_statuses": ["success", "failure", "success"]` إلى ملف المهمة الاصطناعية وتمريره عبر `--task`. يقبل الحقل حتى 100 حالة من `success` و`failure` و`skipped` و`cancelled` و`pending`. يقارن المصنع ناتج الاستعلام بعدّ مستقل، ثم يحفظ الأعداد في `summary.json` داخل مجلد المراجعة. القائمة الفارغة تنتج `{}`.

@@ -96,8 +96,11 @@ class DurableQueue:
         with closing(self._connect()) as db:
             return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone())
 
-    def claim(self, worker_id, *, now=None, lease_seconds=60):
+    def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None):
+        """Optionally require a specific FIFO head under the same transaction."""
         checkpoint._id(worker_id)
+        if expected_task_id is not None:
+            checkpoint._id(expected_task_id)
         self._duration(lease_seconds)
         with closing(self._connect()) as db:
             with db:
@@ -105,7 +108,7 @@ class DurableQueue:
                 stamp = self._now(now)
                 row = db.execute("SELECT task_id FROM tasks WHERE status='queued' "
                                  'ORDER BY created_at,task_id LIMIT 1').fetchone()
-                if row is None:
+                if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
                     return None
                 token = uuid4().hex
                 db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "
