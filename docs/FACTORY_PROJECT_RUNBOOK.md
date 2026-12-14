@@ -40,3 +40,14 @@ A successful CLI invocation prints the private directory and `awaiting_human_rev
 | Governance and operational checks | Positive budget, deployment action and non-synthetic classification blocked; missing dependency, altered asset and incorrect packaged output stopped the pipeline. A host probe observed cleared environment, absent workspace and read-only root. Tests exercised reproducible packaging and a second source-based project. |
 
 CI runs the mandatory sandbox integration tests and OpenAPI validation. The heavyweight real-model experiment is opt-in locally. Hardware or runtime changes can alter model outputs. These two cases establish feasibility, not reliability on unrestricted projects. Remaining organizational gates include independent human sign-off, approved project scope, trusted artifact retention, and readiness evidence for the actual project class. [Adoption decisions and sources](FACTORY_ADOPTION_REGISTRY.md)
+
+## Compare two source reviews offline
+
+An operator can use the factory to package a small comparison tool for repeat reviews. It takes two complete synthetic snapshots. Each maps a canonical repository name to a pair of nonempty strings giving its revision and the requirement being evaluated. Normalize names, verify completeness and reject duplicate keys before comparison. A failed or partial lookup could otherwise appear as a removal.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/source-delta.json \
+  --source ai_factory/examples/source-delta.py
+```
+
+The tool sorts repository names into four groups. A change to either the revision or the requirement puts a name in `changed`. New and missing entries appear in `added` and `removed`. Entries in `unchanged` can reuse the previous comparison while its evidence remains current. Security advisories, license changes or other independent triggers still require review. This example never fetches, installs or approves a component.

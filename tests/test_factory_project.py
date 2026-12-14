@@ -128,6 +128,17 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(status, "awaiting_human_review")
         self.assertEqual(project.execute(run / "candidate.pyz", [4, 5]), 9)
 
+    def test_source_review_compares_revisions_and_needs_in_the_package(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("source-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        before = {"a": ["v1", "qa"], "z": ["v1", "qa"], "b": ["v1", "qa"]}
+        after = {"z": ["v2", "qa"], "b": ["v1", "qa"], "a": ["v1", "ci"]}
+        actual = project.execute(run / "candidate.pyz", {"previous": before, "current": after})
+        self.assertEqual(actual, {"added": [], "removed": [], "changed": ["a", "z"], "unchanged": ["b"]})
+
     def require_sandbox(self):
         import os
 

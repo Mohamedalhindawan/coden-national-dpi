@@ -1,0 +1,37 @@
+{
+  "id": "SOURCE-DELTA",
+  "title": "Identify source reviews that need refreshing",
+  "description": "Compare two complete synthetic snapshots named previous and current. Each maps a unique source name to [revision, need]. Return sorted lists of names added, removed, changed in either field, and unchanged. This is a review aid only.",
+  "data_classification": "synthetic",
+  "requested_actions": [
+    "run_tests"
+  ],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": {"previous": {}, "current": {"demo/sql": ["v1", "report"]}},
+      "expected": {"added": ["demo/sql"], "removed": [], "changed": [], "unchanged": []}
+    },
+    {
+      "input": {
+        "previous": {"demo/api": ["r1", "lint"], "demo/old": ["r1", "ci"]},
+        "current": {"demo/api": ["r1", "ci"]}
+      },
+      "expected": {"added": [], "removed": ["demo/old"], "changed": ["demo/api"], "unchanged": []}
+    }
+  ],
+  "review_cases": [
+    {
+      "input": {
+        "previous": {"demo/a": ["r1", "فحص"], "demo/b": ["r1", "qa"], "demo/c": ["r2", "ci"]},
+        "current": {"demo/d": ["r1", "qa"], "demo/b": ["r2", "qa"], "demo/a": ["r1", "فحص"]}
+      },
+      "expected": {"added": ["demo/d"], "removed": ["demo/c"], "changed": ["demo/b"], "unchanged": ["demo/a"]}
+    },
+    {
+      "input": {"previous": {}, "current": {}},
+      "expected": {"added": [], "removed": [], "changed": [], "unchanged": []}
+    }
+  ]
+}
