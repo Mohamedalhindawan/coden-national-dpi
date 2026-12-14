@@ -73,7 +73,7 @@ class QAAgent:
         return len(cases)
 
 
-def run(task, root, *, attempts=1, coder=None, qa=None):
+def run(task, root, *, attempts=1, coder=None, qa=None, raise_io_errors=False):
     """Coordinate one synthetic recipe and return its private evidence directory and status."""
     if type(attempts) is not int or attempts not in (1, 2):
         raise ValueError('attempts must be 1 or 2')
@@ -127,6 +127,9 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
             # SDK errors may include request details. Only emit fixed diagnostics.
             reason = 'wrong result' if type(exc) is ValueError and exc.args == ('wrong result',) else type(exc).__name__
             record(role, 'failed', attempt=attempt, reason=reason)
+            if raise_io_errors and isinstance(exc, OSError):
+                # The queue must retain an interrupted lease for reconciliation.
+                raise
             if (type(coder) is SuppliedSql and role == 'coding'
                     and coder.raw is not None and isinstance(exc, ValueError)):
                 # Cached empty, oversized or invalid UTF-8 input cannot change on retry.

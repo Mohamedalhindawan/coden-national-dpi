@@ -116,6 +116,31 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertEqual(self.read(), receipt)
         self.assertEqual(self.scan()["conditions"], {"consistent_queued": 1})
 
+    def test_retained_outputs_cannot_poison_the_fifo_head(self):
+        runs = self.store / "runs"
+        runs.mkdir()
+        (runs / "retained").mkdir()
+        (runs / "retained" / "receipt").write_text("keep")
+        (runs / "dangling").symlink_to(self.root / "absent")
+        for name in ("retained", "dangling"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.prepare(name)
+        self.assertEqual((runs / "retained" / "receipt").read_text(), "keep")
+        receipt = self.prepare("fresh")
+        result = queued_review.review(self.store, "fresh", receipt["task_sha256"], self.sql)
+        self.assertEqual(result["status"], "awaiting_human_review")
+        self.assertEqual(self.scan()["conditions"], {"consistent_review": 1})
+
+    def test_unclaimed_task_file_does_not_gain_a_journal(self):
+        tasks = self.store / "tasks"
+        tasks.mkdir()
+        pending = tasks / "review_1.json"
+        pending.write_text("keep")
+        with self.assertRaises((ValueError, FileExistsError)):
+            self.prepare()
+        self.assertEqual(pending.read_text(), "keep")
+        self.assertFalse((self.store / "journal" / "review_1.jsonl").exists())
+
     def test_rejects_wrong_digest_oversized_file_and_changed_payload_before_claim(self):
         digest = self.prepare()["task_sha256"]
         with self.assertRaises(ValueError):
@@ -175,3 +200,20 @@ class QueuedReviewTests(unittest.TestCase):
             queued_review.review(self.store, "review_1", digest, self.sql)
         self.assertEqual(self.read()["attempts"], 1)
         self.assertEqual(checkpoint.read(self.store / "journal", "review_1")["status"], "awaiting_human_review")
+
+    def test_failed_evidence_write_does_not_classify_valid_sql_as_wrong(self):
+        digest = self.prepare()["task_sha256"]
+        write_text = Path.write_text
+
+        def interrupted(path, *args, **kwargs):
+            if path.name == "summary.json":
+                raise OSError("write interrupted")
+            return write_text(path, *args, **kwargs)
+
+        with patch.object(Path, "write_text", interrupted), self.assertRaises(OSError):
+            queued_review.review(self.store, "review_1", digest, self.sql)
+        self.assertEqual(self.scan()["conditions"], {"active_unverified": 1})
+        self.assertEqual(self.read()["status"], "leased")
+        with self.assertRaises(ValueError):
+            queued_review.review(self.store, "review_1", digest, self.sql)
+        self.assertEqual(self.read()["attempts"], 1)

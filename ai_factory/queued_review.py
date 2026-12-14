@@ -47,6 +47,9 @@ def prepare(store, task_id, branch, reports, pins):
     if len(data) > 32768:
         raise ValueError("task too large")
     tasks, journal, runs = _store_paths(store)
+    task_file = tasks / f"{task_id}.json"
+    if any(path.exists() or path.is_symlink() for path in (task_file, runs / task_id)):
+        raise ValueError("task or output already exists")
     for folder in (tasks, journal, runs):
         folder.mkdir(mode=0o700, exist_ok=True)
     queue = DurableQueue(store / "queue.sqlite3")
@@ -54,7 +57,7 @@ def prepare(store, task_id, branch, reports, pins):
     # Start with an exclusive journal. An interrupted submission is then
     # discoverable as an orphan by the existing reconciliation command.
     checkpoint.create(journal, task_id, branch=branch, commit=commit)
-    with (tasks / f"{task_id}.json").open("xb") as handle:
+    with task_file.open("xb") as handle:
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
@@ -93,7 +96,9 @@ def review(store, task_id, task_sha256, sql_file):
     # work or overwrite a completed journal if the final SQLite write fails.
     output.mkdir(mode=0o700)
     checkpoint.record(journal, task_id, event="checkpoint", next_action="inspect_sql_review")
-    directory, status = phase_zero.run(task, output, coder=phase_zero.SuppliedSql(io.BytesIO(sql)))
+    directory, status = phase_zero.run(
+        task, output, coder=phase_zero.SuppliedSql(io.BytesIO(sql)), raise_io_errors=True,
+    )
     if status == "awaiting_human_review":
         if (directory / "candidate-1.sql").read_bytes() != sql:
             raise ValueError("review artifact mismatch")
