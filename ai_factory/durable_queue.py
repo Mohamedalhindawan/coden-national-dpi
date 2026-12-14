@@ -19,15 +19,20 @@ from . import checkpoint
 
 DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 OUTCOMES = frozenset({'awaiting_human_review', 'failed', 'blocked'})
+QUEUED_HEAD = "SELECT * FROM tasks WHERE status='queued' ORDER BY created_at,task_id LIMIT 1"
 
 
 class DurableQueue:
-    def __init__(self, db_path):
+    def __init__(self, db_path, *, create=True):
         self.path = Path(db_path)
         if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('symlink queue database forbidden')
+        if not create:
+            if not self.path.is_file():
+                raise ValueError('existing queue required')
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with closing(self._connect()) as db:
+        with closing(self._connect(initialize=True)) as db:
             db.execute('''CREATE TABLE IF NOT EXISTS tasks (
                 task_id TEXT PRIMARY KEY, branch TEXT NOT NULL, commit_sha TEXT NOT NULL,
                 task_sha256 TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
@@ -36,10 +41,14 @@ class DurableQueue:
             )''')
         os.chmod(self.path, 0o600)
 
-    def _connect(self):
-        if self.path.is_symlink():
+    def _connect(self, *, initialize=False):
+        if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('symlink queue database forbidden')
-        db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        # Only constructor initialization may create a new file. Disappearance
+        # during a claim or acknowledgement is an outage, not a fresh queue.
+        mode = 'rwc' if initialize else 'rw'
+        uri = self.path.absolute().as_uri() + '?mode=' + mode
+        db = sqlite3.connect(uri, uri=True, timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA busy_timeout=5000')
         db.execute('PRAGMA synchronous=FULL')
@@ -96,19 +105,43 @@ class DurableQueue:
         with closing(self._connect()) as db:
             return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone())
 
-    def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None):
+    @classmethod
+    def peek(cls, db_path, *, task_id=None):
+        """Read a known ID or the FIFO head without initializing a restored store."""
+        path = Path(db_path)
+        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            raise ValueError('existing regular queue database required')
+        if task_id is not None:
+            checkpoint._id(task_id)
+        with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute('PRAGMA query_only=ON')
+            db.execute('PRAGMA trusted_schema=OFF')
+            if task_id is None:
+                row = db.execute(QUEUED_HEAD).fetchone()
+            else:
+                row = db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone()
+        return None if row is None else cls._summary(row)
+
+    def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None,
+              expected_task_sha256=None):
         """Optionally require a specific FIFO head under the same transaction."""
         checkpoint._id(worker_id)
         if expected_task_id is not None:
             checkpoint._id(expected_task_id)
+        if expected_task_sha256 is not None and (
+                expected_task_id is None or not isinstance(expected_task_sha256, str)
+                or not DIGEST.fullmatch(expected_task_sha256)):
+            raise ValueError('expected task identity required')
         self._duration(lease_seconds)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
                 stamp = self._now(now)
-                row = db.execute("SELECT task_id FROM tasks WHERE status='queued' "
-                                 'ORDER BY created_at,task_id LIMIT 1').fetchone()
+                row = db.execute(QUEUED_HEAD).fetchone()
                 if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
+                    return None
+                if expected_task_sha256 is not None and row["task_sha256"] != expected_task_sha256:
                     return None
                 token = uuid4().hex
                 db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "

@@ -53,14 +53,24 @@
     "profile": "ai_factory/factory_pr_checks.json",
     "github_attempt_per_run": 1,
     "succeeded_jobs_per_batch": 3,
+    "sample_statuses": ["success", "success", "success"],
+    "summary_sha256": "14a6f6a8f6b63864bf6b3983f09c8614c26dda8d2fb09fbc217af83b07d0b13e",
     "sql": "SELECT status, COUNT(*) AS total\nFROM builds\nGROUP BY status\nORDER BY status ASC;\n",
     "sql_sha256": "9af465b4ebb535682eb8e72b8a8a57ecf41c6338e7685d84976cb12ee3c61bb6",
     "batches": [
       {
         "task": "PR256-CHECKS",
         "pr": 256,
+        "branch": "review/verify-matching-pr-content-20261212",
         "head": "d0137bcfdc8516d1d6315c1eb190d228e0095b70",
         "task_sha256": "ef29f7571295beaa4d47c4b79d7e1a65942aff46e2a5f2339f620ca1eb0a6307",
+        "journal_sha256": "d51bc2db1746b289f5f91d724be7b007f2c3fd77a9a3222e2cb8811186ba4d95",
+        "events_sha256": "0f7fd4059cb0e2405806d4890a746103334cacf6895498f953facc8e0eaf6e9b",
+        "workflow_paths": [
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/factory-dependency-review.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml"
+        ],
         "run_ids": [
           48994658295,
           48994658305,
@@ -70,8 +80,16 @@
       {
         "task": "PR258-FIRST",
         "pr": 258,
+        "branch": "codex/v6-runtime-qualification",
         "head": "fb7f942a9b92f6feea712e4f86832fcfaa49f9b9",
         "task_sha256": "e33ec49298a09716f7121dc2de52bd4f308f810d03a89c05b8ec9a3cd8f68252",
+        "journal_sha256": "af76be41111bbcd48938e4966eaecba0cc945fe765ae4b37b83d7975a6bad0e4",
+        "events_sha256": "6e8f8d4d93c5ee8ecb14c2b08547bbd6fe877a2ba522653c1b4ad41bac246ba0",
+        "workflow_paths": [
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml",
+          ".github/workflows/factory-dependency-review.yml"
+        ],
         "run_ids": [
           49168036403,
           49168036446,
@@ -81,8 +99,16 @@
       {
         "task": "PR258-RECOVERY",
         "pr": 258,
+        "branch": "codex/v6-runtime-qualification",
         "head": "e3210fce88c43359cedb6207457b4e791b75aa62",
         "task_sha256": "4744dd8cc80f507e1863ce77f55763c4136b677c6af3c23be0717460670f7fd5",
+        "journal_sha256": "171dde4d653e14603a914153976b2df499fe9069b873a0710acdd4746a388868",
+        "events_sha256": "98ea01accdd321c2a9ae47d93a907f7f8e721b2af01aa6e200d0b6dc76d672de",
+        "workflow_paths": [
+          ".github/workflows/factory-dependency-review.yml",
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml"
+        ],
         "run_ids": [
           49205654405,
           49205654423,

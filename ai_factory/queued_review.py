@@ -50,9 +50,15 @@ def prepare(store, task_id, branch, reports, pins):
     task_file = tasks / f"{task_id}.json"
     if any(path.exists() or path.is_symlink() for path in (task_file, runs / task_id)):
         raise ValueError("task or output already exists")
+    database = store / "queue.sqlite3"
+    # A database-only restore must keep its missing-evidence alert. Recreating
+    # a journal from a duplicate submission could make the old row look ready.
+    if ((database.exists() or database.is_symlink())
+            and DurableQueue.peek(database, task_id=task_id) is not None):
+        raise ValueError("task already registered")
     for folder in (tasks, journal, runs):
         folder.mkdir(mode=0o700, exist_ok=True)
-    queue = DurableQueue(store / "queue.sqlite3")
+    queue = DurableQueue(database)
     commit = pins[0][1]
     # Start with an exclusive journal. An interrupted submission is then
     # discoverable as an orphan by the existing reconciliation command.
@@ -64,8 +70,8 @@ def prepare(store, task_id, branch, reports, pins):
     return queue.enqueue(task_id, branch, commit, sha256(data).hexdigest())
 
 
-def review(store, task_id, task_sha256, sql_file):
-    """Consume exactly the named head using its submission receipt."""
+def _pending(store, task_id, task_sha256):
+    """Check the current head without taking a lease or recreating storage."""
     checkpoint._id(task_id)
     tasks, journal, runs = _store_paths(store)
     database = store / "queue.sqlite3"
@@ -77,18 +83,68 @@ def review(store, task_id, task_sha256, sql_file):
         raise ValueError("task receipt mismatch")
     task = json.loads(raw, object_pairs_hook=unique_fields)
     state = checkpoint.read(journal, task_id)
-    queue = DurableQueue(database)
-    queued = queue.read(task_id)
-    if (queued["status"] != "queued" or state["status"] != "prepared"
+    queued = DurableQueue.peek(database)
+    if (queued is None or queued["task_id"] != task_id or state["status"] != "prepared"
             or queued["task_sha256"] != task_sha256 or task["id"] != task_id
             or queued["branch"] != state["last_branch"] or task["branch"] != queued["branch"]
             or queued["commit"] != state["last_commit"]
             or any(pin[1] != queued["commit"] for pin in task["job_pins"])):
         raise ValueError("review identity or state mismatch")
-    sql = project.read_text(sql_file, phase_zero.MAX_BYTES).encode()
-    if not sql:
-        raise ValueError("empty SQL")
-    lease = queue.claim("supplied_sql_review", expected_task_id=task_id)
+    return task, database, journal, output
+
+
+def handoff(store, task_id, task_sha256):
+    """Prepare only the input and output schema for a supervised Codex turn."""
+    _pending(store, task_id, task_sha256)
+    # Keep GitHub text, paths and test inputs outside the model context.
+    prompt = (
+        "Write one SQLite SELECT for builds(status TEXT). Return status and COUNT(*) "
+        "for each present status in ascending status order. Use no tools. Return the "
+        "JSON object requested by the schema, echoing its task_sha256 and supplying "
+        "only the SQL statement in sql."
+    )
+    return {
+        "status": "queued", "execution_authorized": False, "release_authorized": False,
+        "input": [{"type": "text", "text": prompt}],
+        "outputSchema": {
+            "type": "object", "additionalProperties": False,
+            "required": ["task_sha256", "sql"],
+            "properties": {
+                "task_sha256": {"type": "string", "enum": [task_sha256]},
+                "sql": {"type": "string"},
+            },
+        },
+    }
+
+
+def _structured_answer(path, task_sha256):
+    raw = project.read_text(path, 32768)
+    answer = json.loads(raw, object_pairs_hook=unique_fields)
+    if (not isinstance(answer, dict) or set(answer) != {"task_sha256", "sql"}
+            or answer["task_sha256"] != task_sha256 or not isinstance(answer["sql"], str)):
+        raise ValueError("invalid final answer")
+    sql = answer["sql"].encode()
+    if not sql.strip() or len(sql) > phase_zero.MAX_BYTES:
+        raise ValueError("invalid SQL size")
+    return sql, sha256(raw.encode()).hexdigest()
+
+
+def review(store, task_id, task_sha256, sql_file=None, *, codex_result=None):
+    """Consume exactly the named head using its submission receipt."""
+    if (sql_file is None) == (codex_result is None):
+        raise ValueError("supply exactly one answer")
+    if codex_result is not None:
+        sql, result_sha256 = _structured_answer(codex_result, task_sha256)
+    else:
+        sql = project.read_text(sql_file, phase_zero.MAX_BYTES).encode()
+        if not sql:
+            raise ValueError("empty SQL")
+    # Validate storage after reading the answer. A handoff does not reserve the
+    # head, so check both the ID and receipt again in the claim transaction.
+    task, database, journal, output = _pending(store, task_id, task_sha256)
+    queue = DurableQueue(database, create=False)
+    lease = queue.claim("supplied_sql_review", expected_task_id=task_id,
+                        expected_task_sha256=task_sha256)
     if lease is None:
         raise ValueError("task is not at queue head")
 
@@ -108,6 +164,8 @@ def review(store, task_id, task_sha256, sql_file):
     else:
         raise ValueError("unrecognized review outcome")
     result = queue.finish(task_id, lease["lease_token"], status)
+    if codex_result is not None:
+        result["result_sha256"] = result_sha256
     return dict(result, directory=str(directory), sql_sha256=sha256(sql).hexdigest(),
                 release_authorized=False)
 
@@ -122,16 +180,23 @@ def main(argv=None):
     submit.add_argument("--job-assessment", type=Path, required=True)
     submit.add_argument("--job-pin", action="append", nargs=3, required=True,
                         metavar=("RUN_ID", "HEAD_SHA", "ATTEMPT"))
-    once = modes.add_parser("review", help="Check a supplied SQL file against the queued report")
-    once.add_argument("task_id")
-    once.add_argument("--task-sha256", required=True)
-    once.add_argument("--sql-file", type=Path, required=True)
+    request = modes.add_parser("handoff", help="Show Codex input and schema without invoking a model")
+    once = modes.add_parser("review", help="Check one final answer against the queued report")
+    for mode in (request, once):
+        mode.add_argument("task_id")
+        mode.add_argument("--task-sha256", required=True)
+    answers = once.add_mutually_exclusive_group(required=True)
+    answers.add_argument("--sql-file", type=Path)
+    answers.add_argument("--codex-result", type=Path, help="Completed structured answer file")
     args = parser.parse_args(argv)
     try:
         if args.command == "prepare":
             result = prepare(args.store, args.task_id, args.branch, args.job_assessment, args.job_pin)
+        elif args.command == "handoff":
+            result = handoff(args.store, args.task_id, args.task_sha256)
         else:
-            result = review(args.store, args.task_id, args.task_sha256, args.sql_file)
+            result = review(args.store, args.task_id, args.task_sha256, args.sql_file,
+                            codex_result=args.codex_result)
     except (OSError, ValueError, TypeError, KeyError, IndexError, RecursionError, sqlite3.Error) as exc:
         print(f"Queued review refused ({type(exc).__name__})", file=sys.stderr)
         return 2

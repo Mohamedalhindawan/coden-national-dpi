@@ -1,6 +1,7 @@
 """Supervised handoff for one pinned synthetic assessment and supplied answer."""
 
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,138 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertNotEqual(subprocess.run(review, check=False, capture_output=True, timeout=10).returncode, 0)
         self.assertEqual(self.read()["attempts"], 1)
 
+    def test_codex_handoff_is_read_only_and_exposes_only_a_fixed_sql_prompt(self):
+        receipt = self.prepare()
+        digest = receipt["task_sha256"]
+        paths = [p for p in self.store.rglob("*") if p.is_file()]
+        snapshot = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths}
+        args = [sys.executable, "-B", "-m", "ai_factory.queued_review", "--store", str(self.store)]
+        request = json.loads(subprocess.check_output(
+            [*args, "handoff", "review_1", "--task-sha256", digest], timeout=10,
+        ))
+        self.assertEqual(request["status"], "queued")
+        self.assertFalse(request["execution_authorized"])
+        self.assertFalse(request["release_authorized"])
+        self.assertEqual(len(request["input"]), 1)
+        prompt = request["input"][0]
+        self.assertEqual(prompt["type"], "text")
+        self.assertIn("builds(status TEXT)", prompt["text"])
+        self.assertEqual(request["outputSchema"]["properties"]["task_sha256"]["enum"], [digest])
+        self.assertFalse(request["outputSchema"]["additionalProperties"])
+        for private in ("review/fixture", "review_1", str(self.store), "sample_statuses", "lease_token"):
+            self.assertNotIn(private, json.dumps(request))
+        self.assertEqual(snapshot, {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                                    for p in self.store.rglob("*") if p.is_file()})
+
+        answer = self.root / "final.json"
+        answer.write_text(json.dumps({"task_sha256": digest, "sql": self.sql.read_text()}))
+        result = json.loads(subprocess.check_output(
+            [*args, "review", "review_1", "--task-sha256", digest, "--codex-result", str(answer)], timeout=10,
+        ))
+        self.assertEqual(result["status"], "awaiting_human_review")
+        self.assertEqual(result["attempts"], 1)
+        self.assertEqual(result["sql_sha256"], sha256(self.sql.read_bytes()).hexdigest())
+        self.assertEqual(result["result_sha256"], sha256(answer.read_bytes()).hexdigest())
+        self.assertEqual(self.scan()["conditions"], {"consistent_review": 1})
+        with self.assertRaises(ValueError):
+            queued_review.handoff(self.store, "review_1", digest)
+
+    def test_codex_handoff_refuses_non_head_stale_or_wrong_receipts(self):
+        first = self.prepare()
+        second = self.prepare("review_2")
+        with self.assertRaises(ValueError):
+            queued_review.handoff(self.store, "review_2", second["task_sha256"])
+        with self.assertRaises(ValueError):
+            queued_review.handoff(self.store, "review_1", second["task_sha256"])
+        self.assertEqual(self.read(), first)
+        self.assertEqual(self.read("review_2"), second)
+        checkpoint.record(self.store / "journal", "review_1", event="blocked")
+        with self.assertRaises(ValueError):
+            queued_review.handoff(self.store, "review_1", first["task_sha256"])
+        self.assertEqual(self.read(), first)
+
+    def test_malformed_or_cross_task_codex_result_never_leases_a_task(self):
+        receipt = self.prepare()
+        digest = receipt["task_sha256"]
+        other = self.prepare("review_2")
+        answer = self.root / "final.json"
+        valid = {"task_sha256": digest, "sql": self.sql.read_text()}
+        for raw in (
+            b'{"sql":', b'[]', b'{}', b'\xff', b' ' * 32769,
+            json.dumps(dict(valid, task_sha256=other["task_sha256"])).encode(),
+            json.dumps(dict(valid, execution_authorized=True)).encode(),
+            json.dumps(dict(valid, sql=True)).encode(),
+            json.dumps(dict(valid, sql="   ")).encode(),
+            json.dumps(dict(valid, sql="س" * 2049)).encode(),
+            ('{"sql":"discarded",' + json.dumps(valid)[1:]).encode(),
+        ):
+            answer.write_bytes(raw)
+            with self.subTest(size=len(raw)), self.assertRaises(ValueError):
+                queued_review.review(self.store, "review_1", digest, codex_result=answer)
+        self.assertEqual(self.read(), receipt)
+        self.assertEqual(self.read("review_2"), other)
+        self.assertEqual(self.scan()["conditions"], {"consistent_queued": 2})
+
+    def test_structured_wrong_sql_still_fails_the_existing_local_qa(self):
+        digest = self.prepare()["task_sha256"]
+        answer = self.root / "final.json"
+        answer.write_text(json.dumps({"task_sha256": digest, "sql": "SELECT status FROM builds"}))
+        with self.assertRaises(ValueError):
+            queued_review.review(self.store, "review_1", digest, self.sql, codex_result=answer)
+        result = queued_review.review(self.store, "review_1", digest, codex_result=answer)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["attempts"], 1)
+        self.assertFalse(result["execution_authorized"])
+        self.assertEqual(self.scan()["conditions"], {"consistent_blocked": 1})
+
+    def test_restored_head_with_same_id_and_different_receipt_is_not_claimed(self):
+        original = self.prepare()
+        replacement = self.root / "replacement"
+        replacement.mkdir(mode=0o700)
+        restored = queued_review.prepare(
+            replacement, "review_1", "review/restored", self.assessment, self.pins,
+        )
+        self.assertNotEqual(original["task_sha256"], restored["task_sha256"])
+        claim = DurableQueue.claim
+
+        def replace_before_claim(queue, *args, **kwargs):
+            self.store.rename(self.root / "old")
+            replacement.rename(self.store)
+            return claim(queue, *args, **kwargs)
+
+        with patch.object(DurableQueue, "claim", replace_before_claim), self.assertRaises(ValueError):
+            queued_review.review(self.store, "review_1", original["task_sha256"], self.sql)
+        self.assertEqual(self.read(), restored)
+        self.assertFalse((self.store / "runs" / "review_1").exists())
+
+    def test_answer_read_interrupted_by_loss_of_journal_never_takes_a_lease(self):
+        receipt = self.prepare()
+        read = queued_review.project.read_text
+
+        def interrupted(path, limit):
+            if path == self.sql:
+                (self.store / "journal" / "review_1.jsonl").rename(self.root / "offline")
+            return read(path, limit)
+
+        with patch.object(queued_review.project, "read_text", interrupted), self.assertRaises(OSError):
+            queued_review.review(self.store, "review_1", receipt["task_sha256"], self.sql)
+        self.assertEqual(self.read(), receipt)
+        self.assertFalse((self.store / "runs" / "review_1").exists())
+
+    def test_lost_database_is_not_recreated_by_claim(self):
+        receipt = self.prepare()
+        database = self.store / "queue.sqlite3"
+        claim = DurableQueue.claim
+
+        def interrupt(queue, *args, **kwargs):
+            database.rename(self.root / "offline.sqlite3")
+            return claim(queue, *args, **kwargs)
+
+        with patch.object(DurableQueue, "claim", interrupt), self.assertRaises(sqlite3.OperationalError):
+            queued_review.review(self.store, "review_1", receipt["task_sha256"], self.sql)
+        self.assertFalse(database.exists())
+        self.assertFalse((self.store / "runs" / "review_1").exists())
+
     def test_wrong_pin_does_not_create_a_submission(self):
         self.pins[1][2] = "2"
         with self.assertRaises(ValueError):
@@ -115,6 +248,26 @@ class QueuedReviewTests(unittest.TestCase):
             self.prepare()
         self.assertEqual(self.read(), receipt)
         self.assertEqual(self.scan()["conditions"], {"consistent_queued": 1})
+
+    def test_database_only_restore_cannot_reconstruct_missing_evidence_by_resubmitting(self):
+        receipt = self.prepare("settled")
+        queued_review.review(self.store, "settled", receipt["task_sha256"], self.sql)
+        self.prepare("pending")
+        original = self.store
+        self.store = self.root / "restored"
+        self.store.mkdir(mode=0o700)
+        database = self.store / "queue.sqlite3"
+        snapshot = (original / database.name).read_bytes()
+        database.write_bytes(snapshot)
+        for name in ("pending", "settled"):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    self.prepare(name)
+                self.assertEqual(database.read_bytes(), snapshot)
+                self.assertEqual(list(self.store.iterdir()), [database])
+        scan = reconcile.scan(database, self.store / "journal")
+        self.assertEqual(scan["conditions"], {"missing_journal": 2})
+        self.assertTrue(scan["needs_attention"])
 
     def test_retained_outputs_cannot_poison_the_fifo_head(self):
         runs = self.store / "runs"
