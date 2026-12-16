@@ -223,10 +223,10 @@ class QueuedProjectTests(unittest.TestCase):
         run = project.run
 
         def replace_files(task, root, path, **kwargs):
-            # An independently changed answer and even a restored file in the
-            # work directory must have no effect on the inspected input.
+            # The inspected input must have no mutable path at worker entry.
             self.result.write_text("changed")
-            (root / "reviewed.py").write_text("def transform(value):\n    return sum(value) + 0\n")
+            self.assertIsNone(path)
+            self.assertEqual(kwargs["reviewed_source"], self.source.encode())
             return run(task, root, path, **kwargs)
 
         with patch.object(project, "run", replace_files):
@@ -303,3 +303,106 @@ class QueuedProjectTests(unittest.TestCase):
             self.package()
         self.assertEqual(self.row()["status"], "leased")
         self.assertEqual(self.scan(), {"journal_ahead_of_queue": 1})
+
+    def test_recover_a_lost_stdout_receipt_without_replaying_the_worker(self):
+        self.require_sandbox()
+        self.prepare()
+        result = self.package()
+        original = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.store.rglob("*") if p.is_file()}
+        args = [*self.cli, "verify", "project1", "--task-sha256", self.pin]
+        recovered = json.loads(subprocess.check_output(args, timeout=10))
+        self.assertEqual(recovered["receipt_sha256"], result["receipt_sha256"])
+        self.assertEqual(recovered["artifact_sha256"], result["package_sha256"])
+        self.assertEqual(recovered["answer_sha256"], self.result_pin)
+        self.assertEqual(recovered["files_verified"], 6)
+        self.assertEqual(recovered["attempts"], 1)
+        self.assertTrue(recovered["read_only"])
+        self.assertFalse(recovered["execution_authorized"])
+        self.assertFalse(recovered["release_authorized"])
+        self.assertFalse(recovered["automatic_retry_allowed"])
+        for private in ("directory", "lease_token", self.source, str(self.store)):
+            self.assertNotIn(private, json.dumps(recovered))
+        args.extend(["--receipt-sha256", result["receipt_sha256"]])
+        self.assertEqual(json.loads(subprocess.check_output(args, timeout=10)), recovered)
+        args[-1] = "1" * 64
+        failure = subprocess.run(args, capture_output=True, timeout=10, check=False)
+        self.assertEqual(failure.returncode, 2)
+        self.assertEqual(failure.stdout, b"")
+        self.assertEqual(original, {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                                    for p in self.store.rglob("*") if p.is_file()})
+
+    def test_incomplete_or_altered_evidence_blocks_receipt_recovery(self):
+        self.require_sandbox()
+        self.prepare()
+        result = self.package()
+        root = Path(result["directory"])
+        files = [*root.iterdir(), self.store / "tasks/project1.json", self.store / "journal/project1.jsonl"]
+        with patch.object(project, "run") as worker:
+            for path in files:
+                raw = path.read_bytes()
+                path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+                with self.subTest(file=path.name), self.assertRaises((OSError, ValueError)):
+                    q.verify(self.store, "project1", self.pin)
+                path.write_bytes(raw)
+            (root / "extra.txt").write_text("unexpected")
+            with self.assertRaises(ValueError):
+                q.verify(self.store, "project1", self.pin)
+            worker.assert_not_called()
+        self.assertEqual(self.row()["attempts"], 1)
+
+    def test_no_receipt_before_finish_or_when_output_directory_is_ambiguous(self):
+        self.require_sandbox()
+        self.prepare()
+        with self.assertRaises(ValueError):
+            q.verify(self.store, "project1", self.pin)
+        root = Path(self.package()["directory"])
+        with self.assertRaises(ValueError):
+            q.verify(self.store, "project1", "1"*64)
+        (root.parent / "coden-project-alternate").mkdir()
+        with self.assertRaises(ValueError):
+            q.verify(self.store, "project1", self.pin)
+
+    def test_receipt_and_finish_are_atomic_on_database_failure(self):
+        self.require_sandbox()
+        self.prepare()
+        db = sqlite3.connect(self.db)
+        try:
+            with db:
+                db.execute("CREATE TABLE review_receipts (unexpected TEXT)")
+        finally:
+            db.close()
+        with self.assertRaises(sqlite3.Error):
+            self.package()
+        self.assertEqual(self.row()["status"], "leased")
+        self.assertEqual(self.scan(), {"journal_ahead_of_queue": 1})
+        with self.assertRaises(ValueError):
+            self.package()
+        self.assertEqual(self.row()["attempts"], 1)
+
+    def test_restore_refuses_a_missing_or_replaced_database_pin(self):
+        self.require_sandbox()
+        self.prepare()
+        result = self.package()
+        db = sqlite3.connect(self.db)
+        try:
+            with db:
+                db.execute("UPDATE review_receipts SET answer_sha256=?", ("f" * 64,))
+            with self.assertRaises(ValueError):
+                q.verify(self.store, "project1", self.pin, result["receipt_sha256"])
+            with db:
+                db.execute("DROP TABLE review_receipts")
+            before = self.db.read_bytes()
+            with self.assertRaises(ValueError):
+                q.verify(self.store, "project1", self.pin)
+            self.assertEqual(before, self.db.read_bytes())
+            self.assertEqual(self.scan(), {"consistent_review": 1})
+        finally:
+            db.close()
+
+    def test_handoff_explains_constraints_the_coding_step_needed(self):
+        self.prepare()
+        prompt = q.handoff(self.store, "project1", self.pin)["input"][0]["text"]
+        self.assertIn("nested if", prompt)
+        self.assertIn("no comprehensions", prompt)
+        self.assertIn("not (x in y)", prompt)
+        self.assertIn("16384", prompt)

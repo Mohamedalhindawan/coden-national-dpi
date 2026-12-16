@@ -73,6 +73,22 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertNotEqual(subprocess.run(review, check=False, capture_output=True, timeout=10).returncode, 0)
         self.assertEqual(self.read()["attempts"], 1)
 
+    def test_recovered_sql_receipt_binds_every_retained_file(self):
+        pin = self.prepare()["task_sha256"]
+        result = queued_review.review(self.store, "review_1", pin, self.sql)
+        with patch.object(phase_zero, "run") as worker:
+            verified = queued_review.verify(self.store, "review_1", pin, result["receipt_sha256"])
+            self.assertEqual(verified["files_verified"], 3)
+            self.assertEqual(verified["artifact_sha256"], sha256(self.sql.read_bytes()).hexdigest())
+            self.assertEqual(verified["answer_sha256"], verified["artifact_sha256"])
+            directory = Path(result["directory"])
+            (directory / "summary.json").write_text('{"success": 4}')
+            self.assertEqual(self.scan()["conditions"], {"consistent_review": 1})
+            with self.assertRaises(ValueError):
+                queued_review.verify(self.store, "review_1", pin)
+            worker.assert_not_called()
+        self.assertEqual(self.read()["attempts"], 1)
+
     def test_codex_handoff_is_read_only_and_exposes_only_a_fixed_sql_prompt(self):
         receipt = self.prepare()
         digest = receipt["task_sha256"]
@@ -370,3 +386,16 @@ class QueuedReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             queued_review.review(self.store, "review_1", digest, self.sql)
         self.assertEqual(self.read()["attempts"], 1)
+
+    def test_receipt_rejects_untracked_siblings_and_empty_subdirectories(self):
+        pin = self.prepare()["task_sha256"]
+        result = queued_review.review(self.store, "review_1", pin, self.sql)
+        run = Path(result["directory"])
+        sibling = run.parent / "unexpected.txt"
+        sibling.write_text("partial output")
+        with self.subTest("sibling"), self.assertRaises(ValueError):
+            queued_review.verify(self.store, "review_1", pin)
+        sibling.rename(self.root / "moved.txt")
+        (run / "extra").mkdir()
+        with self.subTest("empty subdirectory"), self.assertRaises(ValueError):
+            queued_review.verify(self.store, "review_1", pin)

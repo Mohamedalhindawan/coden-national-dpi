@@ -100,3 +100,16 @@ python -m ai_factory.queued_review --store "$store" package "$task_id" \
 ```
 
 The [project sandbox](FACTORY_PROJECT_RUNBOOK.md) checks the pinned bytes, builds one archive and tests it against the withheld cases. The command uses a 120-second lease without renewal. Inspect the returned digests, `review.json` and the journal before human review. An interrupted write or expired lease requires [read-only reconciliation](FACTORY_RECOVERY_RECONCILIATION.md). Preserve the store. No unattended retry, release or deployment follows.
+
+### Recover a completed review without repeating work
+
+For new SQL and project reviews the final SQLite transaction records the answer and receipt digests together with the transition to human review. The receipt binds the task, revision, final journal, output file list and individual file digests. The input digest covers the supplied JSON file, or the raw SQL bytes for `--sql-file`. Keep the task pin and, when available, the returned `receipt_sha256` separately.
+
+After a lost response, first stop writers and reconcile the operator store. Only for a consistent completed review run the read-only check below.
+
+```sh
+python -m ai_factory.queued_review --store "$store" verify "$task_id" \
+  --task-sha256 "$task_sha256" --receipt-sha256 "$receipt_sha256"
+```
+
+If the original response never arrived, omit only the optional receipt argument. That compares retained bytes against local SQLite records without an independent completion pin. This cannot establish authorship or protect against replacement of the entire store. A mismatch, an older review without pins or an interrupted commit requires manual inspection. Never generate a substitute receipt or resubmit a settled task. Back up the entire quiescent store, including its database, journals, tasks and outputs, to approved private storage. Restore into a separate location and verify before using it.

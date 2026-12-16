@@ -106,7 +106,7 @@ class DurableQueue:
             return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone())
 
     @classmethod
-    def peek(cls, db_path, *, task_id=None):
+    def peek(cls, db_path, *, task_id=None, with_receipt=False):
         """Read a known ID or the FIFO head without initializing a restored store."""
         path = Path(db_path)
         if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
@@ -117,6 +117,22 @@ class DurableQueue:
             db.row_factory = sqlite3.Row
             db.execute('PRAGMA query_only=ON')
             db.execute('PRAGMA trusted_schema=OFF')
+            if with_receipt:
+                # Legacy stores remain readable. Never create a receipt on inspection.
+                if task_id is None or not db.execute(
+                        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='review_receipts'"
+                ).fetchone():
+                    raise ValueError("no retained review receipt")
+                row = db.execute(
+                    "SELECT t.*,r.answer_sha256,r.receipt_sha256 FROM tasks t "
+                    "JOIN review_receipts r USING(task_id) WHERE t.task_id=?", (task_id,)
+                ).fetchone()
+                if (row is None or row["status"] != "awaiting_human_review"
+                        or row["attempts"] != 1 or row["lease_token"] is not None
+                        or row["lease_until"] is not None or row["next_action"] != "human_review"):
+                    raise ValueError("expected one completed review")
+                return dict(cls._summary(row), answer_sha256=row["answer_sha256"],
+                            receipt_sha256=row["receipt_sha256"])
             if task_id is None:
                 row = db.execute(QUEUED_HEAD).fetchone()
             else:
@@ -179,7 +195,7 @@ class DurableQueue:
                 return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
                                                 (task_id,)).fetchone())
 
-    def finish(self, task_id, lease_token, outcome, *, now=None):
+    def finish(self, task_id, lease_token, outcome, *, now=None, review_receipt=None):
         checkpoint._id(task_id)
         if outcome not in OUTCOMES:
             raise ValueError('not a permitted queue outcome')
@@ -196,8 +212,26 @@ class DurableQueue:
                                   else 'inspect_last_run', stamp, task_id, 'leased', lease_token, stamp))
                 if cur.rowcount != 1:
                     raise ValueError('invalid or expired lease')
-                return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
-                                                (task_id,)).fetchone())
+                result = self._summary(db.execute("SELECT * FROM tasks WHERE task_id=?",
+                                                  (task_id,)).fetchone())
+                if review_receipt is not None:
+                    if (outcome != "awaiting_human_review" or result["attempts"] != 1
+                            or not isinstance(review_receipt, dict)
+                            or any(review_receipt.get(k) != result[k] for k in
+                                   ("task_id", "task_sha256", "commit", "branch"))
+                            or any(not isinstance(review_receipt.get(k), str)
+                                   or not DIGEST.fullmatch(review_receipt[k])
+                                   for k in ("answer_sha256", "receipt_sha256"))):
+                        raise ValueError("review receipt identity mismatch")
+                    # Commit the two pins and the transition together or neither.
+                    db.execute("CREATE TABLE IF NOT EXISTS review_receipts ("
+                               "task_id TEXT PRIMARY KEY,answer_sha256 TEXT NOT NULL,"
+                               "receipt_sha256 TEXT NOT NULL)")
+                    db.execute("INSERT INTO review_receipts(task_id,answer_sha256,receipt_sha256) "
+                               "VALUES (?,?,?)", (task_id, review_receipt["answer_sha256"],
+                                                 review_receipt["receipt_sha256"]))
+                    result["receipt_sha256"] = review_receipt["receipt_sha256"]
+                return result
 
     def recover_expired(self, *, now=None):
         """Quarantine expired leases for human inspection; NEVER re-enqueue."""
