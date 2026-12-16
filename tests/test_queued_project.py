@@ -337,12 +337,15 @@ class QueuedProjectTests(unittest.TestCase):
         result = self.package()
         root = Path(result["directory"])
         files = [*root.iterdir(), self.store / "tasks/project1.json", self.store / "journal/project1.jsonl"]
+        pins = [("project1", self.pin, result["receipt_sha256"])]
         with patch.object(project, "run") as worker:
+            self.assertFalse(q.audit(self.store, pins)["needs_attention"])
             for path in files:
                 raw = path.read_bytes()
                 path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
                 with self.subTest(file=path.name), self.assertRaises((OSError, ValueError)):
                     q.verify(self.store, "project1", self.pin)
+                self.assertEqual(q.audit(self.store, pins)["unverified_pins"], 1)
                 path.write_bytes(raw)
             (root / "extra.txt").write_text("unexpected")
             with self.assertRaises(ValueError):
@@ -394,6 +397,9 @@ class QueuedProjectTests(unittest.TestCase):
             before = self.db.read_bytes()
             with self.assertRaises(ValueError):
                 q.verify(self.store, "project1", self.pin)
+            audit = q.audit(self.store, [("project1", self.pin, result["receipt_sha256"])])
+            self.assertTrue(audit["needs_attention"])
+            self.assertEqual(audit["verified_reviews"], 0)
             self.assertEqual(before, self.db.read_bytes())
             self.assertEqual(self.scan(), {"consistent_review": 1})
         finally:

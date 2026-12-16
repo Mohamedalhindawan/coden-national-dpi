@@ -399,3 +399,102 @@ class QueuedReviewTests(unittest.TestCase):
         (run / "extra").mkdir()
         with self.subTest("empty subdirectory"), self.assertRaises(ValueError):
             queued_review.verify(self.store, "review_1", pin)
+
+    def completed_pin(self, task_id):
+        pin = self.prepare(task_id)["task_sha256"]
+        result = queued_review.review(self.store, task_id, pin, self.sql)
+        return [task_id, pin, result["receipt_sha256"]]
+
+    def test_audit_detects_changed_summary_despite_consistent_reconciliation(self):
+        one, two = self.completed_pin("review_one"), self.completed_pin("review_two")
+        cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store),
+               "audit", "--pin", *two, "--pin", *one]
+        good = json.loads(subprocess.check_output(cmd, timeout=10))
+        self.assertEqual(good["verified_reviews"], 2)
+        self.assertFalse(good["needs_attention"])
+        summary = next((self.store / "runs" / one[0]).glob("*/summary.json"))
+        summary.write_text('{"private":123}')
+        self.assertEqual(self.scan()["conditions"], {"consistent_review": 2})
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        attempt = subprocess.run(cmd, check=False, capture_output=True, timeout=10)
+        self.assertEqual(attempt.returncode, 1)
+        report = json.loads(attempt.stdout)
+        self.assertTrue(report["needs_attention"])
+        self.assertEqual(report["verified_reviews"], 1)
+        self.assertEqual(report["unverified_pins"], 1)
+        self.assertEqual(report["unpinned_reviews"], 0)
+        self.assertTrue(report["read_only"])
+        for key in ("execution_authorized", "release_authorized", "automatic_retry_allowed", "snapshot_atomic"):
+            self.assertFalse(report[key])
+        for private in [*one, *two, "private", str(self.store)]:
+            self.assertNotIn(private.encode(), attempt.stdout + attempt.stderr)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_audit_requires_complete_distinct_pins_and_detects_missing_tasks(self):
+        one, two = self.completed_pin("review_one"), self.completed_pin("review_two")
+        omitted = queued_review.audit(self.store, [one])
+        self.assertTrue(omitted["needs_attention"])
+        self.assertEqual(omitted["unpinned_reviews"], 1)
+        for pins in ([], [one, one], [one, [two[0], two[1], None]]):
+            with self.subTest(pins=pins), self.assertRaises(ValueError):
+                queued_review.audit(self.store, pins)
+        for missing in (["removed", *two[1:]], [two[0], "0" * 64, two[2]], [*two[:2], "0" * 64]):
+            result = queued_review.audit(self.store, [one, missing])
+            self.assertTrue(result["needs_attention"])
+            self.assertEqual(result["unverified_pins"], 1)
+
+    def test_audit_retains_orphan_alerts_and_never_claims_work(self):
+        pin = self.completed_pin("review_one")
+        pending = self.prepare("waiting")
+        checkpoint.create(self.store / "journal", "orphan", branch="review/test", commit="c" * 40)
+        with patch.object(DurableQueue, "claim", side_effect=AssertionError("unexpected claim")):
+            report = queued_review.audit(self.store, [pin])
+        self.assertTrue(report["needs_attention"])
+        self.assertEqual(report["verified_reviews"], 1)
+        self.assertEqual(report["conditions"]["orphan_journal"], 1)
+        self.assertEqual(self.read("waiting"), pending)
+
+    def test_audit_rejects_unlabeled_pins_without_printing_values(self):
+        one, two = self.completed_pin("review_one"), self.completed_pin("review_two")
+        cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store),
+               "audit", "--pin", *one, *two]
+        result = subprocess.run(cmd, check=False, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stderr)
+        for private in [*one, *two, str(self.store)]:
+            self.assertNotIn(private.encode(), result.stdout + result.stderr)
+
+    def test_audit_detects_partial_restore_even_when_completion_pin_was_lost(self):
+        done = self.completed_pin("done")
+        waiting = self.prepare("waiting")
+        db = self.store / "queue.sqlite3"
+        journal = self.store / "journal" / "waiting.jsonl"
+        queue_before, journal_before = db.read_bytes(), journal.read_bytes()
+        queued_review.review(self.store, "waiting", waiting["task_sha256"], self.sql)
+        db.write_bytes(queue_before)
+        journal.write_bytes(journal_before)
+        self.assertFalse(self.scan()["needs_attention"])
+        result = queued_review.audit(self.store, [done])
+        self.assertTrue(result["needs_attention"])
+        self.assertEqual(result["unexpected_outputs"], 1)
+        (self.store / "runs" / "waiting").rename(self.store / "runs" / "orphan")
+        self.assertTrue(queued_review.audit(self.store, [done])["needs_attention"])
+        self.assertEqual(self.read("waiting"), waiting)
+
+    def test_read_only_commands_never_create_wal_sidecars(self):
+        pin = self.completed_pin("review")
+        pending = self.prepare("waiting")
+        db = sqlite3.connect(self.store / "queue.sqlite3")
+        try:
+            self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone()[0], "wal")
+        finally:
+            db.close()
+        existing = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        self.assertFalse(any(p.name.endswith(("-wal", "-shm")) for p in existing))
+        calls = [(queued_review.audit, [[pin]]), (queued_review.verify, pin),
+                 (queued_review.handoff, ["waiting", pending["task_sha256"]])]
+        for check, args in calls:
+            with self.subTest(command=check.__name__):
+                with self.assertRaises(ValueError):
+                    check(self.store, *args)
+                self.assertEqual(existing, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})

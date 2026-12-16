@@ -14,9 +14,22 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
-from . import checkpoint, checkpoint_project, phase_zero, project, review_receipt
-from .durable_queue import DurableQueue
+from . import (
+    checkpoint,
+    checkpoint_project,
+    phase_zero,
+    project,
+    reconcile,
+    review_receipt,
+)
+from .durable_queue import DIGEST, DurableQueue
 from .review_queue import prepare_review_queue, unique_fields
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse normally repeats unknown arguments, including private review pins.
+        self.exit(2, "Invalid queued review arguments. See --help.\n")
 
 
 def _store_paths(store):
@@ -30,6 +43,20 @@ def _store_paths(store):
     if any(path.is_symlink() for path in paths):
         raise ValueError("symlink store entry")
     return paths
+
+
+def _inspection_db(store):
+    """Require a quiescent rollback-mode queue before SQLite opens the file."""
+    database = store / "queue.sqlite3"
+    if (database.is_symlink() or not database.is_file()
+            or any(os.path.lexists(str(database) + suffix) for suffix in ("-wal", "-shm", "-journal"))):
+        raise ValueError("expected a stopped queue without sidecars")
+    # SQLite file format bytes 18 and 19 are the write/read versions. A read-only
+    # connection to a WAL database (version 2) can still create -wal and -shm.
+    with database.open("rb") as handle:
+        if handle.read(20)[18:20] != b"\x01\x01":
+            raise ValueError("expected a rollback-mode queue")
+    return database
 
 
 def prepare(store, task_id, branch, reports, pins):
@@ -91,9 +118,9 @@ def _pending(store, task_id, task_sha256):
     """Check the current head without taking a lease or recreating storage."""
     checkpoint._id(task_id)
     tasks, journal, runs = _store_paths(store)
-    database = store / "queue.sqlite3"
+    database = _inspection_db(store)
     output = runs / task_id
-    if not database.is_file() or not runs.is_dir() or output.exists() or output.is_symlink():
+    if not runs.is_dir() or output.exists() or output.is_symlink():
         raise ValueError("missing store or previous review directory")
     raw = project.read_text(tasks / f"{task_id}.json", 32768)
     if sha256(raw.encode()).hexdigest() != task_sha256:
@@ -177,7 +204,7 @@ def _finish(store, queue, lease, status, answer_sha256, artifact_sha256):
 def verify(store, task_id, task_sha256, receipt_sha256=None):
     """Recover a lost response without submitting, leasing or executing anything."""
     paths = _store_paths(store)
-    row = DurableQueue.peek(store / "queue.sqlite3", task_id=task_id, with_receipt=True)
+    row = DurableQueue.peek(_inspection_db(store), task_id=task_id, with_receipt=True)
     if row["task_sha256"] != task_sha256:
         raise ValueError("wrong task pin")
     receipt = review_receipt.measure(paths, row, row["answer_sha256"])
@@ -186,6 +213,49 @@ def verify(store, task_id, task_sha256, receipt_sha256=None):
         raise ValueError("review evidence mismatch")
     return dict(receipt, read_only=True, status=row["status"], attempts=row["attempts"],
                 execution_authorized=False, release_authorized=False, automatic_retry_allowed=False)
+
+
+def audit(store, pins):
+    """Reconcile a quiescent store and verify every pinned review without replay."""
+    tasks, journal, runs = _store_paths(store)
+    if not 1 <= len(pins) <= reconcile.MAX_TASKS:
+        raise ValueError("expected bounded review pins")
+    expected = {}
+    for task_id, task_hash, receipt_hash in pins:
+        checkpoint._id(task_id)
+        if task_id in expected or not all(isinstance(pin, str) and DIGEST.fullmatch(pin)
+                                          for pin in (task_hash, receipt_hash)):
+            raise ValueError("invalid or duplicate review pin")
+        expected[task_id] = (task_hash, receipt_hash)
+
+    report = reconcile.scan(_inspection_db(store), journal, tasks)
+    completed = {row["task_id"] for row in report["tasks"] if row["condition"] == "consistent_review"}
+    unexpected = 0
+    with os.scandir(runs) as entries:
+        for index, entry in enumerate(entries):
+            if index >= reconcile.MAX_TASKS:
+                raise ValueError("too many review directories")
+            if entry.name not in completed or not entry.is_dir(follow_symlinks=False):
+                unexpected += 1
+    verified = 0
+    for task_id in sorted(completed & expected.keys()):
+        try:
+            verify(store, task_id, *expected[task_id])
+        except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, sqlite3.Error):
+            # Keep checking other reviews without disclosing task IDs or file names.
+            continue
+        verified += 1
+    unpinned = len(completed - expected.keys())
+    unverified = len(expected) - verified
+    attention = bool(unpinned or unverified or unexpected or report["needs_attention"]
+                     or report["conditions"].get("consistent_blocked"))
+    return {
+        "conditions": report["conditions"], "verified_reviews": verified,
+        "unverified_pins": unverified, "unpinned_reviews": unpinned,
+        "unexpected_outputs": unexpected, "needs_attention": attention,
+        "read_only": True, "snapshot_atomic": False, "execution_authorized": False,
+        "release_authorized": False, "automatic_retry_allowed": False,
+    }
 
 
 def package(store, task_id, task_sha256, codex_result, result_sha256):
@@ -275,7 +345,7 @@ def review(store, task_id, task_sha256, sql_file=None, *, codex_result=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = _Parser(description=__doc__)
     parser.add_argument("--store", required=True, type=Path, help="Private operator directory")
     modes = parser.add_subparsers(dest="command", required=True)
     submit = modes.add_parser("prepare", help="Register one pinned three-workflow review")
@@ -295,6 +365,9 @@ def main(argv=None):
     build.add_argument("--result-sha256", required=True, help="Independent pin of the entire reviewed JSON file")
     check = modes.add_parser("verify", help="Verify a completed review without replay")
     check.add_argument("--receipt-sha256", help="Also require an independent completion pin")
+    inspect = modes.add_parser("audit", help="Reconcile a stopped store against all retained review pins")
+    inspect.add_argument("--pin", action="append", nargs=3, required=True,
+                         metavar=("TASK_ID", "TASK_SHA256", "RECEIPT_SHA256"))
     for mode in (request, once, build, check):
         mode.add_argument("task_id")
         mode.add_argument("--task-sha256", required=True)
@@ -309,6 +382,8 @@ def main(argv=None):
             result = prepare_project(args.store, args.task, args.branch, args.commit)
         elif args.command == "verify":
             result = verify(args.store, args.task_id, args.task_sha256, args.receipt_sha256)
+        elif args.command == "audit":
+            result = audit(args.store, args.pin)
         elif args.command == "package":
             result = package(args.store, args.task_id, args.task_sha256, args.codex_result, args.result_sha256)
         elif args.command == "handoff":
@@ -320,6 +395,8 @@ def main(argv=None):
         print(f"Queued review refused ({type(exc).__name__})", file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True))
+    if args.command == "audit":
+        return int(result["needs_attention"])
     return int(result["status"] not in {"queued", "awaiting_human_review"})
 
 

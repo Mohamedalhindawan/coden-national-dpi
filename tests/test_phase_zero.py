@@ -79,6 +79,7 @@ class FactoryTests(unittest.TestCase):
 
     def test_cached_query_rejections_do_not_emit_a_second_artifact(self):
         from io import BytesIO
+
         from ai_factory.phase_zero import SuppliedSql
 
         for sql in (b"SELECT status, FROM builds", b"SELECT total FROM builds",
@@ -97,6 +98,7 @@ class FactoryTests(unittest.TestCase):
     def test_setup_error_is_not_misclassified_as_invalid_sql(self):
         from io import BytesIO
         from unittest.mock import patch
+
         from ai_factory.phase_zero import SuppliedSql
 
         connect = sqlite3.connect
