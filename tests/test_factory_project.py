@@ -139,6 +139,22 @@ class ProjectTests(unittest.TestCase):
         actual = project.execute(run / "candidate.pyz", {"previous": before, "current": after})
         self.assertEqual(actual, {"added": [], "removed": [], "changed": ["a", "z"], "unchanged": ["b"]})
 
+    def test_evidence_transition_distinguishes_loss_from_unchanged_risk(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("evidence-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        old = {"q": "AVAILABLE", "b": "EXPIRED", "z": "MISSING", "c": "AVAILABLE",
+               "d": "EXPIRING", "x": "MISSING", "n": True}
+        new = {"q": "MISSING", "b": "MISSING", "z": "MISSING", "d": "AVAILABLE",
+               "n": "MISSING", "c": "AVAILABLE", "y": "AVAILABLE"}
+        actual = project.execute(run / "candidate.pyz", {"previous": old, "current": new})
+        self.assertEqual(actual, {
+            "ongoing_risk": ["b", "z"], "newly_missing": ["b", "q"], "recovered": ["d"],
+            "unchanged_available": ["c"], "new_risk": ["q"], "unverified": ["n", "x", "y"],
+        })
+
     def require_sandbox(self):
         import os
 

@@ -51,3 +51,14 @@ python -m ai_factory.project --task ai_factory/examples/source-delta.json \
 ```
 
 The tool sorts repository names into four groups. A change to either the revision or the requirement puts a name in `changed`. New and missing entries appear in `added` and `removed`. Entries in `unchanged` can reuse the previous comparison while its evidence remains current. Security advisories, license changes or other independent triggers still require review. This example never fetches, installs or approves a component.
+
+### Review evidence availability across two checks
+
+The `evidence-delta` example distinguishes persistent risk from newly missing evidence. Compare complete, synthetic status maps. Assign each alias to the same independently pinned artifact across both snapshots. If the expected ID, name, digest or size changes, use a new alias. Validate snapshot completeness and reject duplicate keys before the comparison.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/evidence-delta.json \
+  --source ai_factory/examples/evidence-delta.py
+```
+
+A missing alias or an unknown value is `unverified`. The five primary lists partition all aliases. The extra `newly_missing` list overlaps `new_risk` and `ongoing_risk` because an expiring item can also disappear. Do not sum all six counts. Keep existing alerts open until the underlying evidence is independently verified. The example cannot fetch or admit artifacts.
