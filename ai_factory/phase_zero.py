@@ -65,7 +65,15 @@ class QAAgent:
                 db.executemany('INSERT INTO builds VALUES (?)', [(s,) for s in statuses])
                 db.execute('PRAGMA query_only=ON')
                 db.set_progress_handler(lambda: 1, 10000)
-                rows = db.execute(query).fetchmany(len(expected) + 1)
+                try:
+                    rows = db.execute(query).fetchmany(len(expected) + 1)
+                except sqlite3.Error as exc:
+                    # This fixed schema rejects invalid queries and multiple statements
+                    # deterministically. Keep setup and transient errors retryable.
+                    if (isinstance(exc, sqlite3.ProgrammingError)
+                            or getattr(exc, 'sqlite_errorcode', None) == sqlite3.SQLITE_ERROR):
+                        raise ValueError('invalid candidate SQL') from None
+                    raise
                 if rows != expected:
                     raise ValueError('wrong result')
         if sample is not None:

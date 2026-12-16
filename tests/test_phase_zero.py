@@ -77,6 +77,45 @@ class FactoryTests(unittest.TestCase):
                 self.assertEqual(len(failures), 1)
                 self.assertFalse(list(directory.glob('*.sql')))
 
+    def test_cached_query_rejections_do_not_emit_a_second_artifact(self):
+        from io import BytesIO
+        from ai_factory.phase_zero import SuppliedSql
+
+        for sql in (b"SELECT status, FROM builds", b"SELECT total FROM builds",
+                    b"SELECT status FROM builds; SELECT status FROM builds"):
+            with self.subTest(candidate=sql):
+                directory, status = self.execute(coder=SuppliedSql(BytesIO(sql)), attempts=2)
+                self.assertEqual(status, "failed")
+                self.assertEqual((directory / "candidate-1.sql").read_bytes(), sql)
+                self.assertFalse((directory / "candidate-2.sql").exists())
+                raw = (directory / "events.jsonl").read_text()
+                events = [json.loads(s) for s in raw.splitlines() if s]
+                self.assertEqual([e["attempt"] for e in events if e["role"] == "qa"], [1])
+                self.assertNotIn(sql.decode(), raw)
+                self.assertNotIn("syntax error", raw)
+
+    def test_setup_error_is_not_misclassified_as_invalid_sql(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from ai_factory.phase_zero import SuppliedSql
+
+        connect = sqlite3.connect
+        problem = sqlite3.OperationalError("private setup detail")
+        problem.sqlite_errorcode = sqlite3.SQLITE_ERROR
+        failures = [problem]
+
+        def connect_once(*args, **kwargs):
+            if failures:
+                raise failures.pop()
+            return connect(*args, **kwargs)
+
+        with patch("ai_factory.phase_zero.sqlite3.connect", side_effect=connect_once):
+            sql = SuppliedSql(BytesIO(CodingAgent().write().encode()))
+            directory, status = self.execute(coder=sql, attempts=2)
+        self.assertEqual(status, "awaiting_human_review")
+        self.assertTrue((directory / "candidate-2.sql").is_file())
+        self.assertNotIn("private setup detail", (directory / "events.jsonl").read_text())
+
     def test_supplied_sql_retries_when_sqlite_is_temporarily_unavailable(self):
         from io import BytesIO
         from unittest.mock import patch
