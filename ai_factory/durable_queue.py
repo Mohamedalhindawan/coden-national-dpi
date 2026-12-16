@@ -124,7 +124,7 @@ class DurableQueue:
         return None if row is None else cls._summary(row)
 
     def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None,
-              expected_task_sha256=None):
+              expected_task_sha256=None, expected_revision=None):
         """Optionally require a specific FIFO head under the same transaction."""
         checkpoint._id(worker_id)
         if expected_task_id is not None:
@@ -133,6 +133,11 @@ class DurableQueue:
                 expected_task_id is None or not isinstance(expected_task_sha256, str)
                 or not DIGEST.fullmatch(expected_task_sha256)):
             raise ValueError('expected task identity required')
+        if expected_revision is not None and (
+                expected_task_sha256 is None or not isinstance(expected_revision, tuple)
+                or len(expected_revision) != 2 or not checkpoint._branch(expected_revision[0])
+                or not checkpoint._commit(expected_revision[1])):
+            raise ValueError('expected branch and commit required')
         self._duration(lease_seconds)
         with closing(self._connect()) as db:
             with db:
@@ -142,6 +147,11 @@ class DurableQueue:
                 if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
                     return None
                 if expected_task_sha256 is not None and row["task_sha256"] != expected_task_sha256:
+                    return None
+                if expected_revision is not None and (
+                        (row["branch"], row["commit_sha"]) != expected_revision
+                        or row["attempts"] != 0 or row["lease_token"] is not None
+                        or row["lease_until"] is not None):
                     return None
                 token = uuid4().hex
                 db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "

@@ -78,3 +78,25 @@ python -m unittest discover -s tests -v
 4. Add bounded retries **only for idempotent** tools. Never auto-replay PR creation, payment, deployment, credentials or data writes.
 5. Integrate an authorized model transport and gateway with typed failures (see `FACTORY_OFFLINE_RECOVERY_POLICY.md`).
 6. Conduct fault injection on a real worker with a sandbox, then report explicit results before production claims.
+
+## Supervised project packaging
+
+An operator may also use the FIFO for an approved, synthetic `python-transform` exercise. Use a private store outside the checkout, a reviewed task with zero estimated cost and independently verified branch and commit references. Review the description and visible cases for secrets or instructions before sharing them. Keep the task digest from the first command. Stop if any step fails.
+
+```sh
+python -m ai_factory.queued_review --store "$store" prepare-project \
+  --task "$spec" --branch "$branch" --commit "$commit"
+python -m ai_factory.queued_review --store "$store" handoff "$task_id" \
+  --task-sha256 "$task_sha256"
+```
+
+The handoff provides `input` and `outputSchema` for a separately authorized Codex session. Review cases stay in the operator store. No model call or lease occurs here. The final UTF-8 file must contain only `task_sha256` and `source`, up to 32 KiB in total and 16 KiB of decoded Python. Inspect the complete file and source. Independently retain its SHA-256 at review time. A digest identifies bytes and confers no approval. If a turn ends without the complete answer, preserve the queue and reconcile. Do not submit a prefix or request a second turn automatically.
+
+For an explicitly authorized one-off packaging check, supply the digest of that same reviewed JSON file, including any trailing newline.
+
+```sh
+python -m ai_factory.queued_review --store "$store" package "$task_id" \
+  --task-sha256 "$task_sha256" --codex-result "$answer" --result-sha256 "$result_sha256"
+```
+
+The [project sandbox](FACTORY_PROJECT_RUNBOOK.md) checks the pinned bytes, builds one archive and tests it against the withheld cases. The command uses a 120-second lease without renewal. Inspect the returned digests, `review.json` and the journal before human review. An interrupted write or expired lease requires [read-only reconciliation](FACTORY_RECOVERY_RECONCILIATION.md). Preserve the store. No unattended retry, release or deployment follows.

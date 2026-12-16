@@ -6,8 +6,8 @@ must invoke it explicitly. It refuses to re-run an already recorded task ID.
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from . import checkpoint, project
 
@@ -17,9 +17,17 @@ def run_with_checkpoint(task, root, store, *, branch, commit, source_path=None, 
     if not project.valid(task):
         raise ValueError("invalid synthetic factory task")
     checkpoint.create(store, task["id"], branch=branch, commit=commit)
+    return _run_prepared(task, root, store, source_path, local_assets=local_assets)
+
+
+def _run_prepared(task, root, store, source_path, *, local_assets=None, reviewed_source=None):
+    """Continue the journal created by this wrapper or a supervised FIFO claim."""
     checkpoint.record(store, task["id"], event="checkpoint", next_action="offline_project_run")
     try:
-        directory, result = project.run(task, root, source_path, local_assets=local_assets)
+        directory, result = project.run(
+            task, root, source_path, local_assets=local_assets, reviewed_source=reviewed_source,
+            raise_io_errors=reviewed_source is not None,
+        )
     except Exception:
         checkpoint.record(store, task["id"], event="worker_failed", next_action="inspect_worker_failure")
         raise
