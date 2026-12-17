@@ -45,11 +45,14 @@ def _store_paths(store):
     return paths
 
 
+def _has_sidecars(database):
+    return any(os.path.lexists(str(database) + suffix) for suffix in ("-wal", "-shm", "-journal"))
+
+
 def _inspection_db(store):
     """Require a quiescent rollback-mode queue before SQLite opens the file."""
     database = store / "queue.sqlite3"
-    if (database.is_symlink() or not database.is_file()
-            or any(os.path.lexists(str(database) + suffix) for suffix in ("-wal", "-shm", "-journal"))):
+    if database.is_symlink() or not database.is_file() or _has_sidecars(database):
         raise ValueError("expected a stopped queue without sidecars")
     # SQLite file format bytes 18 and 19 are the write/read versions. A read-only
     # connection to a WAL database (version 2) can still create -wal and -shm.
@@ -86,6 +89,15 @@ def prepare_project(store, spec, branch, commit):
     return _register(store, dict(task, branch=branch, project_commit=commit), commit)
 
 
+def _store_identity(paths):
+    """Detect a lost or replaced store across separate file and SQLite operations."""
+    try:
+        entries = (path.stat(follow_symlinks=False) for path in paths)
+        return tuple((info.st_dev, info.st_ino) for info in entries)
+    except FileNotFoundError as exc:
+        raise ValueError("incomplete review store") from exc
+
+
 def _register(store, task, commit):
     task_id, branch = task["id"], task["branch"]
     data = project.encoded(task).encode()
@@ -96,21 +108,35 @@ def _register(store, task, commit):
     if any(path.exists() or path.is_symlink() for path in (task_file, runs / task_id)):
         raise ValueError("task or output already exists")
     database = store / "queue.sqlite3"
-    # A database-only restore must keep its missing-evidence alert. Recreating
-    # a journal from a duplicate submission could make the old row look ready.
-    if ((database.exists() or database.is_symlink())
-            and DurableQueue.peek(database, task_id=task_id) is not None):
-        raise ValueError("task already registered")
-    for folder in (tasks, journal, runs):
-        folder.mkdir(mode=0o700, exist_ok=True)
-    queue = DurableQueue(database)
+    tracked = (database, tasks, journal, runs)
+    if os.path.lexists(database):
+        # Never reconstruct missing evidence directories or recreate a database
+        # that disappears between the duplicate check and the enqueue.
+        if not all(folder.is_dir() for folder in (tasks, journal, runs)):
+            raise ValueError("incomplete review store")
+        identity = _store_identity(tracked)
+        if DurableQueue.peek(_inspection_db(store), task_id=task_id) is not None:
+            raise ValueError("task already registered")
+        if _store_identity(tracked) != identity:
+            raise ValueError("review store replaced")
+        queue = DurableQueue(database, create=False)
+    else:
+        if _has_sidecars(database) or any(folder.exists() and any(folder.iterdir())
+                                         for folder in (tasks, journal)):
+            raise ValueError("missing queue with retained state")
+        for folder in (tasks, journal, runs):
+            folder.mkdir(mode=0o700, exist_ok=True)
+        queue = DurableQueue(database)
+        identity = _store_identity(tracked)
     # Start with an exclusive journal. An interrupted submission is then
     # discoverable as an orphan by the existing reconciliation command.
-    checkpoint.create(journal, task_id, branch=branch, commit=commit)
+    checkpoint.create(journal, task_id, branch=branch, commit=commit, create_root=False)
     with task_file.open("xb") as handle:
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
+    if _store_identity(tracked) != identity:
+        raise ValueError("review store replaced")
     return queue.enqueue(task_id, branch, commit, sha256(data).hexdigest())
 
 

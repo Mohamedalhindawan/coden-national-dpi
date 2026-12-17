@@ -200,13 +200,14 @@ def _write_all(fd, data):
     os.fsync(fd)
 
 
-def create(root, task_id, *, branch, commit):
+def create(root, task_id, *, branch, commit, create_root=True):
     path = _path(root, task_id)
     _branch(branch)
     _commit(commit)
     if branch is None or commit is None:
         raise ValueError("branch and full commit SHA required")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if create_root:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     record = _entry(1, "created", branch, commit, None, "init", ZERO)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:

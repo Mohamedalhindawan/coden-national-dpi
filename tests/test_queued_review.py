@@ -1,6 +1,7 @@
 """Supervised handoff for one pinned synthetic assessment and supplied answer."""
 
 import json
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -498,3 +499,87 @@ class QueuedReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check(self.store, *args)
                 self.assertEqual(existing, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_fresh_id_cannot_initialize_over_an_incomplete_restore(self):
+        self.prepare("previous")
+        original = self.store
+        for missing in ("queue.sqlite3", "journal", "tasks", "runs"):
+            with self.subTest(missing=missing):
+                self.store = self.root / ("missing_" + missing)
+                shutil.copytree(original, self.store, ignore=shutil.ignore_patterns(missing))
+                before = {p: p.read_bytes() if p.is_file() else None for p in self.store.rglob("*")}
+                with self.assertRaises(ValueError):
+                    self.prepare("fresh")
+                self.assertEqual(before, {p: p.read_bytes() if p.is_file() else None
+                                          for p in self.store.rglob("*")})
+        self.store = original
+        self.assertEqual(self.prepare("fresh")["status"], "queued")
+        self.assertEqual(self.scan()["conditions"], {"consistent_queued": 2})
+
+    def test_database_lost_between_registration_checks_is_not_recreated(self):
+        self.prepare("first")
+        database = self.store / "queue.sqlite3"
+        peek = DurableQueue.peek
+
+        def lose_after_read(*args, **kwargs):
+            row = peek(*args, **kwargs)
+            database.rename(self.root / "prior.sqlite3")
+            return row
+
+        with patch.object(DurableQueue, "peek", side_effect=lose_after_read), self.assertRaises(ValueError):
+            self.prepare("second")
+        self.assertFalse(database.exists())
+        self.assertFalse((self.store / "tasks" / "second.json").exists())
+        self.assertFalse((self.store / "journal" / "second.jsonl").exists())
+
+    def test_registration_does_not_discard_orphan_sqlite_sidecars(self):
+        for suffix in ("-wal", "-journal", "-shm"):
+            with self.subTest(suffix=suffix):
+                self.store = self.root / ("store" + suffix)
+                self.store.mkdir(mode=0o700)
+                path = self.store / ("queue.sqlite3" + suffix)
+                path.write_bytes(b"keep")
+                with self.assertRaises(ValueError):
+                    self.prepare("fresh")
+                self.assertEqual(list(self.store.iterdir()), [path])
+                self.assertEqual(path.read_bytes(), b"keep")
+
+    def test_registration_refuses_replaced_directories_after_duplicate_check(self):
+        self.prepare("first")
+        peek = DurableQueue.peek
+        original = self.store
+        for missing in ("journal", "runs", "tasks", "queue.sqlite3"):
+            with self.subTest(missing=missing):
+                self.store = self.root / ("replace_" + missing)
+                shutil.copytree(original, self.store)
+                path = self.store / missing
+
+                def replace_after_read(*args, path=path, missing=missing, **kwargs):
+                    row = peek(*args, **kwargs)
+                    path.rename(self.store / "retained")
+                    if missing == "queue.sqlite3":
+                        shutil.copyfile(original / missing, path)
+                    else:
+                        path.mkdir()
+                    return row
+
+                with (patch.object(DurableQueue, "peek", side_effect=replace_after_read),
+                      self.assertRaises(ValueError)):
+                    self.prepare("second")
+                self.assertFalse((self.store / "tasks" / "second.json").exists())
+                self.assertFalse((self.store / "journal" / "second.jsonl").exists())
+                self.assertIsNone(peek(self.store / "queue.sqlite3", task_id="second"))
+
+    def test_journal_loss_at_create_does_not_initialize_a_blank_history(self):
+        self.prepare("first")
+        create = checkpoint.create
+
+        def move_journal(*args, **kwargs):
+            (self.store / "journal").rename(self.root / "moved")
+            return create(*args, **kwargs)
+
+        with (patch.object(checkpoint, "create", side_effect=move_journal),
+              self.assertRaises((ValueError, OSError))):
+            self.prepare("second")
+        self.assertFalse((self.store / "journal").exists())
+        self.assertFalse((self.store / "tasks" / "second.json").exists())
