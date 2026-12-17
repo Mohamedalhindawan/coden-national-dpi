@@ -1,6 +1,7 @@
 """Supervised handoff for one pinned synthetic assessment and supplied answer."""
 
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -583,3 +584,36 @@ class QueuedReviewTests(unittest.TestCase):
             self.prepare("second")
         self.assertFalse((self.store / "journal").exists())
         self.assertFalse((self.store / "tasks" / "second.json").exists())
+
+    def test_audit_flags_untracked_payloads_but_preserves_a_valid_pending_task(self):
+        pin = self.completed_pin("done")
+        pending = self.prepare("waiting")
+        self.assertFalse(queued_review.audit(self.store, [pin])["needs_attention"])
+        tasks = self.store / "tasks"
+        (tasks / "detached.json").write_bytes(b"private evidence")
+        (tasks / "previous").symlink_to(self.root / "absent")
+        self.assertEqual(self.scan()["conditions"], {"consistent_review": 1, "consistent_queued": 1})
+        checked = queued_review.audit(self.store, [pin])
+        self.assertTrue(checked["needs_attention"])
+        self.assertEqual(checked["unexpected_tasks"], 2)
+        self.assertEqual(checked["unexpected_outputs"], 0)
+        self.assertEqual(checked["verified_reviews"], 1)
+        self.assertNotIn("detached", json.dumps(checked))
+        self.assertEqual((tasks / "detached.json").read_bytes(), b"private evidence")
+        self.assertEqual(self.read("waiting"), pending)
+
+    def test_audit_refuses_a_pipe_in_place_of_a_journal_without_waiting_for_a_writer(self):
+        pin = self.completed_pin("done")
+        path = self.store / "journal" / "done.jsonl"
+        path.rename(self.root / "retained")
+        os.mkfifo(path, mode=0o600)
+        cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store),
+               "audit", "--pin", *pin]
+        result = subprocess.run(cmd, check=False, timeout=3, capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        checked = json.loads(result.stdout)
+        self.assertEqual(checked["conditions"], {"invalid_journal": 1})
+        self.assertEqual(checked["unverified_pins"], 1)
+        self.assertTrue(checked["needs_attention"])
+        self.assertTrue(path.is_fifo())
+        self.assertEqual(self.read("done")["attempts"], 1)

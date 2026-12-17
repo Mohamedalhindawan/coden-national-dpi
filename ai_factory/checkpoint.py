@@ -219,7 +219,8 @@ def create(root, task_id, *, branch, commit, create_root=True):
 
 def read(root, task_id):
     path = _path(root, task_id)
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    # A restored FIFO must reach the regular-file check without waiting for a writer.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         fcntl.flock(fd, fcntl.LOCK_SH)
         records = _read_locked(fd)

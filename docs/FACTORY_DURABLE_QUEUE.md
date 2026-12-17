@@ -121,7 +121,7 @@ python -m ai_factory.queued_review --store "$store" audit \
   --pin "$task_id" "$task_sha256" "$receipt_sha256"
 ```
 
-The audit reconciles task and journal state, then checks the retained bytes. It prints counts only. Exit 0 means the submitted pins match all consistent completions and no reconciliation problem or blocked task was found. Exit 1 flags unexpected output directories, missing, changed or uncovered reviews (including older completions without receipts), or a queue problem. Exit 2 means the audit could not run. Inspect individual pins with `verify` and preserve earlier independent evidence for older reviews. These separate reads cannot establish an atomic snapshot, worker availability or approval.
+The audit reconciles task and journal state, then checks the retained bytes. It prints counts only. Exit 0 means the submitted pins match all consistent completions and no reconciliation problem or blocked task was found. Exit 1 flags untracked task files, unexpected outputs, missing, changed or uncovered reviews (including older completions without receipts), or a queue problem. Exit 2 means the audit could not run. Inspect individual pins with `verify` and preserve earlier independent evidence for older reviews. These separate reads cannot establish an atomic snapshot, worker availability or approval.
 
 Use the default SQLite rollback mode. Registration, handoff, verification and audit refuse a queue in WAL mode or with journal sidecars to avoid writing during inspection. Preserve the complete store for manual recovery if this happens. Never remove sidecars to force the check.
 

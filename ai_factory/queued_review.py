@@ -241,6 +241,18 @@ def verify(store, task_id, task_sha256, receipt_sha256=None):
                 execution_authorized=False, release_authorized=False, automatic_retry_allowed=False)
 
 
+def _unexpected_entries(root, expected, *, directories):
+    unexpected = 0
+    with os.scandir(root) as entries:
+        for index, entry in enumerate(entries):
+            if index >= reconcile.MAX_TASKS:
+                raise ValueError("too many review entries")
+            check = entry.is_dir if directories else entry.is_file
+            if entry.name not in expected or not check(follow_symlinks=False):
+                unexpected += 1
+    return unexpected
+
+
 def audit(store, pins):
     """Reconcile a quiescent store and verify every pinned review without replay."""
     tasks, journal, runs = _store_paths(store)
@@ -256,13 +268,9 @@ def audit(store, pins):
 
     report = reconcile.scan(_inspection_db(store), journal, tasks)
     completed = {row["task_id"] for row in report["tasks"] if row["condition"] == "consistent_review"}
-    unexpected = 0
-    with os.scandir(runs) as entries:
-        for index, entry in enumerate(entries):
-            if index >= reconcile.MAX_TASKS:
-                raise ValueError("too many review directories")
-            if entry.name not in completed or not entry.is_dir(follow_symlinks=False):
-                unexpected += 1
+    payloads = {row["task_id"] + ".json" for row in report["tasks"] if row["queue_status"] is not None}
+    unexpected_tasks = _unexpected_entries(tasks, payloads, directories=False)
+    unexpected_outputs = _unexpected_entries(runs, completed, directories=True)
     verified = 0
     for task_id in sorted(completed & expected.keys()):
         try:
@@ -273,12 +281,12 @@ def audit(store, pins):
         verified += 1
     unpinned = len(completed - expected.keys())
     unverified = len(expected) - verified
-    attention = bool(unpinned or unverified or unexpected or report["needs_attention"]
+    attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs or report["needs_attention"]
                      or report["conditions"].get("consistent_blocked"))
     return {
         "conditions": report["conditions"], "verified_reviews": verified,
         "unverified_pins": unverified, "unpinned_reviews": unpinned,
-        "unexpected_outputs": unexpected, "needs_attention": attention,
+        "unexpected_tasks": unexpected_tasks, "unexpected_outputs": unexpected_outputs, "needs_attention": attention,
         "read_only": True, "snapshot_atomic": False, "execution_authorized": False,
         "release_authorized": False, "automatic_retry_allowed": False,
     }
