@@ -218,3 +218,16 @@ class ProjectTests(unittest.TestCase):
         )
         with patch.dict("os.environ", {"CODEN_PROBE": "synthetic"}):
             self.assertEqual(project.execute(script, None), [None, False, True])
+
+    def test_execution_windows_count_overlap_once_and_exclude_observation_gaps(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("execution-windows.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        windows = {"end": [29, 35], "short": [5, 9], "long": [0, 10],
+                   "same": [0, 10], "adjacent": [10, 14]}
+        self.assertEqual(project.execute(run / "candidate.pyz", windows), {
+            "worker_ms": 34, "active_ms": 20, "gap_ms": 15,
+            "parallel_ms": 10, "peak_jobs": 3, "longest_ms": 14,
+        })

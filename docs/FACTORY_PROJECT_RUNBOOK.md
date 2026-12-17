@@ -62,3 +62,14 @@ python -m ai_factory.project --task ai_factory/examples/evidence-delta.json \
 ```
 
 A missing alias or an unknown value is `unverified`. The five primary lists partition all aliases. The extra `newly_missing` list overlaps `new_risk` and `ongoing_risk` because an expiring item can also disappear. Do not sum all six counts. Keep existing alerts open until the underlying evidence is independently verified. The example cannot fetch or admit artifacts.
+
+## Measure observed execution intervals
+
+Use `execution-windows` for a bounded, synthetic timing sample. Supply a dictionary of unique job aliases mapped to integer pairs `[start_ms, end_ms]` on the same clock. Before normalizing, verify the run and attempt identities, reject incomplete jobs and duplicate keys, and keep the timestamp resolution in the evidence.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/execution-windows.json \
+  --source ai_factory/examples/execution-windows.py
+```
+
+The result separates summed worker time from time with at least one active job. Overlap counts once even with three workers. Touching intervals form one uninterrupted stretch. Empty intervals contribute nothing. Negative starts or reversed intervals return `invalid_window`. Gaps between the selected jobs establish no service state. These measurements cannot qualify uptime, billing or release readiness.
