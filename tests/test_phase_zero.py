@@ -101,10 +101,10 @@ class FactoryTests(unittest.TestCase):
         from ai_factory.phase_zero import SuppliedSql
 
         cases = [
-            (None, "SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
-                   "(SELECT COUNT(*) FROM builds, builds, builds, builds, builds, builds), status"),
-            (["success"] * 100, "SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
-                               "(SELECT COUNT(*) FROM builds, builds), status"),
+            (None, ("SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
+                   "(SELECT COUNT(*) FROM builds, builds, builds, builds, builds, builds), status")),
+            (["success"] * 100, ("SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
+                               "(SELECT COUNT(*) FROM builds, builds), status")),
         ]
         for sample, sql in cases:
             with self.subTest(on_sample=sample is not None):

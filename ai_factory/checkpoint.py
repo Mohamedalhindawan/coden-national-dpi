@@ -118,7 +118,7 @@ def _read_locked(fd):
         raise ValueError("invalid journal length")
     prev = ZERO
     for number, record in enumerate(records, start=1):
-        if not isinstance(record, dict):
+        if not isinstance(record, dict) or any(isinstance(value, (list, dict)) for value in record.values()):
             raise ValueError("invalid journal record")
         saved = record["sha256"]
         payload = {k: v for k, v in record.items() if k != "sha256"}

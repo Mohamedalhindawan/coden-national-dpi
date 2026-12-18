@@ -158,6 +158,20 @@ class CheckpointTests(unittest.TestCase):
                     checkpoint.record(self.root, "task_1", event="checkpoint")
                 self.assertEqual(path.read_bytes(), damaged)
 
+    def test_nested_event_in_an_otherwise_valid_chain_is_a_bad_record(self):
+        self.create()
+        path = self.root / "task_1.jsonl"
+        initial = path.read_bytes()
+        event = checkpoint._entry(2, ["checkpoint"], None, None, None, "second",
+                                  json.loads(initial)["sha256"])
+        damaged = initial + checkpoint._canonical(event) + b"\n"
+        path.write_bytes(damaged)
+        with self.assertRaisesRegex(ValueError, "invalid journal record"):
+            checkpoint.read(self.root, "task_1")
+        with self.assertRaisesRegex(ValueError, "invalid journal record"):
+            checkpoint.record(self.root, "task_1", event="checkpoint")
+        self.assertEqual(path.read_bytes(), damaged)
+
     def test_review_event_reservation_covers_every_generated_outcome(self):
         for event in checkpoint.EVENTS:
             with self.subTest(event=event):
@@ -168,20 +182,18 @@ class CheckpointTests(unittest.TestCase):
 
     def test_start_checks_revision_and_state_before_allowing_a_claim(self):
         self.create()
-        args = dict(branch="feat/factory", commit=COMMIT, next_action="inspect_sql_review")
+        args = {"branch": "feat/factory", "commit": COMMIT, "next_action": "inspect_sql_review"}
         for change in ({"branch": "feat/other"}, {"commit": "b" * 40}):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                with checkpoint.start_checkpoint(self.root, "task_1", **(args | change)):
-                    self.fail("stale revision reached the claim")
-        with self.assertRaises(RuntimeError):
-            with checkpoint.start_checkpoint(self.root, "task_1", **args):
-                raise RuntimeError("claim refused")
+            with (self.subTest(change=change), self.assertRaises(ValueError),
+                  checkpoint.start_checkpoint(self.root, "task_1", **(args | change))):
+                self.fail("stale revision reached the claim")
+        with self.assertRaises(RuntimeError), checkpoint.start_checkpoint(self.root, "task_1", **args):
+            raise RuntimeError("claim refused")
         self.assertEqual(checkpoint.read(self.root, "task_1")["event_count"], 1)
         with checkpoint.start_checkpoint(self.root, "task_1", **args):
             pass
-        with self.assertRaises(ValueError):
-            with checkpoint.start_checkpoint(self.root, "task_1", **args):
-                self.fail("started task reached the claim")
+        with self.assertRaises(ValueError), checkpoint.start_checkpoint(self.root, "task_1", **args):
+            self.fail("started task reached the claim")
         self.assertEqual(checkpoint.read(self.root, "task_1")["event_count"], 2)
 
     def test_replaced_journal_cannot_receive_the_start_event(self):
@@ -189,11 +201,11 @@ class CheckpointTests(unittest.TestCase):
         path = self.root / "task_1.jsonl"
         saved = self.root / "saved"
         before = path.read_bytes()
-        with self.assertRaises(ValueError):
-            with checkpoint.start_checkpoint(self.root, "task_1", branch="feat/factory",
-                                             commit=COMMIT, next_action="inspect_sql_review"):
-                path.rename(saved)
-                path.write_bytes(before)
+        with (self.assertRaises(ValueError),
+              checkpoint.start_checkpoint(self.root, "task_1", branch="feat/factory",
+                                          commit=COMMIT, next_action="inspect_sql_review")):
+            path.rename(saved)
+            path.write_bytes(before)
         self.assertEqual(saved.read_bytes(), before)
         self.assertEqual(path.read_bytes(), before)
 
