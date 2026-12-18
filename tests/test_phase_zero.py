@@ -95,6 +95,58 @@ class FactoryTests(unittest.TestCase):
                 self.assertNotIn(sql.decode(), raw)
                 self.assertNotIn("syntax error", raw)
 
+    def test_fixed_query_hitting_instruction_limit_is_not_retried(self):
+        from io import BytesIO
+
+        from ai_factory.phase_zero import SuppliedSql
+
+        cases = [
+            (None, "SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
+                   "(SELECT COUNT(*) FROM builds, builds, builds, builds, builds, builds), status"),
+            (["success"] * 100, "SELECT status, COUNT(*) FROM builds GROUP BY status ORDER BY "
+                               "(SELECT COUNT(*) FROM builds, builds), status"),
+        ]
+        for sample, sql in cases:
+            with self.subTest(on_sample=sample is not None):
+                if sample is not None:
+                    self.assertEqual(QAAgent().check(sql), 4)
+                    self.task["sample_statuses"] = sample
+                with self.assertRaisesRegex(ValueError, "SQL instruction limit reached"):
+                    QAAgent().check(sql, sample=sample)
+                directory, status = self.execute(coder=SuppliedSql(BytesIO(sql.encode())), attempts=2)
+                self.assertEqual(status, "failed")
+                self.assertEqual((directory / "candidate-1.sql").read_text(), sql)
+                self.assertFalse((directory / "candidate-2.sql").exists())
+                self.assertFalse((directory / "summary.json").exists())
+                log = (directory / "events.jsonl").read_text()
+                events = [json.loads(line) for line in log.splitlines()]
+                self.assertEqual([e["attempt"] for e in events if e["role"] == "qa"], [1])
+                self.assertNotIn(sql, log)
+
+    def test_interruption_outside_the_instruction_limit_can_retry(self):
+        from io import BytesIO
+        from unittest.mock import patch
+
+        from ai_factory.phase_zero import SuppliedSql
+
+        sql = CodingAgent().write()
+        interruptions = [True]
+
+        class InterruptedConnection(sqlite3.Connection):
+            def execute(self, statement, *args):
+                if statement == sql and interruptions:
+                    interruptions.pop()
+                    problem = sqlite3.OperationalError("private interruption detail")
+                    problem.sqlite_errorcode = sqlite3.SQLITE_INTERRUPT
+                    raise problem
+                return super().execute(statement, *args)
+
+        with patch("ai_factory.phase_zero.sqlite3.connect", InterruptedConnection):
+            directory, status = self.execute(coder=SuppliedSql(BytesIO(sql.encode())), attempts=2)
+        self.assertEqual(status, "awaiting_human_review")
+        self.assertTrue((directory / "candidate-2.sql").is_file())
+        self.assertNotIn("private interruption detail", (directory / "events.jsonl").read_text())
+
     def test_setup_error_is_not_misclassified_as_invalid_sql(self):
         from io import BytesIO
         from unittest.mock import patch

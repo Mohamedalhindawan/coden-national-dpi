@@ -64,10 +64,21 @@ class QAAgent:
                 db.execute('CREATE TABLE builds(status TEXT)')
                 db.executemany('INSERT INTO builds VALUES (?)', [(s,) for s in statuses])
                 db.execute('PRAGMA query_only=ON')
-                db.set_progress_handler(lambda: 1, 10000)
+                limit_reached = False
+
+                def stop_at_limit():
+                    nonlocal limit_reached
+                    limit_reached = True
+                    return 1
+
+                db.set_progress_handler(stop_at_limit, 10000)
                 try:
                     rows = db.execute(query).fetchmany(len(expected) + 1)
                 except sqlite3.Error as exc:
+                    # An external interruption can report the same SQLite code.
+                    # Only our own progress callback proves a deterministic cutoff.
+                    if limit_reached:
+                        raise ValueError('SQL instruction limit reached') from None
                     # This fixed schema rejects invalid queries and multiple statements
                     # deterministically. Keep setup and transient errors retryable.
                     if (isinstance(exc, sqlite3.ProgrammingError)

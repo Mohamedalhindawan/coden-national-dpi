@@ -163,6 +163,26 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertEqual(self.read("review_2"), other)
         self.assertEqual(self.scan()["conditions"], {"consistent_queued": 2})
 
+    def test_blank_answers_do_not_consume_the_only_review_attempt(self):
+        for name, raw, text in (("sql", True, " \r\n\t"), ("unicode", True, "\u2003\u00a0"),
+                                ("structured", False, "\u2003\u00a0")):
+            with self.subTest(source=name):
+                self.store = self.root / name
+                self.store.mkdir(mode=0o700)
+                receipt = self.prepare()
+                digest = receipt["task_sha256"]
+                answer = self.root / "answer"
+                if raw:
+                    answer.write_text(text)
+                else:
+                    answer.write_text(json.dumps({"task_sha256": digest, "sql": text}))
+                args = {"sql_file": answer} if raw else {"codex_result": answer}
+                with self.assertRaises(ValueError):
+                    queued_review.review(self.store, "review_1", digest, **args)
+                self.assertEqual(self.read(), receipt)
+                self.assertEqual(self.scan()["conditions"], {"consistent_queued": 1})
+                self.assertEqual(list((self.store / "runs").iterdir()), [])
+
     def test_structured_wrong_sql_still_fails_the_existing_local_qa(self):
         digest = self.prepare()["task_sha256"]
         answer = self.root / "final.json"

@@ -196,7 +196,7 @@ def _structured_answer(path, task_sha256, *, field="sql", limit=phase_zero.MAX_B
             or answer["task_sha256"] != task_sha256 or not isinstance(answer[field], str)):
         raise ValueError("invalid final answer")
     content = answer[field].encode()
-    if not content.strip() or len(content) > limit:
+    if not answer[field].strip() or len(content) > limit:
         raise ValueError("invalid answer size")
     return content, sha256(raw.encode()).hexdigest()
 
@@ -322,9 +322,10 @@ def review(store, task_id, task_sha256, sql_file=None, *, codex_result=None):
     if codex_result is not None:
         sql, result_sha256 = _structured_answer(codex_result, task_sha256)
     else:
-        sql = project.read_text(sql_file, phase_zero.MAX_BYTES).encode()
-        if not sql:
+        text = project.read_text(sql_file, phase_zero.MAX_BYTES)
+        if not text.strip():
             raise ValueError("empty SQL")
+        sql = text.encode()
     # Validate storage after reading the answer. A handoff does not reserve the
     # head, so check both the ID and receipt again in the claim transaction.
     task, database, journal, output = _pending(store, task_id, task_sha256)
