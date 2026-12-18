@@ -88,6 +88,16 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(result["tasks"][0]["condition"], "orphan_journal")
         self.assertTrue(result["needs_attention"])
 
+    def test_busy_journals_require_review_without_marking_them_corrupt(self):
+        self.add()
+        checkpoint.create(self.journals, "orphan", branch="feat/demo", commit=COMMIT)
+        with patch.object(checkpoint, "read", side_effect=checkpoint.JournalBusy):
+            report = self.snapshot()
+        self.assertEqual(report["conditions"], {"journal_busy": 2})
+        self.assertTrue(report["needs_attention"])
+        self.assertFalse(report["safe_to_auto_retry"])
+        self.assertEqual(self.snapshot()["conditions"], {"consistent_queued": 1, "orphan_journal": 1})
+
     def test_task_payload_integrity_when_requested(self):
         name = "t_001"
         payload = b'{"demo": true}'

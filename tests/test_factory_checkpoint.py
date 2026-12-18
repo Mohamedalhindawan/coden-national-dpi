@@ -1,4 +1,5 @@
 """Durable, offline, non-executing factory checkpoint journal tests."""
+import fcntl
 import json
 import os
 import subprocess
@@ -121,16 +122,48 @@ class CheckpointTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             checkpoint.read(self.root, "missing")
 
-    def test_cli_offline_round_trip(self):
+    def cli(self, *args):
         env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
         base = [sys.executable, "-m", "ai_factory.checkpoint", "--store", str(self.root)]
-        def call(*args):
-            return subprocess.run(base + list(args), cwd=Path(__file__).resolve().parents[1], env=env, text=True, capture_output=True)
-        first = call("create", "task_2", "--branch", "feat/safe", "--commit", COMMIT)
+        return subprocess.run(base + list(args), cwd=Path(__file__).resolve().parents[1],
+                              env=env, text=True, capture_output=True, timeout=3)
+
+    def test_busy_checkpoint_neither_waits_nor_writes(self):
+        self.create()
+        path = self.root / "task_1.jsonl"
+        before = path.read_bytes()
+        with path.open("rb") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            for args in (("show", "task_1"), ("record", "task_1", "--event", "checkpoint")):
+                with self.subTest(command=args[0]):
+                    result = self.cli(*args)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("JournalBusy", result.stderr)
+                    self.assertNotIn(str(self.root), result.stderr)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(checkpoint.read(self.root, "task_1")["event_count"], 1)
+        self.assertEqual(checkpoint.record(self.root, "task_1", event="checkpoint")["event_count"], 2)
+
+    def test_ambiguous_or_deep_json_cannot_be_verified_or_extended(self):
+        self.create()
+        path = self.root / "task_1.jsonl"
+        original = path.read_bytes()
+        for damaged in (b'{"event":"blocked",' + original[1:], b"[" * 2000 + b"]" * 2000 + b"\n"):
+            with self.subTest(size=len(damaged)):
+                path.write_bytes(damaged)
+                with self.assertRaises(ValueError):
+                    checkpoint.read(self.root, "task_1")
+                with self.assertRaises(ValueError):
+                    checkpoint.record(self.root, "task_1", event="checkpoint")
+                self.assertEqual(path.read_bytes(), damaged)
+
+    def test_cli_offline_round_trip(self):
+        first = self.cli("create", "task_2", "--branch", "feat/safe", "--commit", COMMIT)
         self.assertEqual(first.returncode, 0, first.stderr)
-        record = call("record", "task_2", "--event", "quota_exceeded", "--next-action", "approved_alternative")
+        record = self.cli("record", "task_2", "--event", "quota_exceeded", "--next-action", "approved_alternative")
         self.assertEqual(record.returncode, 0, record.stderr)
-        state = json.loads(call("show", "task_2").stdout)
+        state = json.loads(self.cli("show", "task_2").stdout)
         self.assertEqual(state["status"], "paused")
         self.assertFalse(state["execution_authorized"])
 

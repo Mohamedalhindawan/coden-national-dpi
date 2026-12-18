@@ -93,6 +93,8 @@ def scan(queue_db, journal_dir, task_dir=None):
                 condition = _evaluate(queue_status, journal_status)
         except FileNotFoundError:
             condition = "missing_journal"
+        except checkpoint.JournalBusy:
+            condition = "journal_busy"
         except (OSError, TypeError, ValueError):
             condition = "invalid_journal"
         if task_dir is not None:
@@ -127,6 +129,8 @@ def scan(queue_db, journal_dir, task_dir=None):
                 checkpoint._id(task_id)
                 state = checkpoint.read(root, task_id)
                 journal_status = state["status"]
+            except checkpoint.JournalBusy:
+                condition = "journal_busy"
             except (OSError, ValueError, TypeError):
                 condition = "invalid_journal"
             entries.append({

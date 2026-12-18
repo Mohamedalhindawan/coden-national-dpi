@@ -27,6 +27,26 @@ MAX_EVENTS = 1000
 PAUSES = frozenset({"quota_exceeded", "rate_limited", "context_exceeded", "provider_unavailable", "budget_exceeded", "worker_failed"})
 EVENTS = frozenset({"checkpoint", "review_requested", "resume_requested", "blocked"}) | PAUSES
 ZERO = "0" * 64
+RECORD_FIELDS = {"seq", "event", "at", "branch", "commit", "next_action", "key", "prev_sha256", "sha256"}
+
+
+class JournalBusy(ValueError):
+    """A conflicting journal lock prevents inspection or an append."""
+
+
+def _lock(fd, mode):
+    try:
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        raise JournalBusy("checkpoint in use") from exc
+
+
+def _journal_fields(pairs):
+    # Check the original field count before duplicate keys can disappear.
+    record = dict(pairs)
+    if len(pairs) != len(RECORD_FIELDS) or record.keys() != RECORD_FIELDS:
+        raise ValueError("invalid journal fields")
+    return record
 
 
 def _canonical(value):
@@ -87,16 +107,14 @@ def _read_locked(fd):
     if len(raw) > MAX_BYTES or not raw or not raw.endswith(b"\n"):
         raise ValueError("missing or incomplete journal")
     try:
-        records = [json.loads(line) for line in raw.splitlines()]
-    except (ValueError, UnicodeError) as exc:
+        records = [json.loads(line, object_pairs_hook=_journal_fields) for line in raw.splitlines()]
+    except (ValueError, RecursionError) as exc:
         raise ValueError("malformed journal") from exc
     if not 1 <= len(records) <= MAX_EVENTS:
         raise ValueError("invalid journal length")
     prev = ZERO
     for number, record in enumerate(records, start=1):
-        if not isinstance(record, dict) or set(record) != {
-            "seq", "event", "at", "branch", "commit", "next_action", "key", "prev_sha256", "sha256"
-        }:
+        if not isinstance(record, dict):
             raise ValueError("invalid journal record")
         saved = record["sha256"]
         payload = {k: v for k, v in record.items() if k != "sha256"}
@@ -222,7 +240,7 @@ def read(root, task_id):
     # A restored FIFO must reach the regular-file check without waiting for a writer.
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
-        fcntl.flock(fd, fcntl.LOCK_SH)
+        _lock(fd, fcntl.LOCK_SH)
         records = _read_locked(fd)
         return dict(task_id=task_id, **_state(records))
     finally:
@@ -239,7 +257,7 @@ def record(root, task_id, *, event, branch=None, commit=None, next_action=None, 
     key = _key(event_key) if event_key is not None else uuid4().hex
     fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        _lock(fd, fcntl.LOCK_EX)
         events = _read_locked(fd)
         for old in events:
             if old["key"] == key:

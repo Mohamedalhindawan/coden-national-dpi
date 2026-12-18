@@ -40,6 +40,7 @@ Return codes: **0** = report generated without detected anomalies; **1** = repor
 | `consistent_blocked` | Both stores indicate blocked/failed outcome | Follow error runbook |
 | `manual_review_required` | Expired lease quarantined by queue | Inspect possible side effects, never requeue automatically |
 | `missing_journal` / `invalid_journal` | Missing or corrupt/symlink journal | Stop, restore from trusted evidence only |
+| `journal_busy` | A conflicting file lock prevented inspection | Identify the writer and inspect again when it has stopped. Preserve the lock and all evidence. Do not replay work. |
 | `identity_mismatch` | Journal branch or commit differs from queued source | Stop and investigate identity integrity |
 | `task_hash_mismatch` | Optional source task file changed or disappeared | Stop and compare trusted artifact SHA-256 |
 | `orphan_journal` | Journal created without matching queue task | Investigate interruption during submission |
