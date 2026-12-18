@@ -158,6 +158,14 @@ class CheckpointTests(unittest.TestCase):
                     checkpoint.record(self.root, "task_1", event="checkpoint")
                 self.assertEqual(path.read_bytes(), damaged)
 
+    def test_review_event_reservation_covers_every_generated_outcome(self):
+        for event in checkpoint.EVENTS:
+            with self.subTest(event=event):
+                entry = checkpoint._entry(checkpoint.MAX_EVENTS, event, None, None,
+                                          "x" * 80, "f" * 32, checkpoint.ZERO)
+                entry["at"] = "2026-12-18T23:59:59.999999+00:00"
+                self.assertLessEqual(len(checkpoint._canonical(entry)) + 1, checkpoint.REVIEW_EVENT_BYTES)
+
     def test_start_checks_revision_and_state_before_allowing_a_claim(self):
         self.create()
         args = dict(branch="feat/factory", commit=COMMIT, next_action="inspect_sql_review")

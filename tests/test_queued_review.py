@@ -233,6 +233,27 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertEqual(reviewed["status"], "awaiting_human_review")
         self.assertEqual(reviewed["attempts"], 1)
 
+    def test_journal_must_fit_both_review_events_before_the_fifo_claim(self):
+        for available in (0, 512, 1024):
+            with self.subTest(available=available):
+                self.store = self.root / f"space_{available}"
+                self.store.mkdir(mode=0o700)
+                row = self.prepare()
+                path = self.store / "journal" / "review_1.jsonl"
+                before = path.read_bytes().rjust(checkpoint.MAX_BYTES - available)
+                path.write_bytes(before)
+                self.assertEqual(checkpoint.read(path.parent, "review_1")["status"], "prepared")
+                if available == 1024:
+                    result = queued_review.review(self.store, "review_1", row["task_sha256"], self.sql)
+                    self.assertEqual(result["status"], "awaiting_human_review")
+                    self.assertEqual(checkpoint.read(path.parent, "review_1")["event_count"], 3)
+                    continue
+                with self.assertRaises(ValueError):
+                    queued_review.review(self.store, "review_1", row["task_sha256"], self.sql)
+                self.assertEqual(self.read(), row)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(list((self.store / "runs").iterdir()), [])
+
     def test_journal_stays_locked_through_the_fifo_claim(self):
         digest = self.prepare()["task_sha256"]
         claim = DurableQueue.claim
