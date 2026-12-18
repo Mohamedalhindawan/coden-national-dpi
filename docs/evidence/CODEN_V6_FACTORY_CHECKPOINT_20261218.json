@@ -15,15 +15,15 @@
     "path": "docs/evidence/CODEN_V6_SUPERVISED_CHECKPOINT_20261214.json",
     "sha256": "a57ef26641e50d5067389e4ad2be77be85687b49b0ea3c0a0960a8f6bd76706c"
   },
-  "repository_head": "9735e60ba1998215be9fbb5c0d87f20a76f37be4",
-  "head_scope": "Pinned code before this handoff. A later checkpoint-only commit requires its own checks.",
-  "checkpoint_id": "CODEN_V6_R2_20261218_07",
-  "checkpoint_timestamp": "2026-12-18T16:49:50+00:00",
-  "observed_utc": "2026-12-18T16:49:50+00:00",
+  "repository_head": "4cd856b3586b50c85891061ba43cbe740b89b7ae",
+  "head_scope": "Pre-handoff head. Only the checkpoint changed since the 319-test #258 code pin. Check the new handoff commit separately.",
+  "checkpoint_id": "CODEN_V6_R2_20261218_08",
+  "checkpoint_timestamp": "2026-12-18T17:02:56+00:00",
+  "observed_utc": "2026-12-18T17:02:56+00:00",
   "checkpoint_parent": {
-    "id": "CODEN_V6_R2_20261218_06",
-    "sha256": "256fb91ba2d175394cb724e9ae4f630359af12d411bf5a919cd801c46fba0ee9",
-    "commit": "4f01718b2cb1a387460851df08ef438a32b8d62d",
+    "id": "CODEN_V6_R2_20261218_07",
+    "sha256": "d2e38d5e812f7d4f1d34f5bff65ae823025109e124fbd8c1f609afff0f05696b",
+    "commit": "4cd856b3586b50c85891061ba43cbe740b89b7ae",
     "path": "docs/evidence/CODEN_V6_FACTORY_CHECKPOINT_20261218.json"
   },
   "authority": "Owner-supplied V6 and R2. No separate V6 master document located in pinned main. Cloud draft revisions are independent. Preserve stricter repository controls.",
@@ -37,7 +37,8 @@
     "Keep the journal reserved through claim and the start checkpoint",
     "Refuse blank input, repeated deterministic cutoffs and insufficient journal space",
     "PR258-INTAKE-4013F02F",
-    "18 Dec incremental GitHub screening and monitor comparison"
+    "18 Dec incremental GitHub screening and monitor comparison",
+    "FACTORY-RECEIPT-DELTA-01"
   ],
   "accepted_tasks": [],
   "accepted_scope": "Formal human acceptance of the supervised changes is pending.",
@@ -112,7 +113,7 @@
   ],
   "independent_eligible_tasks": [
     "Triage new reviewer feedback or changed workflow attempts against exact pins.",
-    "When new observations exist, reuse the verified source and evidence comparators. Do not replay prior submissions."
+    "Use the verified comparators on changed inputs only. Keep the two legacy pins absent and preserve the older partial stores."
   ],
   "required_owner_actions": [
     "Arrange independent technical acceptance of the supplied-SQL boundary and confirm the included quota for one supervised, isolated, no-additional-cost pilot.",
@@ -225,7 +226,7 @@
     "G09": [
       "VERIFIED",
       "G3",
-      "Rechecked three SQLite review pins across two recent stores and their backups. Legacy exceptions retained."
+      "Four review receipts across two recent stores and their backups. Earlier exceptions retained."
     ],
     "G10": [
       "VERIFIED",
@@ -245,7 +246,7 @@
     "G13": [
       "VERIFIED",
       "G3",
-      "A second distinct supervised task followed PR258-INTAKE-82143DC9 once."
+      "Two distinct supervised FIFO pairs. Each settled once, no automatic dispatch."
     ],
     "G14": [
       "TESTED",
@@ -288,13 +289,13 @@
       10,
       "VERIFIED",
       "Sandboxed regression, negative controls and independent oracles",
-      "Suites, 36 new holdouts and independent recovery probes."
+      "Combined suite and 38 new independent sandbox holdouts. Earlier results retained."
     ],
     "tasks": [
       10,
       "VERIFIED",
       "Supervised FIFO lifecycle with one attempt and durable results",
-      "Supervised FIFO pair and latest PR258 intake registered, settled and audited."
+      "Two supervised FIFO pairs in separate stores. Both backups rechecked without replay."
     ],
     "plugins_skills": [
       10,
@@ -345,27 +346,27 @@
     "percent": 0,
     "remaining_percent": 100
   },
-  "change_since_parent": "Six factory commits on draft #258 and one new supervised review. Human review is pending. Qualification, readiness and broad gate coverage are unchanged.",
+  "change_since_parent": "A second supervised task on the latest queue produced the #259 receipt comparator. Two missing legacy pins surfaced separately from new losses. The seven records await review. Qualification unchanged.",
   "verification": {
     "local_command": "CODEN_REQUIRE_SANDBOX=1 python -m unittest discover -s tests -v",
     "skips": 0,
     "drafts": {
       "258": {
-        "head": "9735e60ba1998215be9fbb5c0d87f20a76f37be4",
+        "head": "4cd856b3586b50c85891061ba43cbe740b89b7ae",
         "passed": 319,
         "success_runs_attempt_1": [
-          50341932346,
-          50341932337,
-          50341932570
+          50342471078,
+          50342470989,
+          50342471009
         ]
       },
       "259": {
-        "head": "3f3ffceabdd3826147e9ea08d081a3ed302ff4c9",
-        "passed": 244,
+        "head": "61b437198215bdb5d77430f488fe7d823bab3f5f",
+        "passed": 245,
         "success_runs_attempt_1": [
-          50163288750,
-          50163288770,
-          50163288767
+          50344531024,
+          50344531027,
+          50344531018
         ]
       },
       "260": {
@@ -387,24 +388,24 @@
       }
     },
     "combined": {
-      "files": 32,
-      "hash_manifest": "b28403198a2dd45bb68f2747bf80644b0d1fd113d7e62004fb1ffaa180ac1651",
+      "files": 34,
+      "hash_manifest": "680634ec6e94ecac0ba778e5bf92ca4a2cc10118d571fd5dae4f4f2c9ebbeb4e",
       "overlap": 0,
-      "passed": 335,
+      "passed": 336,
       "openapi": "OK",
       "merged": false,
       "scope": "Read-only union of the four pinned draft changes in isolation."
     },
     "prior_code_checks": {
-      "head": "b7bb85d0f5558ccf5705315e9a94e5ed1ea39f41",
-      "passed": 302,
+      "head": "9735e60ba1998215be9fbb5c0d87f20a76f37be4",
+      "passed": 319,
       "success_runs_attempt_1": [
-        50191016734,
-        50191016760,
-        50191016724
+        50341932346,
+        50341932337,
+        50341932570
       ]
     },
-    "lint": "Default Ruff counts on the 12 Python files changed since checkpoint 06 fell from 50 to 47. No additional diagnostics by file and code. E9,F,S passed on these runtime files. Twenty existing test warnings remain under E9,F,S. Prior #259 SIM102 findings remain.",
+    "lint": "Ruff 0.17.6 E9,F,S passed for the added transform. Historical diagnostics retained in checkpoint 07. No rules disabled.",
     "independent_review": {
       "baseline": "#239 exact Git blobs, Action jobs and #244 lineage checked. Logs unavailable to verify the historical test count. Independent AI analysis only.",
       "inspection": [
@@ -507,9 +508,28 @@
       "independent_sha256": "ef1c8c881a6a78f63c847cf843fc1ab185a723dfd7ac8a7931fbe4beace68417",
       "evidence_type": "Supervised SQL. Three successful GitHub jobs, five QA checks and independently recomputed receipt. No model call.",
       "elapsed_review_ms": 90
+    },
+    "FACTORY-RECEIPT-DELTA-01": {
+      "status": "awaiting_human_review",
+      "attempts": 1,
+      "branch": "codex/v6-runtime-qualification",
+      "commit": "4cd856b3586b50c85891061ba43cbe740b89b7ae",
+      "task_sha256": "5176461e70832a0b05afdde0c3a3e5ce605af3af654bbb4672cac689cf6879da",
+      "journal_sha256": "de1530860eea7eab8677e54bd751a8c170e46e508ac859ca684f07b89caf7c65",
+      "answer_sha256": "c19d7d12f13ba60b97b88034225834ac662d35b94c8d5e924bca510f3b164026",
+      "artifact_sha256": "bf962c7f8ef3a517dfc19e47cbf995f0b677b3f894d4664519c0fdb74c76d453",
+      "receipt_sha256": "110130434cc50c1af6617087962c0365f6b7f2ca618b88a3a4933a0e10992908",
+      "manifest_sha256": "394047f8ee887f659baa1a4b3282adf508482a0328df905810af7c7b1a186a8f",
+      "source_sha256": "a6f7db8ec1ea1bafabbb23cb86f8490af4bf2ee614d631dbcfba493efd897ff7",
+      "spec_sha256": "184310e222ffdb3e7a71d17ce5042c5c2b8b67648f621c3714b43603544ed378",
+      "handoff_sha256": "fd20f0ba63f5067e2e5cfb04b706fc64302665e779019e75dedb8d3fe2dcace1",
+      "registered_at": "2026-12-18T16:54:57.367235+00:00",
+      "verified_utc": "2026-12-18T16:59:36+00:00",
+      "files_verified": 6,
+      "independent_sha256": "7c631964daabfedd0824f328041168dee53f4172864ee2ded3dffd0a4608494d"
     }
   },
-  "receipt_scope": "Earlier records retain task and receipt pins here. See checkpoint 06 for complete earlier manifests and timestamps. No provider attestation, signing, acceptance or release decision.",
+  "receipt_scope": "Supervised technical evidence only. Parent records retain full prior details. Two legacy records lack completion pins. Never issue substitutes or replay.",
   "review_groups": [
     {
       "tasks": [
@@ -533,9 +553,10 @@
     },
     {
       "tasks": [
-        "PR258-INTAKE-4013F02F"
+        "PR258-INTAKE-4013F02F",
+        "FACTORY-RECEIPT-DELTA-01"
       ],
-      "status": "New independent store and matching backup. One verified review. No lease, replay or approval."
+      "status": "Both pinned reviews verified on the quiescent store and relocated copy. Original six-file snapshot retained."
     }
   ],
   "execution_evidence": {
@@ -570,7 +591,21 @@
     },
     "availability_percent": null,
     "session_tokens": null,
-    "session_cost_usd": null
+    "session_cost_usd": null,
+    "receipt_delta": {
+      "source_commit": "61b437198215bdb5d77430f488fe7d823bab3f5f",
+      "example": "ai_factory/examples/receipt-delta",
+      "transfer": "Operator relayed a queued synthetic prompt to one Codex subagent. Separate agents inspected the source and verified reserved cases. No model in the packager.",
+      "visible": 2,
+      "withheld": 3,
+      "independent_passed": 38,
+      "independent_failed": 0,
+      "static_sha256": "7789bcfd524bc44be9d38ec30405d22b39f173ec3bb8e2edee39f022d4f74ad5",
+      "package_ms": 307,
+      "paid_calls": 0,
+      "comparison": "06 to 07 and then 07 plus this task. One addition each, two pre-existing unpinned records, no new losses, drift or reuse.",
+      "comparison_sha256": "75d9292bb5bac4adf01a546c62f4b8bcc24bd8a0e0db71fc74c31f649912d98a"
+    }
   },
   "recovery": {
     "latest": {
@@ -611,11 +646,13 @@
       "redispatches": 0
     },
     "latest_intake": {
-      "reader": "9735e60ba1998215be9fbb5c0d87f20a76f37be4",
+      "reader": "4cd856b3586b50c85891061ba43cbe740b89b7ae",
       "backup_matches": true,
-      "private_files": 6,
+      "private_files": 14,
       "replays": 0,
-      "reviews": 1
+      "reviews": 2,
+      "backup_sha256": "e0daf5297d7cda6ef37024b5a3476e6f46a6f6b68c0eaa5ebd4f88d8b5a07f6b",
+      "reconstructed_from": "61b437198215bdb5d77430f488fe7d823bab3f5f"
     }
   },
   "codex": {
@@ -647,7 +684,7 @@
       "gpt_6_3_astra_listed": false,
       "exit": 0
     },
-    "usage_block": "Network error while checking ordinary usage. Included usage is unknown. No authenticated turn, spend or configuration changes.",
+    "usage_block": "2026-12-18T16:50:57+00:00 codex-usage returned session_directories_missing and account_read_failed. Included usage unknown. No worker turn or login changes.",
     "skills": "Six existing skill files pinned on #261, inactive. CODEN, Agent Skills, Agent Reach guidance and gh CLI used. No verified live CODEN MCP.",
     "dummy_marker_checks": 12,
     "schema_probes": 41,
