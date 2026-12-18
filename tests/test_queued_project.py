@@ -1,5 +1,6 @@
 """One supervised Python transform through the existing private review queue."""
 
+import fcntl
 import json
 import os
 import sqlite3
@@ -178,6 +179,21 @@ class QueuedProjectTests(unittest.TestCase):
         self.assertFalse(result["release_authorized"])
         self.assertNotIn("package_sha256", result)
         self.assertEqual(self.scan(), {"consistent_blocked": 1})
+
+    def test_active_journal_reader_cannot_leave_a_project_leased(self):
+        receipt = self.prepare()
+        path = self.store / "journal" / "project1.jsonl"
+        before = path.read_bytes()
+        with (path.open("rb") as reader, patch.object(project, "supported_host", return_value=True),
+              patch.object(project, "run") as run):
+            fcntl.flock(reader, fcntl.LOCK_SH)
+            self.assertEqual(q.handoff(self.store, "project1", self.pin)["status"], "queued")
+            with self.assertRaises(checkpoint.JournalBusy):
+                self.package()
+            run.assert_not_called()
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(self.row(), receipt)
+        self.assertEqual(list((self.store / "runs").iterdir()), [])
 
     def test_two_operators_cannot_package_twice(self):
         self.prepare()

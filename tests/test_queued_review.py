@@ -1,5 +1,6 @@
 """Supervised handoff for one pinned synthetic assessment and supplied answer."""
 
+import fcntl
 import json
 import os
 import shutil
@@ -214,6 +215,37 @@ class QueuedReviewTests(unittest.TestCase):
             queued_review.review(self.store, "review_1", original["task_sha256"], self.sql)
         self.assertEqual(self.read(), restored)
         self.assertFalse((self.store / "runs" / "review_1").exists())
+
+    def test_active_journal_reader_allows_handoff_but_not_a_sql_lease(self):
+        receipt = self.prepare()
+        digest = receipt["task_sha256"]
+        path = self.store / "journal" / "review_1.jsonl"
+        before = path.read_bytes()
+        with path.open("rb") as reader:
+            fcntl.flock(reader, fcntl.LOCK_SH)
+            self.assertEqual(queued_review.handoff(self.store, "review_1", digest)["status"], "queued")
+            with self.assertRaises(checkpoint.JournalBusy):
+                queued_review.review(self.store, "review_1", digest, self.sql)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(self.read(), receipt)
+        self.assertEqual(list((self.store / "runs").iterdir()), [])
+        reviewed = queued_review.review(self.store, "review_1", digest, self.sql)
+        self.assertEqual(reviewed["status"], "awaiting_human_review")
+        self.assertEqual(reviewed["attempts"], 1)
+
+    def test_journal_stays_locked_through_the_fifo_claim(self):
+        digest = self.prepare()["task_sha256"]
+        claim = DurableQueue.claim
+
+        def inspect_during_claim(queue, *args, **kwargs):
+            with self.assertRaises(checkpoint.JournalBusy):
+                checkpoint.read(self.store / "journal", "review_1")
+            return claim(queue, *args, **kwargs)
+
+        with patch.object(DurableQueue, "claim", inspect_during_claim):
+            result = queued_review.review(self.store, "review_1", digest, self.sql)
+        self.assertEqual(result["status"], "awaiting_human_review")
+        self.assertEqual(checkpoint.read(self.store / "journal", "review_1")["event_count"], 3)
 
     def test_answer_read_interrupted_by_loss_of_journal_never_takes_a_lease(self):
         receipt = self.prepare()

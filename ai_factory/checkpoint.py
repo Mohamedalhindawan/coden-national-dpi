@@ -7,6 +7,7 @@ with write access. Store journals outside agent-writeable workspaces.
 """
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -247,6 +248,45 @@ def read(root, task_id):
         os.close(fd)
 
 
+@contextmanager
+def _editing(path):
+    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        _lock(fd, fcntl.LOCK_EX)
+        yield fd, _read_locked(fd)
+    finally:
+        os.close(fd)
+
+
+def _append(fd, events, event, branch, commit, next_action, key):
+    if len(events) >= MAX_EVENTS:
+        raise ValueError("journal is full")
+    new = _entry(len(events) + 1, event, branch, commit, next_action, key, events[-1]["sha256"])
+    state = _state(events + [new])  # Fail before writing on invalid transition.
+    data = _canonical(new) + b"\n"
+    if os.fstat(fd).st_size + len(data) > MAX_BYTES:
+        raise ValueError("journal size limit exceeded")
+    os.lseek(fd, 0, os.SEEK_END)
+    _write_all(fd, data)
+    return state
+
+
+@contextmanager
+def start_checkpoint(root, task_id, *, branch, commit, next_action):
+    """Reserve a prepared journal and mark the start only if the caller succeeds."""
+    path = _path(root, task_id)
+    _action(next_action)
+    with _editing(path) as (fd, events):
+        state = _state(events)
+        if (state["status"] != "prepared" or state["last_branch"] != branch
+                or state["last_commit"] != commit):
+            raise ValueError("journal no longer matches the prepared task")
+        yield
+        if not os.path.samestat(os.fstat(fd), path.stat(follow_symlinks=False)):
+            raise ValueError("journal replaced during claim")
+        _append(fd, events, "checkpoint", None, None, next_action, uuid4().hex)
+
+
 def record(root, task_id, *, event, branch=None, commit=None, next_action=None, event_key=None):
     path = _path(root, task_id)
     if event not in EVENTS:
@@ -255,27 +295,13 @@ def record(root, task_id, *, event, branch=None, commit=None, next_action=None, 
     _commit(commit)
     _action(next_action)
     key = _key(event_key) if event_key is not None else uuid4().hex
-    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
-    try:
-        _lock(fd, fcntl.LOCK_EX)
-        events = _read_locked(fd)
+    with _editing(path) as (fd, events):
         for old in events:
             if old["key"] == key:
                 if (old["event"], old["branch"], old["commit"], old["next_action"]) == (event, branch, commit, next_action):
                     return dict(task_id=task_id, **_state(events))
                 raise ValueError("idempotency key conflict")
-        if len(events) >= MAX_EVENTS:
-            raise ValueError("journal is full")
-        new = _entry(len(events) + 1, event, branch, commit, next_action, key, events[-1]["sha256"])
-        _state(events + [new])  # Fail before writing on invalid transition.
-        data = _canonical(new) + b"\n"
-        if os.fstat(fd).st_size + len(data) > MAX_BYTES:
-            raise ValueError("journal size limit exceeded")
-        os.lseek(fd, 0, os.SEEK_END)
-        _write_all(fd, data)
-        return dict(task_id=task_id, **_state(events + [new]))
-    finally:
-        os.close(fd)
+        return dict(task_id=task_id, **_append(fd, events, event, branch, commit, next_action, key))
 
 
 def main(argv=None):

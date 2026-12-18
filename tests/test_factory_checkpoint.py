@@ -158,6 +158,37 @@ class CheckpointTests(unittest.TestCase):
                     checkpoint.record(self.root, "task_1", event="checkpoint")
                 self.assertEqual(path.read_bytes(), damaged)
 
+    def test_start_checks_revision_and_state_before_allowing_a_claim(self):
+        self.create()
+        args = dict(branch="feat/factory", commit=COMMIT, next_action="inspect_sql_review")
+        for change in ({"branch": "feat/other"}, {"commit": "b" * 40}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                with checkpoint.start_checkpoint(self.root, "task_1", **(args | change)):
+                    self.fail("stale revision reached the claim")
+        with self.assertRaises(RuntimeError):
+            with checkpoint.start_checkpoint(self.root, "task_1", **args):
+                raise RuntimeError("claim refused")
+        self.assertEqual(checkpoint.read(self.root, "task_1")["event_count"], 1)
+        with checkpoint.start_checkpoint(self.root, "task_1", **args):
+            pass
+        with self.assertRaises(ValueError):
+            with checkpoint.start_checkpoint(self.root, "task_1", **args):
+                self.fail("started task reached the claim")
+        self.assertEqual(checkpoint.read(self.root, "task_1")["event_count"], 2)
+
+    def test_replaced_journal_cannot_receive_the_start_event(self):
+        self.create()
+        path = self.root / "task_1.jsonl"
+        saved = self.root / "saved"
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            with checkpoint.start_checkpoint(self.root, "task_1", branch="feat/factory",
+                                             commit=COMMIT, next_action="inspect_sql_review"):
+                path.rename(saved)
+                path.write_bytes(before)
+        self.assertEqual(saved.read_bytes(), before)
+        self.assertEqual(path.read_bytes(), before)
+
     def test_cli_offline_round_trip(self):
         first = self.cli("create", "task_2", "--branch", "feat/safe", "--commit", COMMIT)
         self.assertEqual(first.returncode, 0, first.stderr)

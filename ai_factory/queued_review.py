@@ -275,6 +275,26 @@ def audit(store, pins):
     }
 
 
+def _claim(queue, task, task_sha256, journal, output):
+    """Keep the journal locked from the final state check through the start event."""
+    is_project = task["recipe"] == "python-transform"
+    commit = task["project_commit"] if is_project else task["job_pins"][0][1]
+    with checkpoint.start_checkpoint(
+        journal, task["id"], branch=task["branch"], commit=commit,
+        next_action="offline_project_run" if is_project else "inspect_sql_review",
+    ):
+        lease = queue.claim(
+            "supplied_project_review" if is_project else "supplied_sql_review",
+            lease_seconds=120 if is_project else 60, expected_task_id=task["id"],
+            expected_task_sha256=task_sha256, expected_revision=(task["branch"], commit),
+        )
+        if lease is None:
+            raise ValueError("task is not at queue head")
+        # A later filesystem failure still requires explicit reconciliation.
+        output.mkdir(mode=0o700)
+    return lease
+
+
 def package(store, task_id, task_sha256, codex_result, result_sha256):
     """Package one separately reviewed answer. A digest never confers approval."""
     source, digest = _structured_answer(
@@ -292,15 +312,10 @@ def package(store, task_id, task_sha256, codex_result, result_sha256):
     if task["recipe"] != "python-transform":
         raise ValueError("expected a project")
     queue = DurableQueue(database, create=False)
-    lease = queue.claim("supplied_project_review", lease_seconds=120,
-                        expected_task_id=task_id, expected_task_sha256=task_sha256,
-                        expected_revision=(task["branch"], task["project_commit"]))
-    if lease is None:
-        raise ValueError("task is not at queue head")
+    lease = _claim(queue, task, task_sha256, journal, output)
 
     # Never reopen the caller's mutable answer path after checking the digest.
-    output.mkdir(mode=0o700)
-    run = checkpoint_project._run_prepared(task, output, journal, None, reviewed_source=source)
+    run = checkpoint_project._run_started(task, output, journal, None, reviewed_source=source)
     directory, status = run["directory"], run["status"]
     fields = {"source_sha256": sha256(source).hexdigest(), "result_sha256": digest}
     if status == "awaiting_human_review":
@@ -332,16 +347,10 @@ def review(store, task_id, task_sha256, sql_file=None, *, codex_result=None):
     if task["recipe"] != "build-summary":
         raise ValueError("expected a SQL review")
     queue = DurableQueue(database, create=False)
-    lease = queue.claim("supplied_sql_review", expected_task_id=task_id,
-                        expected_task_sha256=task_sha256,
-                        expected_revision=(task["branch"], task["job_pins"][0][1]))
-    if lease is None:
-        raise ValueError("task is not at queue head")
+    lease = _claim(queue, task, task_sha256, journal, output)
 
     # Interruption from this point leaves an inspectable lease. Do not replay
     # work or overwrite a completed journal if the final SQLite write fails.
-    output.mkdir(mode=0o700)
-    checkpoint.record(journal, task_id, event="checkpoint", next_action="inspect_sql_review")
     directory, status = phase_zero.run(
         task, output, coder=phase_zero.SuppliedSql(io.BytesIO(sql)), raise_io_errors=True,
     )

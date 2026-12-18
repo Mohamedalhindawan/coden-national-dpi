@@ -125,4 +125,6 @@ The audit reconciles task and journal state, then checks the retained bytes. It 
 
 Use the default SQLite rollback mode. Stop writers before inspection. Registration, handoff, verification, audit, FIFO inspection, reconciliation and queue health checks refuse a queue in WAL mode or with journal sidecars. Even a read-only SQLite connection can create files in WAL mode. Preserve the complete store for manual recovery if this happens. Never remove sidecars to force the check.
 
+The handoff permits other journal readers. A submission needs exclusive access to the prepared journal before it takes a lease. It holds the lock through the FIFO claim and the start checkpoint, then releases it before QA. If the journal is busy, check the operator and queue state. A failure after a claim can still leave a lease without a matching checkpoint. Reconcile before taking any further action.
+
 When registering a new ID, retain the database and its original tasks, journal and runs directories together. An existing database with a missing directory, or retained task or journal entries without a database, requires manual reconciliation. Keep writers stopped during restore. The identity checks detect replacement at registration boundaries and cannot make separate SQLite and file writes atomic.
