@@ -128,6 +128,33 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(status, "awaiting_human_review")
         self.assertEqual(project.execute(run / "candidate.pyz", [4, 5]), 9)
 
+    def test_source_review_compares_revisions_and_needs_in_the_package(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("source-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        before = {"a": ["v1", "qa"], "z": ["v1", "qa"], "b": ["v1", "qa"]}
+        after = {"z": ["v2", "qa"], "b": ["v1", "qa"], "a": ["v1", "ci"]}
+        actual = project.execute(run / "candidate.pyz", {"previous": before, "current": after})
+        self.assertEqual(actual, {"added": [], "removed": [], "changed": ["a", "z"], "unchanged": ["b"]})
+
+    def test_evidence_transition_distinguishes_loss_from_unchanged_risk(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("evidence-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        old = {"q": "AVAILABLE", "b": "EXPIRED", "z": "MISSING", "c": "AVAILABLE",
+               "d": "EXPIRING", "x": "MISSING", "n": True}
+        new = {"q": "MISSING", "b": "MISSING", "z": "MISSING", "d": "AVAILABLE",
+               "n": "MISSING", "c": "AVAILABLE", "y": "AVAILABLE"}
+        actual = project.execute(run / "candidate.pyz", {"previous": old, "current": new})
+        self.assertEqual(actual, {
+            "ongoing_risk": ["b", "z"], "newly_missing": ["b", "q"], "recovered": ["d"],
+            "unchanged_available": ["c"], "new_risk": ["q"], "unverified": ["n", "x", "y"],
+        })
+
     def require_sandbox(self):
         import os
 
@@ -191,3 +218,31 @@ class ProjectTests(unittest.TestCase):
         )
         with patch.dict("os.environ", {"CODEN_PROBE": "synthetic"}):
             self.assertEqual(project.execute(script, None), [None, False, True])
+
+    def test_execution_windows_count_overlap_once_and_exclude_observation_gaps(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("execution-windows.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        windows = {"end": [29, 35], "short": [5, 9], "long": [0, 10],
+                   "same": [0, 10], "adjacent": [10, 14]}
+        self.assertEqual(project.execute(run / "candidate.pyz", windows), {
+            "worker_ms": 34, "active_ms": 20, "gap_ms": 15,
+            "parallel_ms": 10, "peak_jobs": 3, "longest_ms": 14,
+        })
+
+    def test_receipt_delta_tracks_shared_pins_and_attempt_drift(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("receipt-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        prior = {"c": ["job", "first", 2], "b": ["job", "", 1], "d": ["old", "end", 1]}
+        latest = {"c": ["new", "next", 1], "a": ["other", "next", 1], "b": ["job", "", 3]}
+        actual = project.execute(run / "candidate.pyz", {"previous": prior, "current": latest})
+        self.assertEqual(actual, {
+            "added": ["a"], "removed": ["d"], "retasked": ["c"], "receipt_changes": ["c"],
+            "attempt_increases": ["b"], "attempt_decreases": ["c"], "unpinned": ["b"],
+            "shared_receipts": ["a", "c"],
+        })

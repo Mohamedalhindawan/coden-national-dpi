@@ -1,0 +1,30 @@
+{
+  "id": "FACTORY-WINDOWS-01",
+  "title": "Measure observed factory activity and parallelism",
+  "description": "Input is a prevalidated object mapping distinct synthetic job aliases to pairs of integer millisecond offsets [start, end] on one clock. Return only {\"error\": \"invalid_window\"} for any negative start or end before start. Ignore zero-length pairs entirely. For half-open windows [start,end), return worker_ms (sum of durations), active_ms (time with at least one job), parallel_ms (time with at least two jobs), peak_jobs (max simultaneous jobs), gap_ms (uncovered time between the first and last positive window), and longest_ms (longest uninterrupted active stretch, joining touching windows). All six numbers are zero for no positive windows. Input order has no meaning. Work only over distinct event times, never iterate individual milliseconds. This is activity accounting only.",
+  "data_classification": "synthetic",
+  "requested_actions": ["run_tests"],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": {"x": [5, 15], "y": [9, 14], "z": [21, 29]},
+      "expected": {"worker_ms": 23, "active_ms": 18, "parallel_ms": 5, "peak_jobs": 2, "gap_ms": 6, "longest_ms": 10}
+    },
+    {
+      "input": {"b": [4, 10], "a": [0, 4], "empty": [20, 20]},
+      "expected": {"worker_ms": 10, "active_ms": 10, "parallel_ms": 0, "peak_jobs": 1, "gap_ms": 0, "longest_ms": 10}
+    }
+  ],
+  "review_cases": [
+    {
+      "input": {"c": [9, 16], "b": [7, 14], "a": [7, 14], "d": [21, 22]},
+      "expected": {"worker_ms": 22, "active_ms": 10, "parallel_ms": 7, "peak_jobs": 3, "gap_ms": 5, "longest_ms": 9}
+    },
+    {
+      "input": {"t": [200, 200]},
+      "expected": {"worker_ms": 0, "active_ms": 0, "parallel_ms": 0, "peak_jobs": 0, "gap_ms": 0, "longest_ms": 0}
+    },
+    {"input": {"x": [10, 5], "y": [40, 50]}, "expected": {"error": "invalid_window"}}
+  ]
+}

@@ -40,3 +40,47 @@ A successful CLI invocation prints the private directory and `awaiting_human_rev
 | Governance and operational checks | Positive budget, deployment action and non-synthetic classification blocked; missing dependency, altered asset and incorrect packaged output stopped the pipeline. A host probe observed cleared environment, absent workspace and read-only root. Tests exercised reproducible packaging and a second source-based project. |
 
 CI runs the mandatory sandbox integration tests and OpenAPI validation. The heavyweight real-model experiment is opt-in locally. Hardware or runtime changes can alter model outputs. These two cases establish feasibility, not reliability on unrestricted projects. Remaining organizational gates include independent human sign-off, approved project scope, trusted artifact retention, and readiness evidence for the actual project class. [Adoption decisions and sources](FACTORY_ADOPTION_REGISTRY.md)
+
+## Compare two source reviews offline
+
+An operator can use the factory to package a small comparison tool for repeat reviews. It takes two complete synthetic snapshots. Each maps a canonical repository name to a pair of nonempty strings giving its revision and the requirement being evaluated. Normalize names, verify completeness and reject duplicate keys before comparison. A failed or partial lookup could otherwise appear as a removal.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/source-delta.json \
+  --source ai_factory/examples/source-delta.py
+```
+
+The tool sorts repository names into four groups. A change to either the revision or the requirement puts a name in `changed`. New and missing entries appear in `added` and `removed`. Entries in `unchanged` can reuse the previous comparison while its evidence remains current. Security advisories, license changes or other independent triggers still require review. This example never fetches, installs or approves a component.
+
+### Review evidence availability across two checks
+
+The `evidence-delta` example distinguishes persistent risk from newly missing evidence. Compare complete, synthetic status maps. Assign each alias to the same independently pinned artifact across both snapshots. If the expected ID, name, digest or size changes, use a new alias. Validate snapshot completeness and reject duplicate keys before the comparison.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/evidence-delta.json \
+  --source ai_factory/examples/evidence-delta.py
+```
+
+A missing alias or an unknown value is `unverified`. The five primary lists partition all aliases. The extra `newly_missing` list overlaps `new_risk` and `ongoing_risk` because an expiring item can also disappear. Do not sum all six counts. Keep existing alerts open until the underlying evidence is independently verified. The example cannot fetch or admit artifacts.
+
+## Compare supervised review receipts
+
+Use `receipt-delta` on two complete, independently checked snapshots. Give each job a stable synthetic alias mapped to `[task_token, receipt_token, attempts]`, with consistent tokens across snapshots and an empty receipt token only for a missing pin.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/receipt-delta.json \
+  --source ai_factory/examples/receipt-delta.py
+```
+
+Review changed tasks, receipt gains or losses, and changes in attempt count separately. An absent pin or one shared by several jobs warrants inspection. The comparison never creates a receipt or authorizes a retry.
+
+## Measure observed execution intervals
+
+Use `execution-windows` for a bounded, synthetic timing sample. Supply a dictionary of unique job aliases mapped to integer pairs `[start_ms, end_ms]` on the same clock. Before normalizing, verify the run and attempt identities, reject incomplete jobs and duplicate keys, and keep the timestamp resolution in the evidence.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/execution-windows.json \
+  --source ai_factory/examples/execution-windows.py
+```
+
+The result separates summed worker time from time with at least one active job. Overlap counts once even with three workers. Touching intervals form one uninterrupted stretch. Empty intervals contribute nothing. Negative starts or reversed intervals return `invalid_window`. Gaps between the selected jobs establish no service state. These measurements cannot qualify uptime, billing or release readiness.
