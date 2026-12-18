@@ -63,6 +63,17 @@ python -m ai_factory.project --task ai_factory/examples/evidence-delta.json \
 
 A missing alias or an unknown value is `unverified`. The five primary lists partition all aliases. The extra `newly_missing` list overlaps `new_risk` and `ongoing_risk` because an expiring item can also disappear. Do not sum all six counts. Keep existing alerts open until the underlying evidence is independently verified. The example cannot fetch or admit artifacts.
 
+## Compare supervised review receipts
+
+Use `receipt-delta` on two complete, independently checked snapshots. Give each job a stable synthetic alias mapped to `[task_token, receipt_token, attempts]`, with consistent tokens across snapshots and an empty receipt token only for a missing pin.
+
+```sh
+python -m ai_factory.project --task ai_factory/examples/receipt-delta.json \
+  --source ai_factory/examples/receipt-delta.py
+```
+
+Review changed tasks, receipt gains or losses, and changes in attempt count separately. An absent pin or one shared by several jobs warrants inspection. The comparison never creates a receipt or authorizes a retry.
+
 ## Measure observed execution intervals
 
 Use `execution-windows` for a bounded, synthetic timing sample. Supply a dictionary of unique job aliases mapped to integer pairs `[start_ms, end_ms]` on the same clock. Before normalizing, verify the run and attempt identities, reject incomplete jobs and duplicate keys, and keep the timestamp resolution in the evidence.

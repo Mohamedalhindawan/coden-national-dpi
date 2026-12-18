@@ -1,0 +1,33 @@
+{
+  "id": "FACTORY-RECEIPT-DELTA-01",
+  "title": "Highlight changed review receipts and repeated attempts across checkpoints",
+  "description": "Compare complete, independently validated snapshots previous and current of reviewed jobs. Each maps a unique synthetic job alias to [task_token, receipt_token, attempts]. Tokens are case-sensitive strings. Only receipt_token can be empty, indicating no completion pin. Attempts are positive integers. Return exactly eight sorted lists of distinct aliases. added and removed are aliases present only in current and only in previous respectively. For aliases present in both snapshots, retasked means a different task token, receipt_changes means any receipt token change (including loss or gain), attempt_increases and attempt_decreases mean a higher and a lower attempt count respectively. On current alone, unpinned contains all aliases with empty receipt tokens, shared_receipts contains every alias whose nonempty receipt token appears under at least two current aliases. Lists can overlap. Do not return tokens or authorize any action. Avoid pairwise scans.",
+  "data_classification": "synthetic",
+  "requested_actions": ["run_tests"],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": {"previous": {}, "current": {"beta": ["t2", "" ,1], "alpha": ["t1","r1",1]}},
+      "expected": {"added": ["alpha","beta"], "removed": [], "retasked": [], "receipt_changes": [], "attempt_increases": [], "attempt_decreases": [], "unpinned": ["beta"], "shared_receipts": []}
+    },
+    {
+      "input": {"previous": {"a":["red","u",2], "z":["green","v",1], "gone":["s","w",1]}, "current": {"z":["gold","u",3], "a":["red","u",1]}},
+      "expected": {"added": [], "removed": ["gone"], "retasked": ["z"], "receipt_changes": ["z"], "attempt_increases": ["z"], "attempt_decreases": ["a"], "unpinned": [], "shared_receipts": ["a","z"]}
+    }
+  ],
+  "review_cases": [
+    {
+      "input": {"previous": {"x":["a","",1],"y":["a","m",1],"t":["p","",2]}, "current": {"x":["a","u",1],"y":["a","",1],"t":["p","",2]}},
+      "expected": {"added": [], "removed": [], "retasked": [], "receipt_changes": ["x","y"], "attempt_increases": [], "attempt_decreases": [], "unpinned": ["t","y"], "shared_receipts": []}
+    },
+    {
+      "input": {"previous": {"b":["r","M",3], "A":["q","m",2]}, "current": {"b":["r","M",3], "e":["x","m",1], "A":["q","m",2], "Z":["w","m",3]}},
+      "expected": {"added": ["Z","e"], "removed": [], "retasked": [], "receipt_changes": [], "attempt_increases": [], "attempt_decreases": [], "unpinned": [], "shared_receipts": ["A","Z","e"]}
+    },
+    {
+      "input": {"previous": {"one":["r","r",3]}, "current": {}},
+      "expected": {"added": [], "removed": ["one"], "retasked": [], "receipt_changes": [], "attempt_increases": [], "attempt_decreases": [], "unpinned": [], "shared_receipts": []}
+    }
+  ]
+}

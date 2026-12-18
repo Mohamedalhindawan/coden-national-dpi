@@ -231,3 +231,18 @@ class ProjectTests(unittest.TestCase):
             "worker_ms": 34, "active_ms": 20, "gap_ms": 15,
             "parallel_ms": 10, "peak_jobs": 3, "longest_ms": 14,
         })
+
+    def test_receipt_delta_tracks_shared_pins_and_attempt_drift(self):
+        self.require_sandbox()
+        spec = project.EXAMPLE.with_name("receipt-delta.json")
+        self.task = project.read_task(spec)
+        run, status = self.run_project(spec.with_suffix(".py"))
+        self.assertEqual(status, "awaiting_human_review")
+        prior = {"c": ["job", "first", 2], "b": ["job", "", 1], "d": ["old", "end", 1]}
+        latest = {"c": ["new", "next", 1], "a": ["other", "next", 1], "b": ["job", "", 3]}
+        actual = project.execute(run / "candidate.pyz", {"previous": prior, "current": latest})
+        self.assertEqual(actual, {
+            "added": ["a"], "removed": ["d"], "retasked": ["c"], "receipt_changes": ["c"],
+            "attempt_increases": ["b"], "attempt_decreases": ["c"], "unpinned": ["b"],
+            "shared_receipts": ["a", "c"],
+        })
