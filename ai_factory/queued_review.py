@@ -22,7 +22,7 @@ from . import (
     reconcile,
     review_receipt,
 )
-from .durable_queue import DIGEST, DurableQueue
+from .durable_queue import DIGEST, DurableQueue, has_sidecars
 from .review_queue import prepare_review_queue, unique_fields
 
 
@@ -43,23 +43,6 @@ def _store_paths(store):
     if any(path.is_symlink() for path in paths):
         raise ValueError("symlink store entry")
     return paths
-
-
-def _has_sidecars(database):
-    return any(os.path.lexists(str(database) + suffix) for suffix in ("-wal", "-shm", "-journal"))
-
-
-def _inspection_db(store):
-    """Require a quiescent rollback-mode queue before SQLite opens the file."""
-    database = store / "queue.sqlite3"
-    if database.is_symlink() or not database.is_file() or _has_sidecars(database):
-        raise ValueError("expected a stopped queue without sidecars")
-    # SQLite file format bytes 18 and 19 are the write/read versions. A read-only
-    # connection to a WAL database (version 2) can still create -wal and -shm.
-    with database.open("rb") as handle:
-        if handle.read(20)[18:20] != b"\x01\x01":
-            raise ValueError("expected a rollback-mode queue")
-    return database
 
 
 def prepare(store, task_id, branch, reports, pins):
@@ -115,14 +98,14 @@ def _register(store, task, commit):
         if not all(folder.is_dir() for folder in (tasks, journal, runs)):
             raise ValueError("incomplete review store")
         identity = _store_identity(tracked)
-        if DurableQueue.peek(_inspection_db(store), task_id=task_id) is not None:
+        if DurableQueue.peek(database, task_id=task_id) is not None:
             raise ValueError("task already registered")
         if _store_identity(tracked) != identity:
             raise ValueError("review store replaced")
         queue = DurableQueue(database, create=False)
     else:
-        if _has_sidecars(database) or any(folder.exists() and any(folder.iterdir())
-                                         for folder in (tasks, journal)):
+        if has_sidecars(database) or any(folder.exists() and any(folder.iterdir())
+                                        for folder in (tasks, journal)):
             raise ValueError("missing queue with retained state")
         for folder in (tasks, journal, runs):
             folder.mkdir(mode=0o700, exist_ok=True)
@@ -144,7 +127,7 @@ def _pending(store, task_id, task_sha256):
     """Check the current head without taking a lease or recreating storage."""
     checkpoint._id(task_id)
     tasks, journal, runs = _store_paths(store)
-    database = _inspection_db(store)
+    database = store / "queue.sqlite3"
     output = runs / task_id
     if not runs.is_dir() or output.exists() or output.is_symlink():
         raise ValueError("missing store or previous review directory")
@@ -230,7 +213,7 @@ def _finish(store, queue, lease, status, answer_sha256, artifact_sha256):
 def verify(store, task_id, task_sha256, receipt_sha256=None):
     """Recover a lost response without submitting, leasing or executing anything."""
     paths = _store_paths(store)
-    row = DurableQueue.peek(_inspection_db(store), task_id=task_id, with_receipt=True)
+    row = DurableQueue.peek(store / "queue.sqlite3", task_id=task_id, with_receipt=True)
     if row["task_sha256"] != task_sha256:
         raise ValueError("wrong task pin")
     receipt = review_receipt.measure(paths, row, row["answer_sha256"])
@@ -266,7 +249,7 @@ def audit(store, pins):
             raise ValueError("invalid or duplicate review pin")
         expected[task_id] = (task_hash, receipt_hash)
 
-    report = reconcile.scan(_inspection_db(store), journal, tasks)
+    report = reconcile.scan(store / "queue.sqlite3", journal, tasks)
     completed = {row["task_id"] for row in report["tasks"] if row["condition"] == "consistent_review"}
     payloads = {row["task_id"] + ".json" for row in report["tasks"] if row["queue_status"] is not None}
     unexpected_tasks = _unexpected_entries(tasks, payloads, directories=False)

@@ -5,11 +5,8 @@ database writes. The operator owns the stores. SQLite and journal readings
 are separate snapshots; this is diagnostic telemetry, not an admission gate.
 """
 from collections import Counter
-from contextlib import closing
 import math
-from pathlib import Path
 import sqlite3
-from urllib.parse import quote
 
 from . import durable_queue, reconcile
 
@@ -19,14 +16,8 @@ STATES = frozenset({"queued", "leased", "awaiting_human_review",
 
 def snapshot(queue_db, journal_dir, task_dir, *, now=None):
     stamp = durable_queue.DurableQueue._now(now)
-    path = Path(queue_db)
-    if not path.is_file() or any(p.is_symlink() for p in (path, *path.parents)):
-        raise ValueError("existing trusted queue required")
-    uri = "file:" + quote(str(path.absolute()), safe="/") + "?mode=ro"
     try:
-        with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db:
-            db.execute("PRAGMA query_only=ON")
-            db.execute("PRAGMA trusted_schema=OFF")
+        with durable_queue.inspect_queue(queue_db) as db:
             rows = db.execute(
                 "SELECT task_id, status, lease_until FROM tasks LIMIT ?",
                 (reconcile.MAX_TASKS + 1,)).fetchall()
@@ -49,7 +40,7 @@ def snapshot(queue_db, journal_dir, task_dir, *, now=None):
             expired += int(deadline < stamp)
         elif deadline is not None:
             raise ValueError("unexpected deadline outside running state")
-    report = reconcile.scan(path, journal_dir, task_dir)
+    report = reconcile.scan(queue_db, journal_dir, task_dir)
     # The two reads are not atomic. Detect status-count drift instead of
     # reporting a deceptively coherent snapshot when an intervening claim
     # or completion changes the queue. Equal counts cannot prove no changes.

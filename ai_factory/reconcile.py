@@ -7,7 +7,6 @@ anomaly as requiring operator review and retain independent evidence.
 
 import argparse
 from collections import Counter
-from contextlib import closing
 import hashlib
 import json
 import os
@@ -15,9 +14,8 @@ from pathlib import Path
 import sqlite3
 import stat
 import sys
-from urllib.parse import quote
 
-from . import checkpoint
+from . import checkpoint, durable_queue
 
 MAX_TASKS = 1000
 MAX_TASK_FILE = 32768
@@ -38,14 +36,8 @@ def _payload_matches(task_dir, task_id, expected):
 
 
 def _queue_rows(db_path):
-    path = Path(db_path)
-    if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
-        raise ValueError("existing regular non-symlink queue database required")
-    # Connect read-only. No schema creation, chmod, leases, WAL checkpoint or mutations.
-    uri = "file:" + quote(str(path.absolute()), safe="/") + "?mode=ro"
     try:
-        with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db:
-            db.execute("PRAGMA query_only=ON")
+        with durable_queue.inspect_queue(db_path) as db:
             rows = db.execute(
                 "SELECT task_id,branch,commit_sha,task_sha256,status "
                 "FROM tasks ORDER BY task_id LIMIT ?", (MAX_TASKS + 1,)

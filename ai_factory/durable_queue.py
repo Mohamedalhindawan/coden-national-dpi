@@ -5,8 +5,7 @@ secrets or full artifacts; an expired lease goes to NEEDS_REVIEW, never to an
 automatically runnable state. Operator-controlled store and trusted caller only.
 """
 
-from contextlib import closing
-from hashlib import sha256
+from contextlib import closing, contextmanager
 import math
 import os
 from pathlib import Path
@@ -20,6 +19,28 @@ from . import checkpoint
 DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 OUTCOMES = frozenset({'awaiting_human_review', 'failed', 'blocked'})
 QUEUED_HEAD = "SELECT * FROM tasks WHERE status='queued' ORDER BY created_at,task_id LIMIT 1"
+
+
+def has_sidecars(path):
+    return any(os.path.lexists(str(path) + suffix) for suffix in ('-wal', '-shm', '-journal'))
+
+
+@contextmanager
+def inspect_queue(db_path):
+    """Read a stopped rollback-mode queue without creating SQLite sidecars."""
+    path = Path(db_path).absolute()
+    if (any(p.is_symlink() for p in (path, *path.parents))
+            or not path.is_file() or has_sidecars(path)):
+        raise ValueError('expected a stopped queue without sidecars')
+    # SQLite format bytes 18 and 19 are the write/read versions. Even mode=ro
+    # can create -wal and -shm files on a WAL database (version 2).
+    with path.open('rb') as handle:
+        if handle.read(20)[18:20] != b'\x01\x01':
+            raise ValueError('expected a rollback-mode queue')
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+        yield db
 
 
 class DurableQueue:
@@ -108,15 +129,10 @@ class DurableQueue:
     @classmethod
     def peek(cls, db_path, *, task_id=None, with_receipt=False):
         """Read a known ID or the FIFO head without initializing a restored store."""
-        path = Path(db_path)
-        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
-            raise ValueError('existing regular queue database required')
         if task_id is not None:
             checkpoint._id(task_id)
-        with closing(sqlite3.connect(path.absolute().as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
+        with inspect_queue(db_path) as db:
             db.row_factory = sqlite3.Row
-            db.execute('PRAGMA query_only=ON')
-            db.execute('PRAGMA trusted_schema=OFF')
             if with_receipt:
                 # Legacy stores remain readable. Never create a receipt on inspection.
                 if task_id is None or not db.execute(
