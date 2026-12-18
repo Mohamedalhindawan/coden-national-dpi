@@ -1,11 +1,11 @@
 """Read-only cross-store recovery snapshot tests: no automatic replay or approvals."""
-import json
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
-from ai_factory import checkpoint, durable_queue
-from ai_factory import reconcile
+from ai_factory import checkpoint, durable_queue, queue_health, reconcile
 
 COMMIT = "f" * 40
 HASH = "a" * 64
@@ -88,6 +88,16 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(result["tasks"][0]["condition"], "orphan_journal")
         self.assertTrue(result["needs_attention"])
 
+    def test_busy_journals_require_review_without_marking_them_corrupt(self):
+        self.add()
+        checkpoint.create(self.journals, "orphan", branch="feat/demo", commit=COMMIT)
+        with patch.object(checkpoint, "read", side_effect=checkpoint.JournalBusy):
+            report = self.snapshot()
+        self.assertEqual(report["conditions"], {"journal_busy": 2})
+        self.assertTrue(report["needs_attention"])
+        self.assertFalse(report["safe_to_auto_retry"])
+        self.assertEqual(self.snapshot()["conditions"], {"consistent_queued": 1, "orphan_journal": 1})
+
     def test_task_payload_integrity_when_requested(self):
         name = "t_001"
         payload = b'{"demo": true}'
@@ -104,6 +114,52 @@ class ReconcileTests(unittest.TestCase):
         with self.assertRaises((OSError, ValueError)):
             reconcile.scan(missing, self.journals)
         self.assertFalse(missing.exists())
+
+    def readers(self):
+        return {
+            "peek": durable_queue.DurableQueue.peek,
+            "reconcile": lambda path: reconcile.scan(path, self.journals),
+            "health": lambda path: queue_health.snapshot(path, self.journals, self.tasks),
+        }
+
+    def test_stopped_wal_inspection_cannot_create_sidecars(self):
+        self.add()
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone(), ("wal",))
+        original = self.db.read_bytes()
+        for name, inspect in self.readers().items():
+            with self.subTest(reader=name):
+                root = self.root / name
+                root.mkdir()
+                path = root / self.db.name
+                path.write_bytes(original)
+                with self.assertRaises(ValueError):
+                    inspect(path)
+                self.assertEqual(list(root.iterdir()), [path])
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_retained_sidecars_block_diagnostics_before_sqlite_connects(self):
+        self.add()
+        for suffix in ("-journal", "-wal", "-shm"):
+            sidecar = self.db.with_name(self.db.name + suffix)
+            if suffix == "-shm":
+                sidecar.symlink_to(self.root / "missing")
+            else:
+                sidecar.write_bytes(b"preserve")
+            for name, inspect in self.readers().items():
+                with self.subTest(reader=name, suffix=suffix), patch("sqlite3.connect") as connect:
+                    with self.assertRaises(ValueError):
+                        inspect(self.db)
+                    connect.assert_not_called()
+            sidecar.unlink()
+
+    def test_escaped_database_name_is_read_without_opening_a_different_queue(self):
+        self.add()
+        path = self.db.rename(self.db.with_name("review ?#%25.sqlite3"))
+        self.assertEqual(durable_queue.DurableQueue.peek(path)["task_id"], "t_001")
+        self.assertEqual(reconcile.scan(path, self.journals)["conditions"], {"consistent_queued": 1})
+        self.assertEqual(queue_health.snapshot(path, self.journals, self.tasks)["queue_depth"], 1)
+        self.assertFalse(self.db.exists())
 
     def test_cli_json_output_never_approves_execution(self):
         self.add()

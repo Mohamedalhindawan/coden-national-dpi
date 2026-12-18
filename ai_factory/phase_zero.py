@@ -64,8 +64,27 @@ class QAAgent:
                 db.execute('CREATE TABLE builds(status TEXT)')
                 db.executemany('INSERT INTO builds VALUES (?)', [(s,) for s in statuses])
                 db.execute('PRAGMA query_only=ON')
-                db.set_progress_handler(lambda: 1, 10000)
-                rows = db.execute(query).fetchmany(len(expected) + 1)
+                limit_reached = False
+
+                def stop_at_limit():
+                    nonlocal limit_reached
+                    limit_reached = True
+                    return 1
+
+                db.set_progress_handler(stop_at_limit, 10000)
+                try:
+                    rows = db.execute(query).fetchmany(len(expected) + 1)
+                except sqlite3.Error as exc:
+                    # An external interruption can report the same SQLite code.
+                    # Only our own progress callback proves a deterministic cutoff.
+                    if limit_reached:
+                        raise ValueError('SQL instruction limit reached') from None
+                    # This fixed schema rejects invalid queries and multiple statements
+                    # deterministically. Keep setup and transient errors retryable.
+                    if (isinstance(exc, sqlite3.ProgrammingError)
+                            or getattr(exc, 'sqlite_errorcode', None) == sqlite3.SQLITE_ERROR):
+                        raise ValueError('invalid candidate SQL') from None
+                    raise
                 if rows != expected:
                     raise ValueError('wrong result')
         if sample is not None:
@@ -73,7 +92,7 @@ class QAAgent:
         return len(cases)
 
 
-def run(task, root, *, attempts=1, coder=None, qa=None):
+def run(task, root, *, attempts=1, coder=None, qa=None, raise_io_errors=False):
     """Coordinate one synthetic recipe and return its private evidence directory and status."""
     if type(attempts) is not int or attempts not in (1, 2):
         raise ValueError('attempts must be 1 or 2')
@@ -127,6 +146,9 @@ def run(task, root, *, attempts=1, coder=None, qa=None):
             # SDK errors may include request details. Only emit fixed diagnostics.
             reason = 'wrong result' if type(exc) is ValueError and exc.args == ('wrong result',) else type(exc).__name__
             record(role, 'failed', attempt=attempt, reason=reason)
+            if raise_io_errors and isinstance(exc, OSError):
+                # The queue must retain an interrupted lease for reconciliation.
+                raise
             if (type(coder) is SuppliedSql and role == 'coding'
                     and coder.raw is not None and isinstance(exc, ValueError)):
                 # Cached empty, oversized or invalid UTF-8 input cannot change on retry.

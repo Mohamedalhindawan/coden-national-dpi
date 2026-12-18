@@ -5,8 +5,7 @@ secrets or full artifacts; an expired lease goes to NEEDS_REVIEW, never to an
 automatically runnable state. Operator-controlled store and trusted caller only.
 """
 
-from contextlib import closing
-from hashlib import sha256
+from contextlib import closing, contextmanager
 import math
 import os
 from pathlib import Path
@@ -19,15 +18,42 @@ from . import checkpoint
 
 DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 OUTCOMES = frozenset({'awaiting_human_review', 'failed', 'blocked'})
+QUEUED_HEAD = "SELECT * FROM tasks WHERE status='queued' ORDER BY created_at,task_id LIMIT 1"
+
+
+def has_sidecars(path):
+    return any(os.path.lexists(str(path) + suffix) for suffix in ('-wal', '-shm', '-journal'))
+
+
+@contextmanager
+def inspect_queue(db_path):
+    """Read a stopped rollback-mode queue without creating SQLite sidecars."""
+    path = Path(db_path).absolute()
+    if (any(p.is_symlink() for p in (path, *path.parents))
+            or not path.is_file() or has_sidecars(path)):
+        raise ValueError('expected a stopped queue without sidecars')
+    # SQLite format bytes 18 and 19 are the write/read versions. Even mode=ro
+    # can create -wal and -shm files on a WAL database (version 2).
+    with path.open('rb') as handle:
+        if handle.read(20)[18:20] != b'\x01\x01':
+            raise ValueError('expected a rollback-mode queue')
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=3)) as db:
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+        yield db
 
 
 class DurableQueue:
-    def __init__(self, db_path):
+    def __init__(self, db_path, *, create=True):
         self.path = Path(db_path)
         if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('symlink queue database forbidden')
+        if not create:
+            if not self.path.is_file():
+                raise ValueError('existing queue required')
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with closing(self._connect()) as db:
+        with closing(self._connect(initialize=True)) as db:
             db.execute('''CREATE TABLE IF NOT EXISTS tasks (
                 task_id TEXT PRIMARY KEY, branch TEXT NOT NULL, commit_sha TEXT NOT NULL,
                 task_sha256 TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
@@ -36,10 +62,14 @@ class DurableQueue:
             )''')
         os.chmod(self.path, 0o600)
 
-    def _connect(self):
-        if self.path.is_symlink():
+    def _connect(self, *, initialize=False):
+        if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('symlink queue database forbidden')
-        db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        # Only constructor initialization may create a new file. Disappearance
+        # during a claim or acknowledgement is an outage, not a fresh queue.
+        mode = 'rwc' if initialize else 'rw'
+        uri = self.path.absolute().as_uri() + '?mode=' + mode
+        db = sqlite3.connect(uri, uri=True, timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA busy_timeout=5000')
         db.execute('PRAGMA synchronous=FULL')
@@ -96,16 +126,64 @@ class DurableQueue:
         with closing(self._connect()) as db:
             return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone())
 
-    def claim(self, worker_id, *, now=None, lease_seconds=60):
+    @classmethod
+    def peek(cls, db_path, *, task_id=None, with_receipt=False):
+        """Read a known ID or the FIFO head without initializing a restored store."""
+        if task_id is not None:
+            checkpoint._id(task_id)
+        with inspect_queue(db_path) as db:
+            db.row_factory = sqlite3.Row
+            if with_receipt:
+                # Legacy stores remain readable. Never create a receipt on inspection.
+                if task_id is None or not db.execute(
+                        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='review_receipts'"
+                ).fetchone():
+                    raise ValueError("no retained review receipt")
+                row = db.execute(
+                    "SELECT t.*,r.answer_sha256,r.receipt_sha256 FROM tasks t "
+                    "JOIN review_receipts r USING(task_id) WHERE t.task_id=?", (task_id,)
+                ).fetchone()
+                if (row is None or row["status"] != "awaiting_human_review"
+                        or row["attempts"] != 1 or row["lease_token"] is not None
+                        or row["lease_until"] is not None or row["next_action"] != "human_review"):
+                    raise ValueError("expected one completed review")
+                return dict(cls._summary(row), answer_sha256=row["answer_sha256"],
+                            receipt_sha256=row["receipt_sha256"])
+            if task_id is None:
+                row = db.execute(QUEUED_HEAD).fetchone()
+            else:
+                row = db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone()
+        return None if row is None else cls._summary(row)
+
+    def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None,
+              expected_task_sha256=None, expected_revision=None):
+        """Optionally require a specific FIFO head under the same transaction."""
         checkpoint._id(worker_id)
+        if expected_task_id is not None:
+            checkpoint._id(expected_task_id)
+        if expected_task_sha256 is not None and (
+                expected_task_id is None or not isinstance(expected_task_sha256, str)
+                or not DIGEST.fullmatch(expected_task_sha256)):
+            raise ValueError('expected task identity required')
+        if expected_revision is not None and (
+                expected_task_sha256 is None or not isinstance(expected_revision, tuple)
+                or len(expected_revision) != 2 or not checkpoint._branch(expected_revision[0])
+                or not checkpoint._commit(expected_revision[1])):
+            raise ValueError('expected branch and commit required')
         self._duration(lease_seconds)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
                 stamp = self._now(now)
-                row = db.execute("SELECT task_id FROM tasks WHERE status='queued' "
-                                 'ORDER BY created_at,task_id LIMIT 1').fetchone()
-                if row is None:
+                row = db.execute(QUEUED_HEAD).fetchone()
+                if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
+                    return None
+                if expected_task_sha256 is not None and row["task_sha256"] != expected_task_sha256:
+                    return None
+                if expected_revision is not None and (
+                        (row["branch"], row["commit_sha"]) != expected_revision
+                        or row["attempts"] != 0 or row["lease_token"] is not None
+                        or row["lease_until"] is not None):
                     return None
                 token = uuid4().hex
                 db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "
@@ -133,7 +211,7 @@ class DurableQueue:
                 return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
                                                 (task_id,)).fetchone())
 
-    def finish(self, task_id, lease_token, outcome, *, now=None):
+    def finish(self, task_id, lease_token, outcome, *, now=None, review_receipt=None):
         checkpoint._id(task_id)
         if outcome not in OUTCOMES:
             raise ValueError('not a permitted queue outcome')
@@ -150,8 +228,26 @@ class DurableQueue:
                                   else 'inspect_last_run', stamp, task_id, 'leased', lease_token, stamp))
                 if cur.rowcount != 1:
                     raise ValueError('invalid or expired lease')
-                return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
-                                                (task_id,)).fetchone())
+                result = self._summary(db.execute("SELECT * FROM tasks WHERE task_id=?",
+                                                  (task_id,)).fetchone())
+                if review_receipt is not None:
+                    if (outcome != "awaiting_human_review" or result["attempts"] != 1
+                            or not isinstance(review_receipt, dict)
+                            or any(review_receipt.get(k) != result[k] for k in
+                                   ("task_id", "task_sha256", "commit", "branch"))
+                            or any(not isinstance(review_receipt.get(k), str)
+                                   or not DIGEST.fullmatch(review_receipt[k])
+                                   for k in ("answer_sha256", "receipt_sha256"))):
+                        raise ValueError("review receipt identity mismatch")
+                    # Commit the two pins and the transition together or neither.
+                    db.execute("CREATE TABLE IF NOT EXISTS review_receipts ("
+                               "task_id TEXT PRIMARY KEY,answer_sha256 TEXT NOT NULL,"
+                               "receipt_sha256 TEXT NOT NULL)")
+                    db.execute("INSERT INTO review_receipts(task_id,answer_sha256,receipt_sha256) "
+                               "VALUES (?,?,?)", (task_id, review_receipt["answer_sha256"],
+                                                 review_receipt["receipt_sha256"]))
+                    result["receipt_sha256"] = review_receipt["receipt_sha256"]
+                return result
 
     def recover_expired(self, *, now=None):
         """Quarantine expired leases for human inspection; NEVER re-enqueue."""

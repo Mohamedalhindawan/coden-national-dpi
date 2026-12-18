@@ -22,6 +22,13 @@ CODEN is a proposed Yemeni GovTech / Digital Public Infrastructure project. Tama
 ## Human approval required
 Do not independently deploy to production, change identity or payment rules, decide benefit eligibility, modify security controls, spend money, add paid services, or merge high-impact changes. Prepare a reviewable patch or pull request instead.
 
+## CODEN AI Factory V6 sessions
+- Resume the existing CODEN-SELF-001 mission under the owner's R2 directive. Work exclusively on the factory. Preserve all product assets until the owner explicitly changes scope.
+- Read the newest verified `docs/evidence/CODEN_V6_*CHECKPOINT_*.json` by UTC timestamp. Check its base, draft heads, decisions and private receipt pins before selecting the next task. Keep live state out of this file.
+- Use Codex as the engineering engine. Reuse the reviewed queue, sandbox and GitHub evidence tools. Never replay completed work or infer permission to run from a checkpoint, installed tool or passing test.
+- Keep pilot admission, independent review, usage limits and human integration decisions separate. Require explicit authorization for additional spending. No self-approval or changes to the factory's own controls.
+- Report supervised tasks, automated dispatch and elapsed continuity separately. Keep the V6 plan, R2 operational gates and cloud configuration versions distinct.
+
 ## Current prototype constraints
 - The Tamam demo is a static client-side prototype.
 - Submissions remain in browser memory and disappear on refresh.

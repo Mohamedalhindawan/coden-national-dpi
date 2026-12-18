@@ -288,7 +288,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(task, root, source_path=None, *, local_assets=None):
+def run(task, root, source_path=None, *, local_assets=None, reviewed_source=None, raise_io_errors=False):
     work = Path(tempfile.mkdtemp(prefix="coden-project-", dir=root))
     role = "orchestrator"
 
@@ -308,9 +308,14 @@ def run(task, root, source_path=None, *, local_assets=None):
 
     try:
         if not valid(task) or (
+            reviewed_source is not None and (
+                type(reviewed_source) is not bytes or not 0 < len(reviewed_source) <= LIMIT
+                or source_path is not None or local_assets is not None
+                or task["recipe"] != "python-transform"
+            )
+        ) or (
             task["recipe"] == "python-transform"
-            and source_path is None
-            and local_assets is None
+            and source_path is None and local_assets is None and reviewed_source is None
         ):
             record("blocked")
             return work, "blocked"
@@ -340,6 +345,11 @@ def run(task, root, source_path=None, *, local_assets=None):
                 *local_assets, task["description"], task["cases"], sandbox_args()
             )
             origin = "local Qwen2.5-Coder / llama.cpp b12600"
+        elif reviewed_source is not None:
+            # The queue already checked these immutable bytes against an
+            # external receipt. Do not exchange them for a second file read.
+            source = reviewed_source.decode("utf-8")
+            origin = "supplied transform"
         elif source_path is not None:
             source = read_text(source_path, LIMIT)
             origin = "local candidate"
@@ -403,6 +413,8 @@ def run(task, root, source_path=None, *, local_assets=None):
         subprocess.SubprocessError,
         ImportError,
     ) as exc:
+        if raise_io_errors and isinstance(exc, OSError):
+            raise
         record("failed", error=type(exc).__name__)
         return work, "failed"
 
