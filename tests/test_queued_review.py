@@ -638,6 +638,105 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertEqual(report["conditions"]["orphan_journal"], 1)
         self.assertEqual(self.read("waiting"), pending)
 
+    @staticmethod
+    def handoff_index(*pins):
+        return {
+            "schema": "coden.v6.factory-checkpoint.1",
+            "scope": "FACTORY_ONLY", "external_products": "DISABLED",
+            "review_groups": [{"tasks": [pin[0] for pin in pins]}],
+            "verified_receipts": {
+                name: {"status": "awaiting_human_review", "attempts": 1,
+                       "task_sha256": task, "receipt_sha256": receipt}
+                for name, task, receipt in pins
+            },
+        }
+
+    def audit_index(self, raw, member, *, digest=None, extra=()):
+        path = self.root / "private_index"
+        path.write_bytes(raw)
+        args = ["--store", str(self.store), "audit", "--checkpoint", str(path),
+                digest or sha256(raw).hexdigest(), member, *extra]
+        output, errors = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(errors):
+            try:
+                result = queued_review.main(args)
+            except SystemExit as exc:
+                result = exc.code
+        for secret in (member, str(path), "private_index"):
+            self.assertNotIn(secret, output.getvalue() + errors.getvalue())
+        if result == 2:
+            self.assertEqual(output.getvalue(), "")
+        return result, json.loads(output.getvalue()) if output.getvalue() else None
+
+    def test_checkpoint_audit_uses_every_pin_in_one_group_without_replay(self):
+        one, two = self.completed_pin("first_task"), self.completed_pin("second_task")
+        self.prepare("legitimate_next")
+        spec = self.handoff_index(one, two)
+        spec["review_groups"].append({"tasks": ["legacy"]})
+        spec["verified_receipts"]["legacy"] = {"status": "awaiting_human_review", "attempts": 1}
+        raw = json.dumps(spec).encode()
+        expected = queued_review.audit(self.store, [one, two])
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        with patch.object(DurableQueue, "claim", side_effect=AssertionError("must be read only")):
+            self.assertEqual(self.audit_index(raw, two[0]), (0, expected))
+            self.assertEqual(self.audit_index(raw, "legacy"), (2, None))
+            spec["verified_receipts"][one[0]]["receipt_sha256"] = "0" * 64
+            code, report = self.audit_index(json.dumps(spec).encode(), two[0])
+        self.assertEqual(code, 1)
+        self.assertEqual(report["unverified_pins"], 1)
+        self.assertEqual(report["verified_reviews"], 1)
+        self.assertFalse(report["execution_authorized"])
+        self.assertFalse(report["release_authorized"])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_checkpoint_rejects_ambiguous_or_untrusted_input_before_inspection(self):
+        name = "private_task"
+        pin = [name, "1" * 64, "2" * 64]
+        base = self.handoff_index(pin)
+        raw = json.dumps(base).encode()
+        bad = [
+            dict(base, schema="other"), dict(base, scope="other"), dict(base, external_products="ENABLED"),
+            dict(base, review_groups=base["review_groups"] * 2),
+            dict(base, review_groups=[{"tasks": [name, name]}]),
+            dict(base, review_groups=[{"tasks": [name, "unknown"]}]),
+            dict(base, verified_receipts={name: None}), dict(base, review_groups=[None]),
+            dict(base, verified_receipts={**base["verified_receipts"], "undeclared": {}}),
+        ]
+        item = base["verified_receipts"][name]
+        for change in ({"attempts": True}, {"attempts": 2}, {"status": "queued"}, {"receipt_sha256": None}):
+            bad.append(dict(base, verified_receipts={name: dict(item, **change)}))
+        with patch.object(queued_review, "audit", side_effect=AssertionError("store access")):
+            for case in bad:
+                self.assertEqual(self.audit_index(json.dumps(case).encode(), name), (2, None))
+            for invalid in (raw + b" " * 32768, b'{"scope":"other",' + raw[1:], b"null"):
+                self.assertEqual(self.audit_index(invalid, name), (2, None))
+            self.assertEqual(self.audit_index(raw, "absent_task"), (2, None))
+            self.assertEqual(self.audit_index(raw + b" ", name, digest=sha256(raw).hexdigest()), (2, None))
+            self.assertEqual(self.audit_index(raw, name, extra=["--pin", *pin]), (2, None))
+            self.assertEqual(self.audit_index(raw, name, extra=["--checkpoint", *pin]), (2, None))
+
+    def test_checkpoint_pins_reject_links_and_nonfinite_json(self):
+        name = "reference_member"
+        raw = json.dumps(self.handoff_index([name, "a" * 64, "b" * 64])).encode()
+        digest = sha256(raw).hexdigest()
+        target = self.root / "index"
+        target.write_bytes(raw)
+        link = self.root / "alias"
+        link.symlink_to(target)
+        parent = self.root / "folder"
+        parent.symlink_to(self.root, target_is_directory=True)
+        with patch.object(queued_review, "audit", side_effect=AssertionError("store access")):
+            for path in (link, parent / target.name):
+                with self.assertRaises((ValueError, OSError)):
+                    queued_review._checkpoint_pins(path, digest, name)
+            alias = self.root / "other_index"
+            alias.hardlink_to(target)
+            with self.assertRaises(ValueError):
+                queued_review._checkpoint_pins(alias, digest, name)
+            for number in (b"NaN", b"Infinity", b"1e9999"):
+                invalid = b'{"metric":' + number + b',' + raw[1:]
+                self.assertEqual(self.audit_index(invalid, name), (2, None))
+
     def test_audit_rejects_unlabeled_pins_without_printing_values(self):
         one, two = self.completed_pin("review_one"), self.completed_pin("review_two")
         cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store),

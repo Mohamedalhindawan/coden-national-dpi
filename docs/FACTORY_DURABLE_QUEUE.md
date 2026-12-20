@@ -121,6 +121,15 @@ python -m ai_factory.queued_review --store "$store" audit \
   --pin "$task_id" "$task_sha256" "$receipt_sha256"
 ```
 
+To reuse a V6 checkpoint, obtain the **exact file SHA-256** from an independently retained handoff. Choose any one task ID from the intended store's `review_groups` entry. Supply the store location separately and keep its writers stopped.
+
+```sh
+python -m ai_factory.queued_review --store "$store" audit \
+  --checkpoint "$checkpoint_file" "$trusted_sha256" "$member_task_id"
+```
+
+The member selects the entire group. Audit uses every task and completion pin in that group, with the same verification as repeated `--pin` arguments. It never follows paths or runs instructions from the file. The input must be a regular factory checkpoint file of at most 32,768 bytes. Use a file with a single hard link and no symbolic links in its path. A digest mismatch, ambiguous membership or a group missing any completion pin returns 2. Keep older evidence for manual inspection. Never generate substitute receipts. A matching digest establishes file identity only.
+
 The audit reconciles task and journal state, then checks the retained bytes. It prints counts only. Exit 0 means the submitted pins match all consistent completions and no reconciliation problem or blocked task was found. Exit 1 flags untracked task files, unexpected outputs, missing, changed or uncovered reviews (including older completions without receipts), or a queue problem. Exit 2 means the audit could not run. Inspect individual pins with `verify` and preserve earlier independent evidence for older reviews. These separate reads cannot establish an atomic snapshot, worker availability or approval.
 
 After a mixed restore, `unexpected_receipts` counts retained database receipts without a matching, consistently completed review. Reconciliation reads receipt and task IDs in one SQLite transaction. Filesystem checks remain separate. Queue health counts these conflicts as `unexpected_receipt` and the existing `reconciliation_required` alert includes them without exposing IDs or adding jobs to queue depth. Preserve all copies and reconcile the original task, journal and completion pins. A retained receipt prevents the same ID from being registered, handed off or leased again, even when the restored task still appears queued. The queue does not skip that head. Older databases without the receipt table remain readable.

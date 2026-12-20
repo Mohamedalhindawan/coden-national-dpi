@@ -50,11 +50,12 @@ def encoded(value):
     return json.dumps(value, allow_nan=False, ensure_ascii=True, sort_keys=True)
 
 
-def read_text(path, limit):
+def read_text(path, limit, *, single_link=False):
     with os.fdopen(
         os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb"
     ) as handle:
-        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or (single_link and info.st_nlink != 1):
             raise ValueError("regular file required")
         raw = handle.read(limit + 1)
     if len(raw) > limit:

@@ -8,6 +8,7 @@ automatic retry, or release decision is part of this handoff.
 import argparse
 import io
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -264,6 +265,63 @@ def _unexpected_entries(root, expected, *, directories):
     return unexpected
 
 
+def _checkpoint_pins(filename, digest, member):
+    """Read one complete group from independently pinned bytes, never paths in the file."""
+    checkpoint._id(member)
+    path = Path(filename).absolute()
+    if not DIGEST.fullmatch(digest) or any(parent.is_symlink() for parent in path.parents):
+        raise ValueError("invalid checkpoint reference")
+    raw = project.read_text(path, 32768, single_link=True)
+    if sha256(raw.encode()).hexdigest() != digest:
+        raise ValueError("checkpoint digest mismatch")
+
+    def finite(text):
+        value = float(text)
+        if not math.isfinite(value):
+            raise ValueError("nonfinite checkpoint number")
+        return value
+
+    index = json.loads(raw, object_pairs_hook=unique_fields, parse_constant=finite, parse_float=finite)
+    if (not isinstance(index, dict) or index.get("schema") != "coden.v6.factory-checkpoint.1"
+            or index.get("scope") != "FACTORY_ONLY" or index.get("external_products") != "DISABLED"):
+        raise ValueError("expected a factory checkpoint")
+    records = index["verified_receipts"]
+    groups = index["review_groups"]
+    if not isinstance(groups, list) or not isinstance(records, dict) or len(records) > reconcile.MAX_TASKS:
+        raise ValueError("invalid review inventory")
+    selected = None
+    seen = set()
+    for group in groups:
+        members = group.get("tasks") if isinstance(group, dict) else None
+        if not isinstance(members, list) or not members:
+            raise ValueError("invalid group")
+        for name in members:
+            checkpoint._id(name)
+            if name in seen:
+                raise ValueError("ambiguous review group")
+            seen.add(name)
+        if member in members:
+            selected = members
+    if seen != records.keys() or selected is None:
+        raise ValueError("incomplete or unknown group")
+
+    pins = []
+    for name in selected:
+        item = records[name]
+        if (not isinstance(item, dict) or item.get("status") != "awaiting_human_review"
+                or type(item.get("attempts")) is not int or item["attempts"] != 1):
+            raise ValueError("expected one completed review")
+        task_hash, receipt_hash = item["task_sha256"], item["receipt_sha256"]
+        if not _valid_pins(task_hash, receipt_hash):
+            raise ValueError("missing or malformed review pin")
+        pins.append((name, task_hash, receipt_hash))
+    return pins
+
+
+def _valid_pins(*pins):
+    return all(isinstance(pin, str) and DIGEST.fullmatch(pin) for pin in pins)
+
+
 def audit(store, pins):
     """Reconcile a quiescent store and verify every pinned review without replay."""
     tasks, journal, runs = _store_paths(store)
@@ -272,8 +330,7 @@ def audit(store, pins):
     expected = {}
     for task_id, task_hash, receipt_hash in pins:
         checkpoint._id(task_id)
-        if task_id in expected or not all(isinstance(pin, str) and DIGEST.fullmatch(pin)
-                                          for pin in (task_hash, receipt_hash)):
+        if task_id in expected or not _valid_pins(task_hash, receipt_hash):
             raise ValueError("invalid or duplicate review pin")
         expected[task_id] = (task_hash, receipt_hash)
 
@@ -423,8 +480,11 @@ def main(argv=None):
     check = modes.add_parser("verify", help="Verify a completed review without replay")
     check.add_argument("--receipt-sha256", help="Also require an independent completion pin")
     inspect = modes.add_parser("audit", help="Reconcile a stopped store against all retained review pins")
-    inspect.add_argument("--pin", action="append", nargs=3, required=True,
-                         metavar=("TASK_ID", "TASK_SHA256", "RECEIPT_SHA256"))
+    pins = inspect.add_mutually_exclusive_group(required=True)
+    pins.add_argument("--pin", action="append", nargs=3,
+                      metavar=("TASK_ID", "TASK_SHA256", "RECEIPT_SHA256"))
+    pins.add_argument("--checkpoint", action="append", nargs=3, metavar=("FILE", "SHA256", "MEMBER"),
+                      help="Use all reviews in one independently pinned factory checkpoint group")
     for mode in (request, once, build, check):
         mode.add_argument("task_id")
         mode.add_argument("--task-sha256", required=True)
@@ -440,6 +500,10 @@ def main(argv=None):
         elif args.command == "verify":
             result = verify(args.store, args.task_id, args.task_sha256, args.receipt_sha256)
         elif args.command == "audit":
+            if args.checkpoint is not None:
+                if len(args.checkpoint) != 1:
+                    raise ValueError("expected one checkpoint")
+                args.pin = _checkpoint_pins(*args.checkpoint[0])
             result = audit(args.store, args.pin)
         elif args.command == "package":
             result = package(args.store, args.task_id, args.task_sha256, args.codex_result, args.result_sha256)
