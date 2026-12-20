@@ -28,6 +28,10 @@ Omitting `--task-dir` skips checking the original JSON file fingerprint. The tas
 
 Return codes: **0** = report generated without detected anomalies; **1** = report generated with items requiring operator attention; **2** = report unavailable due to corrupted or missing input/schema. Even exit code 0 **does not authorize execution or restart**.
 
+The task and receipt inventories share one SQLite read transaction. A mixed restore can leave completion rows without matching reviews. Check `unexpected_receipts` separately from the task count and preserve all original evidence for manual reconciliation. The report never lists detached receipt IDs.
+
+Inspection stops above 1,000 tasks, 1,000 receipt rows, 2,000 entries in the journal directory, or 2,000 tasks and JSONL files combined. Unrelated directory entries count toward the scan limit without being opened.
+
 ## Condition meanings
 
 | Condition | Interpretation | Operator action |

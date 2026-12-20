@@ -45,29 +45,28 @@ def inspect_queue(db_path):
 
 def _has_receipts(db):
     # Queues created before supervised receipts have no receipt table.
-    return db.execute(
+    table = db.execute(
         "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='review_receipts'"
-    ).fetchone() is not None
+    ).fetchone()
+    return table is not None and db.execute("SELECT 1 FROM review_receipts LIMIT 1").fetchone() is not None
 
 
 def _require_unreviewed(db, task_id):
     # Only retained rows are evidence of earlier work. Receipt creation and
     # schema validation at completion still belong to the finish transaction.
-    if not _has_receipts(db) or not db.execute("SELECT 1 FROM review_receipts LIMIT 1").fetchone():
-        return
-    if db.execute("SELECT 1 FROM review_receipts WHERE task_id=?", (task_id,)).fetchone():
+    if _has_receipts(db) and db.execute(
+            "SELECT 1 FROM review_receipts WHERE task_id=?", (task_id,)).fetchone():
         raise ValueError("retained review requires reconciliation")
 
 
-def unexpected_receipts(db_path, completed, limit):
-    """Count retained rows without a distinct, consistent completed task."""
-    with inspect_queue(db_path) as db:
-        if not _has_receipts(db):
-            return 0
-        rows = db.execute("SELECT task_id FROM review_receipts LIMIT ?", (limit + 1,)).fetchall()
+def retained_receipt_ids(db, limit):
+    """Use the same stopped-queue read transaction as the task inventory."""
+    if not _has_receipts(db):
+        return []
+    rows = db.execute("SELECT task_id FROM review_receipts LIMIT ?", (limit + 1,)).fetchall()
     if len(rows) > limit:
         raise ValueError("too many retained reviews")
-    return len(rows) - len(completed.intersection(row[0] for row in rows))
+    return [row[0] for row in rows]
 
 
 class DurableQueue:

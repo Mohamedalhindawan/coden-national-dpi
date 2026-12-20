@@ -16,7 +16,14 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from ai_factory import checkpoint, phase_zero, queued_review, reconcile
+from ai_factory import (
+    checkpoint,
+    phase_zero,
+    queue_alerts,
+    queue_health,
+    queued_review,
+    reconcile,
+)
 from ai_factory.durable_queue import DurableQueue
 
 
@@ -505,6 +512,30 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertEqual(report["verified_reviews"], 1)
         self.assertEqual(report["unexpected_receipts"], 2)
         self.assertNotIn("detached", output.getvalue() + errors.getvalue())
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_detached_receipts_surface_in_read_only_diagnostics(self):
+        self.completed_pin("done")
+        self.prepare("waiting")
+        args = self.store / "queue.sqlite3", self.store / "journal", self.store / "tasks"
+        self.assertFalse(queue_health.snapshot(*args)["needs_attention"])
+        self.restore_receipt_rows("waiting", "private_detached")
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        report = self.scan()
+        self.assertTrue(report["needs_attention"])
+        self.assertEqual(report["unexpected_receipts"], 2)
+        self.assertEqual(report["total"], 2)
+        self.assertEqual(report["conditions"], {"consistent_review": 1, "consistent_queued": 1})
+        health = queue_health.snapshot(*args)
+        self.assertTrue(health["needs_attention"])
+        self.assertEqual(health["conditions"]["unexpected_receipt"], 2)
+        self.assertEqual(health["queue_depth"], 1)
+        alerts = queue_alerts.evaluate(*args)
+        self.assertEqual(alerts["alerts"], [
+            {"code": "reconciliation_required", "severity": "warning", "count": 2},
+        ])
+        self.assertFalse(alerts["delivery_performed"])
+        self.assertNotIn("private_detached", json.dumps([report, health, alerts]))
         self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
 
     def test_stale_receipt_blocks_new_registration_and_direct_enqueue(self):

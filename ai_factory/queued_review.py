@@ -22,7 +22,7 @@ from . import (
     reconcile,
     review_receipt,
 )
-from .durable_queue import DIGEST, DurableQueue, has_sidecars, unexpected_receipts
+from .durable_queue import DIGEST, DurableQueue, has_sidecars
 from .review_queue import prepare_review_queue, unique_fields
 
 
@@ -282,7 +282,6 @@ def audit(store, pins):
     payloads = {row["task_id"] + ".json" for row in report["tasks"] if row["queue_status"] is not None}
     unexpected_tasks = _unexpected_entries(tasks, payloads, directories=False)
     unexpected_outputs = _unexpected_entries(runs, completed, directories=True)
-    extra_receipts = unexpected_receipts(store / "queue.sqlite3", completed, reconcile.MAX_TASKS)
     verified = 0
     for task_id in sorted(completed & expected.keys()):
         try:
@@ -294,13 +293,13 @@ def audit(store, pins):
     unpinned = len(completed - expected.keys())
     unverified = len(expected) - verified
     attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs
-                     or extra_receipts or report["needs_attention"]
+                     or report["needs_attention"]
                      or report["conditions"].get("consistent_blocked"))
     return {
         "conditions": report["conditions"], "verified_reviews": verified,
         "unverified_pins": unverified, "unpinned_reviews": unpinned,
         "unexpected_tasks": unexpected_tasks, "unexpected_outputs": unexpected_outputs,
-        "unexpected_receipts": extra_receipts, "needs_attention": attention,
+        "unexpected_receipts": report["unexpected_receipts"], "needs_attention": attention,
         "read_only": True, "snapshot_atomic": False, "execution_authorized": False,
         "release_authorized": False, "automatic_retry_allowed": False,
     }

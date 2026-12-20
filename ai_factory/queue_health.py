@@ -50,6 +50,9 @@ def snapshot(queue_db, journal_dir, task_dir, *, now=None):
     reconciled_states = Counter((row["task_id"], row["queue_status"]) for row in report["tasks"]
                                 if row["queue_status"] is not None)
     task_states_consistent = task_states == reconciled_states
+    conditions = report["conditions"].copy()
+    if report["unexpected_receipts"]:
+        conditions["unexpected_receipt"] = report["unexpected_receipts"]
     return {
         "queue_depth": counts["queued"],
         "leased": counts["leased"],
@@ -58,7 +61,7 @@ def snapshot(queue_db, journal_dir, task_dir, *, now=None):
         "needs_review": counts["needs_review"],
         "blocked": counts["blocked"],
         "failed": counts["failed"],
-        "conditions": report["conditions"],
+        "conditions": conditions,
         "snapshot_counts_consistent": counts_consistent,
         "snapshot_task_states_consistent": task_states_consistent,
         "snapshot_atomic": False,

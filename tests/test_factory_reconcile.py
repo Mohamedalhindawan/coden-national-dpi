@@ -167,6 +167,18 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(self.queue.read("t_001")["status"], "queued")
 
+    def test_journal_enumeration_includes_unrelated_entries_in_its_bound(self):
+        self.add()
+        before = self.db.read_bytes()
+        with patch.object(reconcile, "MAX_TASKS", 1):
+            (self.journals / "notes").write_bytes(b"keep")
+            self.assertEqual(self.snapshot()["conditions"], {"consistent_queued": 1})
+            (self.journals / "other").mkdir()
+            with self.assertRaises(ValueError):
+                self.snapshot()
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertEqual((self.journals / "notes").read_bytes(), b"keep")
+
     def test_reject_journal_symlink_and_untrusted_filename(self):
         self.add()
         symlink = self.journals / "bad_t.jsonl"
