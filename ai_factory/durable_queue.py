@@ -43,6 +43,33 @@ def inspect_queue(db_path):
         yield db
 
 
+def _has_receipts(db):
+    # Queues created before supervised receipts have no receipt table.
+    return db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='review_receipts'"
+    ).fetchone() is not None
+
+
+def _require_unreviewed(db, task_id):
+    # Only retained rows are evidence of earlier work. Receipt creation and
+    # schema validation at completion still belong to the finish transaction.
+    if not _has_receipts(db) or not db.execute("SELECT 1 FROM review_receipts LIMIT 1").fetchone():
+        return
+    if db.execute("SELECT 1 FROM review_receipts WHERE task_id=?", (task_id,)).fetchone():
+        raise ValueError("retained review requires reconciliation")
+
+
+def unexpected_receipts(db_path, completed, limit):
+    """Count retained rows without a distinct, consistent completed task."""
+    with inspect_queue(db_path) as db:
+        if not _has_receipts(db):
+            return 0
+        rows = db.execute("SELECT task_id FROM review_receipts LIMIT ?", (limit + 1,)).fetchall()
+    if len(rows) > limit:
+        raise ValueError("too many retained reviews")
+    return len(rows) - len(completed.intersection(row[0] for row in rows))
+
+
 class DurableQueue:
     def __init__(self, db_path, *, create=True):
         self.path = Path(db_path)
@@ -114,6 +141,8 @@ class DurableQueue:
         with closing(self._connect()) as db:
             try:
                 with db:
+                    db.execute('BEGIN IMMEDIATE')
+                    _require_unreviewed(db, task_id)
                     db.execute('INSERT INTO tasks(task_id,branch,commit_sha,task_sha256,status,created_at,updated_at) '
                                'VALUES(?,?,?,?,?,?,?)',
                                (task_id, branch, commit, task_sha256, 'queued', now, now))
@@ -135,9 +164,7 @@ class DurableQueue:
             db.row_factory = sqlite3.Row
             if with_receipt:
                 # Legacy stores remain readable. Never create a receipt on inspection.
-                if task_id is None or not db.execute(
-                        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='review_receipts'"
-                ).fetchone():
+                if task_id is None or not _has_receipts(db):
                     raise ValueError("no retained review receipt")
                 row = db.execute(
                     "SELECT t.*,r.answer_sha256,r.receipt_sha256 FROM tasks t "
@@ -153,6 +180,10 @@ class DurableQueue:
                 row = db.execute(QUEUED_HEAD).fetchone()
             else:
                 row = db.execute('SELECT * FROM tasks WHERE task_id=?', (task_id,)).fetchone()
+            if row is None and task_id is not None:
+                _require_unreviewed(db, task_id)
+            elif task_id is None and row is not None:
+                _require_unreviewed(db, row['task_id'])
         return None if row is None else cls._summary(row)
 
     def claim(self, worker_id, *, now=None, lease_seconds=60, expected_task_id=None,
@@ -185,6 +216,8 @@ class DurableQueue:
                         or row["attempts"] != 0 or row["lease_token"] is not None
                         or row["lease_until"] is not None):
                     return None
+                # Recheck under the write lock even when a handoff already read the head.
+                _require_unreviewed(db, row['task_id'])
                 token = uuid4().hex
                 db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "
                            'lease_token=?,lease_until=?,updated_at=? WHERE task_id=?',

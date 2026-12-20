@@ -22,7 +22,7 @@ from . import (
     reconcile,
     review_receipt,
 )
-from .durable_queue import DIGEST, DurableQueue, has_sidecars
+from .durable_queue import DIGEST, DurableQueue, has_sidecars, unexpected_receipts
 from .review_queue import prepare_review_queue, unique_fields
 
 
@@ -81,6 +81,34 @@ def _store_identity(paths):
         raise ValueError("incomplete review store") from exc
 
 
+def _check_initial_roots(tasks, journal, runs):
+    """Refuse retained tasks, checkpoints or nested run directories before mkdir."""
+    for folder in (tasks, journal, runs):
+        if folder.exists() and not folder.is_dir():
+            raise ValueError("invalid review directory")
+    for folder in (tasks, journal):
+        if folder.exists():
+            with os.scandir(folder) as entries:
+                if next(entries, None) is not None:
+                    raise ValueError("missing queue with retained state")
+    # A factory run occupies runs/<task>/<run>. Unrelated files and dangling
+    # links under other IDs must not block a fresh ID or be followed.
+    if not runs.exists():
+        return
+    remaining = reconcile.MAX_TASKS * 2
+    with os.scandir(runs) as parents:
+        for parent in parents:
+            remaining -= 1
+            if remaining < 0:
+                raise ValueError("too many run entries")
+            if parent.is_dir(follow_symlinks=False):
+                with os.scandir(parent.path) as children:
+                    for child in children:
+                        remaining -= 1
+                        if remaining < 0 or child.is_dir(follow_symlinks=False):
+                            raise ValueError("missing queue with retained runs")
+
+
 def _register(store, task, commit):
     task_id, branch = task["id"], task["branch"]
     data = project.encoded(task).encode()
@@ -104,9 +132,9 @@ def _register(store, task, commit):
             raise ValueError("review store replaced")
         queue = DurableQueue(database, create=False)
     else:
-        if has_sidecars(database) or any(folder.exists() and any(folder.iterdir())
-                                        for folder in (tasks, journal)):
+        if has_sidecars(database):
             raise ValueError("missing queue with retained state")
+        _check_initial_roots(tasks, journal, runs)
         for folder in (tasks, journal, runs):
             folder.mkdir(mode=0o700, exist_ok=True)
         queue = DurableQueue(database)
@@ -254,6 +282,7 @@ def audit(store, pins):
     payloads = {row["task_id"] + ".json" for row in report["tasks"] if row["queue_status"] is not None}
     unexpected_tasks = _unexpected_entries(tasks, payloads, directories=False)
     unexpected_outputs = _unexpected_entries(runs, completed, directories=True)
+    extra_receipts = unexpected_receipts(store / "queue.sqlite3", completed, reconcile.MAX_TASKS)
     verified = 0
     for task_id in sorted(completed & expected.keys()):
         try:
@@ -264,12 +293,14 @@ def audit(store, pins):
         verified += 1
     unpinned = len(completed - expected.keys())
     unverified = len(expected) - verified
-    attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs or report["needs_attention"]
+    attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs
+                     or extra_receipts or report["needs_attention"]
                      or report["conditions"].get("consistent_blocked"))
     return {
         "conditions": report["conditions"], "verified_reviews": verified,
         "unverified_pins": unverified, "unpinned_reviews": unpinned,
-        "unexpected_tasks": unexpected_tasks, "unexpected_outputs": unexpected_outputs, "needs_attention": attention,
+        "unexpected_tasks": unexpected_tasks, "unexpected_outputs": unexpected_outputs,
+        "unexpected_receipts": extra_receipts, "needs_attention": attention,
         "read_only": True, "snapshot_atomic": False, "execution_authorized": False,
         "release_authorized": False, "automatic_retry_allowed": False,
     }

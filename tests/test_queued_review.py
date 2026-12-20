@@ -1,6 +1,7 @@
 """Supervised handoff for one pinned synthetic assessment and supplied answer."""
 
 import fcntl
+import io
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, redirect_stderr, redirect_stdout
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
@@ -480,6 +482,82 @@ class QueuedReviewTests(unittest.TestCase):
         result = queued_review.review(self.store, task_id, pin, self.sql)
         return [task_id, pin, result["receipt_sha256"]]
 
+    def restore_receipt_rows(self, *names):
+        # Model a mixed backup by restoring receipt rows ahead of task state.
+        with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+            db.executemany(
+                "INSERT INTO review_receipts (task_id, answer_sha256, receipt_sha256) "
+                "SELECT ?, answer_sha256, receipt_sha256 FROM review_receipts WHERE task_id='done'",
+                [(name,) for name in names],
+            )
+
+    def test_audit_reports_detached_receipts_even_with_every_visible_pin(self):
+        pin = self.completed_pin("done")
+        self.prepare("waiting")
+        self.restore_receipt_rows("waiting", "detached")
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        output, errors = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(errors):
+            status = queued_review.main(["--store", str(self.store), "audit", "--pin", *pin])
+        self.assertEqual(status, 1)
+        report = json.loads(output.getvalue())
+        self.assertTrue(report["needs_attention"])
+        self.assertEqual(report["verified_reviews"], 1)
+        self.assertEqual(report["unexpected_receipts"], 2)
+        self.assertNotIn("detached", output.getvalue() + errors.getvalue())
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_stale_receipt_blocks_new_registration_and_direct_enqueue(self):
+        self.completed_pin("done")
+        self.restore_receipt_rows("old")
+        queue = DurableQueue(self.store / "queue.sqlite3", create=False)
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        with self.assertRaises(ValueError):
+            self.prepare("old")
+        with self.assertRaises(ValueError):
+            queue.enqueue("old", "review/fixture", "a" * 40, "1" * 64)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_retained_receipt_prevents_handoff_and_transactional_claim(self):
+        self.completed_pin("done")
+        pin = self.prepare("waiting")["task_sha256"]
+        self.prepare("later")
+        queue = DurableQueue(self.store / "queue.sqlite3", create=False)
+        self.restore_receipt_rows("waiting")
+        with self.assertRaises(ValueError):
+            queued_review.handoff(self.store, "waiting", pin)
+        with self.assertRaises(ValueError):
+            queue.claim("worker")
+        for task_id in ("waiting", "later"):
+            self.assertEqual(queue.read(task_id)["attempts"], 0)
+            self.assertEqual(checkpoint.read(self.store / "journal", task_id)["status"], "prepared")
+
+    def test_receipt_restored_after_handoff_cannot_start_review(self):
+        self.completed_pin("done")
+        pin = self.prepare("pending")["task_sha256"]
+        queued_review.handoff(self.store, "pending", pin)
+        claim = DurableQueue.claim
+
+        def restore_before_claim(queue, *args, **kwargs):
+            self.restore_receipt_rows("pending")
+            return claim(queue, *args, **kwargs)
+
+        with patch.object(DurableQueue, "claim", restore_before_claim), patch.object(phase_zero, "run") as worker:
+            with self.assertRaises(ValueError):
+                queued_review.review(self.store, "pending", pin, self.sql)
+            worker.assert_not_called()
+        self.assertEqual(self.read("pending")["attempts"], 0)
+        self.assertEqual(checkpoint.read(self.store / "journal", "pending")["event_count"], 1)
+        self.assertFalse((self.store / "runs" / "pending").exists())
+
+    def test_audit_bounds_retained_receipt_rows(self):
+        pin = self.completed_pin("done")
+        with patch.object(reconcile, "MAX_TASKS", 1):
+            self.assertFalse(queued_review.audit(self.store, [pin])["needs_attention"])
+            self.restore_receipt_rows("extra")
+            with self.assertRaises(ValueError):
+                queued_review.audit(self.store, [pin])
+
     def test_audit_detects_changed_summary_despite_consistent_reconciliation(self):
         one, two = self.completed_pin("review_one"), self.completed_pin("review_two")
         cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store),
@@ -589,6 +667,35 @@ class QueuedReviewTests(unittest.TestCase):
         self.store = original
         self.assertEqual(self.prepare("fresh")["status"], "queued")
         self.assertEqual(self.scan()["conditions"], {"consistent_queued": 2})
+
+    def test_registration_does_not_initialize_over_retained_runs_alone(self):
+        self.completed_pin("previous")
+        prior = self.store
+        self.store = self.root / "partial"
+        self.store.mkdir(mode=0o700)
+        shutil.copytree(prior / "runs", self.store / "runs")
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        with self.assertRaises(ValueError):
+            self.prepare("fresh")
+        self.assertEqual(list(self.store.iterdir()), [self.store / "runs"])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_initialization_validates_all_roots_before_creating_any(self):
+        for name in ("tasks", "journal", "runs"):
+            with self.subTest(name=name):
+                self.store = self.root / ("invalid_" + name)
+                self.store.mkdir(mode=0o700)
+                retained = self.store / name
+                retained.write_bytes(b"preserve")
+                with self.assertRaises(ValueError):
+                    self.prepare("fresh")
+                self.assertEqual(list(self.store.iterdir()), [retained])
+                self.assertEqual(retained.read_bytes(), b"preserve")
+        self.store = self.root / "empty"
+        self.store.mkdir(mode=0o700)
+        for name in ("tasks", "journal", "runs"):
+            (self.store / name).mkdir(mode=0o700)
+        self.assertEqual(self.prepare("fresh")["attempts"], 0)
 
     def test_database_lost_between_registration_checks_is_not_recreated(self):
         self.prepare("first")
