@@ -98,3 +98,15 @@ python -m unittest discover -s tests -v
 ```
 
 **Note:** A passing contract test proves the shape of metadata and budget checks, not that a model is correct, a gateway is safe, or a provider license is valid.
+
+## Isolated Codex App Server check
+
+An operator can check an already installed native Linux Codex CLI without a model turn. Use a trusted, immutable executable and a SHA-256 pin from an independently verified source. The operator supplies both values. A digest computed from an untrusted download alone cannot establish its origin.
+
+```sh
+python -B -m ai_factory.codex_preflight --binary "$CODEX_BINARY" --sha256 "$VERIFIED_CODEX_SHA256"
+```
+
+This uses the [existing Linux sandbox](FACTORY_PROJECT_RUNBOOK.md) and a read-only file descriptor for the checked binary. The server receives a temporary empty home, isolated network, a cleared environment and no checkout. It must answer `initialize`, accept `initialized`, confirm that no account is signed in with `account/read` and return a valid first page for `model/list` with hidden models excluded. The check sends no tool approvals. It closes stdin and requires a clean exit. The exchange has a 16-second deadline, a 512 KiB response budget and a five-second CPU limit.
+
+Exit 0 with `offline_handshake_verified` confirms local interoperability. The model count covers the first offline page only. Account entitlement, included usage, model access, runtime approval and the ability to generate code remain unverified. Exit 2 means the check failed or is unavailable. Keep the sandbox enabled and inspect the installation or protocol before further review.
