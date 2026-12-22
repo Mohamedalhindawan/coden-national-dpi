@@ -59,6 +59,77 @@ class QueuedReviewTests(unittest.TestCase):
     def read(self, name="review_1"):
         return DurableQueue(self.store / "queue.sqlite3").read(name)
 
+    def test_status_is_pinned_private_and_read_only_even_after_claim(self):
+        pin = self.prepare()["task_sha256"]
+        args = ["--store", str(self.store), "status", "review_1", "--task-sha256", pin]
+
+        def snapshot():
+            return {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                    for p in self.store.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        for _ in range(2):
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(queued_review.main(args), 0)
+            result = json.loads(out.getvalue())
+            self.assertEqual((result["status"], result["attempts"]), ("queued", 0))
+            self.assertFalse(result["execution_authorized"] or result["automatic_retry_allowed"])
+            self.assertFalse(result["receipt_verified"])
+            self.assertNotIn(pin, out.getvalue())
+        self.assertEqual(snapshot(), before)
+        lease = DurableQueue(self.store / "queue.sqlite3").claim("worker_1", now=1)
+        before = snapshot()
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(queued_review.main(args), 1)
+        result = json.loads(out.getvalue())
+        self.assertEqual((result["status"], result["attempts"]), ("leased", 1))
+        self.assertTrue(result["needs_attention"])
+        self.assertNotIn(lease["lease_token"], out.getvalue())
+        self.assertNotIn("worker_1", out.getvalue())
+        self.assertEqual(snapshot(), before)
+
+    def test_status_refuses_bad_pin_missing_task_and_changed_payload(self):
+        pin = self.prepare()["task_sha256"]
+        for name, digest in (("review_1", "f"*64), ("unknown", pin)):
+            with self.assertRaises(ValueError):
+                queued_review.task_status(self.store, name, digest)
+        (self.store / "tasks/review_1.json").write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            queued_review.task_status(self.store, "review_1", pin)
+
+    def test_health_does_not_create_stores_or_claim_liveness(self):
+        args = ["--store", str(self.store), "health"]
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(queued_review.main(args), 2)
+        self.assertEqual(list(self.store.iterdir()), [])
+        self.prepare()
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(queued_review.main(args), 0)
+        report = json.loads(out.getvalue())
+        self.assertEqual(report["queue_depth"], 1)
+        self.assertEqual(report["worker_availability"], "unverified")
+        self.assertFalse(report["execution_authorized"])
+
+    def test_status_and_health_refuse_inconsistent_queued_metadata(self):
+        pin = self.prepare()["task_sha256"]
+        args = ["--store", str(self.store)]
+        for field, value, original in (("attempts", 4, 0), ("lease_until", 4, None),
+                                       ("lease_token", "stale", None), ("next_action", "halt", None)):
+            with self.subTest(field=field), closing(sqlite3.connect(self.store / "queue.sqlite3")) as db:
+                with db:
+                    db.execute(f"UPDATE tasks SET {field}=?", (value,))
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(queued_review.main([*args, "health"]), 2)
+                    with self.assertRaises(ValueError):
+                        queued_review.task_status(self.store, "review_1", pin)
+                with db:
+                    db.execute(f"UPDATE tasks SET {field}=?", (original,))
+        (self.store / "runs/review_1").mkdir()
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(queued_review.main([*args, "health"]), 2)
+        with self.assertRaises(ValueError):
+            queued_review.task_status(self.store, "review_1", pin)
+
     def test_cli_prepares_and_reviews_exactly_once(self):
         cmd = [sys.executable, "-m", "ai_factory.queued_review", "--store", str(self.store)]
         prepare = [*cmd, "prepare", "review_1", "--branch", "review/fixture",
@@ -90,6 +161,9 @@ class QueuedReviewTests(unittest.TestCase):
         result = queued_review.review(self.store, "review_1", pin, self.sql)
         with patch.object(phase_zero, "run") as worker:
             verified = queued_review.verify(self.store, "review_1", pin, result["receipt_sha256"])
+            status = queued_review.task_status(self.store, "review_1", pin)
+            self.assertTrue(status["receipt_verified"] and status["needs_attention"])
+            self.assertNotIn(pin, json.dumps(status))
             self.assertEqual(verified["files_verified"], 3)
             self.assertEqual(verified["artifact_sha256"], sha256(self.sql.read_bytes()).hexdigest())
             self.assertEqual(verified["answer_sha256"], verified["artifact_sha256"])
@@ -98,6 +172,8 @@ class QueuedReviewTests(unittest.TestCase):
             self.assertEqual(self.scan()["conditions"], {"consistent_review": 1})
             with self.assertRaises(ValueError):
                 queued_review.verify(self.store, "review_1", pin)
+            with self.assertRaises(ValueError):
+                queued_review.task_status(self.store, "review_1", pin)
             worker.assert_not_called()
         self.assertEqual(self.read()["attempts"], 1)
 
@@ -555,6 +631,8 @@ class QueuedReviewTests(unittest.TestCase):
         self.prepare("later")
         queue = DurableQueue(self.store / "queue.sqlite3", create=False)
         self.restore_receipt_rows("waiting")
+        with self.assertRaises(ValueError):
+            queued_review.task_status(self.store, "waiting", pin)
         with self.assertRaises(ValueError):
             queued_review.handoff(self.store, "waiting", pin)
         with self.assertRaises(ValueError):

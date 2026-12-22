@@ -148,3 +148,23 @@ Use the default SQLite rollback mode. Stop writers before inspection. Registrati
 The handoff permits other journal readers. Before taking a lease, a submission locks the prepared journal exclusively and checks that two more records fit within its limits. It holds the lock through the FIFO claim and the start checkpoint, then releases it before QA. If the journal is busy or full, preserve it and check the operator and queue state. A failure after a claim can still leave a lease without a matching checkpoint. Reconcile before taking any further action.
 
 When registering a new ID, retain the database and its original tasks, journal and runs directories together. Stop for manual reconciliation if an existing database lacks any directory or if a database is missing but any tasks, journals or nested run directories remain. Unrelated loose files under other IDs stay in place and are flagged by the audit. Registration checks all three locations before creating directories in a new store. Keep writers stopped during restore. The identity checks detect replacement at registration boundaries and cannot make separate SQLite and file writes atomic.
+
+### Read a stopped supervised review store
+
+Stop writers first. Use the private store from `prepare` or `prepare-project` and
+the original task digest from its registration response.
+
+```sh
+python -m ai_factory.queued_review --store "$STORE" health
+python -m ai_factory.queued_review --store "$STORE" status "$TASK" --task-sha256 "$PIN"
+```
+
+Both commands return JSON without taking a lease, issuing a prompt or rerunning work.
+Exit 0 means no diagnostic alert in scope, 1 requires attention (including a recorded
+lease or a completed task awaiting review for `status`), and 2 refuses the input.
+A stopped store cannot prove worker liveness. Reads across SQLite and files are
+not atomic. A task status never authorizes dispatch or retry.
+
+`health` checks aggregate queue and journal state, not output integrity.
+`status` checks one task, including local receipt integrity for completed reviews.
+Use `verify` with an independent receipt pin or `audit` for whole-group verification.
