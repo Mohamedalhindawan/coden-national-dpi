@@ -1,0 +1,35 @@
+{
+  "id": "FACTORY-EVIDENCE-DELTA-01",
+  "title": "Distinguish new evidence loss from ongoing risk",
+  "description": "Input previous and current are maps from synthetic artifact aliases to statuses. Alias identity includes the expected pin. Classify the union of aliases into sorted lists. AVAILABLE is healthy. MISSING, MISMATCH, DUPLICATE, EXPIRED, EXPIRING and INVALID_METADATA are risky. Return new_risk for healthy to risky, ongoing_risk for risky to risky, recovered for risky to healthy, unchanged_available for healthy to healthy, unverified if absent on either side or either value is unknown or not a string. Additionally return newly_missing for comparable aliases changing from any known non-MISSING state to MISSING. Return all six lists, even if empty. Never infer recovery from an absent key.",
+  "data_classification": "synthetic",
+  "requested_actions": ["run_tests"],
+  "estimated_cost_usd": 0,
+  "recipe": "python-transform",
+  "cases": [
+    {
+      "input": {
+        "previous": {"a": "AVAILABLE", "b": "MISSING", "c": "EXPIRING", "d": "AVAILABLE"},
+        "current": {"d": "AVAILABLE", "c": "AVAILABLE", "b": "MISSING", "a": "MISSING"}
+      },
+      "expected": {"new_risk": ["a"], "ongoing_risk": ["b"], "recovered": ["c"], "unchanged_available": ["d"], "unverified": [], "newly_missing": ["a"]}
+    },
+    {
+      "input": {"previous": {"x": "MISSING", "b": "EXPIRED"}, "current": {"a": "AVAILABLE", "b": "MISSING"}},
+      "expected": {"new_risk": [], "ongoing_risk": ["b"], "recovered": [], "unchanged_available": [], "unverified": ["a", "x"], "newly_missing": ["b"]}
+    }
+  ],
+  "review_cases": [
+    {
+      "input": {
+        "previous": {"خ": "MISMATCH", "ب": "UNKNOWN", "f": "DUPLICATE", "d": "AVAILABLE", "e": ["MISSING"], "n": "MISSING"},
+        "current": {"خ": "INVALID_METADATA", "ب": "AVAILABLE", "f": "MISSING", "d": "EXPIRING", "e": "MISSING", "n": null}
+      },
+      "expected": {"new_risk": ["d"], "ongoing_risk": ["f", "خ"], "recovered": [], "unchanged_available": [], "unverified": ["e", "n", "ب"], "newly_missing": ["f"]}
+    },
+    {
+      "input": {"previous": {"old-pin": "EXPIRED"}, "current": {"new-pin": "AVAILABLE"}},
+      "expected": {"new_risk": [], "ongoing_risk": [], "recovered": [], "unchanged_available": [], "unverified": ["new-pin", "old-pin"], "newly_missing": []}
+    }
+  ]
+}
