@@ -1,0 +1,108 @@
+name: CODEN R5 exact runtime wheel byte review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-runtime-wheel-byte-review.yml
+permissions: {}
+jobs:
+  runtime-static:
+    if: github.event.before == '70d70b35bfe72b039445b8adc8c2e7594b522442' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    env:
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Parallel acquisition and read-only review of exact external wheels
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import base64, concurrent.futures, hashlib, json, os, re, tempfile, zipfile
+          from collections import Counter
+          from email.parser import BytesParser
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from urllib.request import build_opener
+          from ai_factory import factory_r4_stage_preflight as preflight
+          from ai_factory.factory_wheel_notice_audit import CAP, NoRedirect, _inspect_legacy_notices
+          from ai_factory.factory_coding_wheel_review import primary_metadata, metadata_fields
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          pins=preflight._pins("runtime")
+          lock=json.loads(preflight._lock_bytes())
+          rows=lock["runtime_wheels"]
+          assert len(rows)==len(pins)==126 and sum(x["compressed_bytes"] for x in rows)==103216645
+          assert len({x["name"] for x in rows})==126
+          for row in rows:
+              name=row["filename"]
+              u=urlsplit(row["url"])
+              assert u.scheme=="https" and u.netloc=="files.pythonhosted.org" and not u.query and not u.fragment
+              assert u.path.endswith("/"+name) and pins[name]==(row["compressed_bytes"],row["sha256"])
+              assert 0<row["compressed_bytes"]<=CAP and re.fullmatch("[a-f0-9]{64}",row["metadata_sha256"])
+          with tempfile.TemporaryDirectory(prefix="coden-runtime-review-") as d:
+              root=Path(d)
+              def acquire(row):
+                  size=row["compressed_bytes"]
+                  with build_opener(NoRedirect()).open(row["url"],timeout=35) as stream:
+                      raw=stream.read(size+1)
+                  assert len(raw)==size and sha(raw)==row["sha256"],row["name"]
+                  (root/row["filename"]).write_bytes(raw)
+                  return row["name"]
+              with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                  acquired=list(pool.map(acquire,rows))
+              assert len(acquired)==126
+              result=preflight.review_inputs(root,"runtime")
+              assert result["input_bytes_match"] and result["matched"]==126
+              def inspect(row):
+                  raw=(root/row["filename"]).read_bytes()
+                  evidence=_inspect_legacy_notices(raw,row["sha256"])
+                  meta=base64.b64decode(primary_metadata(evidence)["base64"])
+                  m=BytesParser().parsebytes(meta)
+                  assert re.sub(r"[-_.]+","-",m["Name"]).lower()==row["name"] and m["Version"]==row["version"]
+                  native=Counter()
+                  with zipfile.ZipFile(root/row["filename"]) as z:
+                      assert z.testzip() is None
+                      members=z.infolist()
+                      for info in members:
+                          if info.is_dir(): continue
+                          with z.open(info) as f: magic=f.read(8)
+                          if magic.startswith(b"\x7fELF"): native["ELF"]+=1
+                          elif magic.startswith(b"MZ"): native["PE_candidate"]+=1
+                          elif magic.startswith(b"!<arch>\n"): native["archive"]+=1
+                          elif re.search(r"\.(so(?:\.\d+)*|dll|dylib|pyd|a|lib|exe)$",info.filename,re.I): native["native_suffix_unclassified"]+=1
+                  return {"name":row["name"],"version":row["version"],"filename":row["filename"],
+                          "sha256":row["sha256"],"compressed_bytes":len(raw),"expanded_bytes":sum(i.file_size for i in members),
+                          "member_count":len(members),"crc_verified":True,"metadata_sha256":sha(meta),
+                          "metadata_matches":sha(meta)==row["metadata_sha256"],"native_magic_counts":dict(native),
+                          "notice_count":sum(not k.endswith(".dist-info/METADATA") for k in evidence),**metadata_fields(m)}
+              with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                  records=list(pool.map(inspect,rows))
+              mismatches=[x["name"] for x in records if not x["metadata_matches"]]
+              report={"status":"EXACT_RUNTIME_EXTERNAL_BYTES_REVIEW_ONLY" if not mismatches else "METADATA_RECONCILIATION_BLOCKED",
+                      "count":len(records),"compressed_bytes":sum(x["compressed_bytes"] for x in records),
+                      "expanded_bytes":sum(x["expanded_bytes"] for x in records),"members":sum(x["member_count"] for x in records),
+                      "metadata_matches":len(records)-len(mismatches),"metadata_mismatches":mismatches,
+                      "crc_verified":sum(x["crc_verified"] for x in records),"native_magic_counts":dict(sum((Counter(x["native_magic_counts"]) for x in records),Counter())),
+                      "without_notice":[x["name"] for x in records if not x["notice_count"]],
+                      "records":records,"preflight":result,"full_record_verified":False,"native_abi_verified":False,
+                      "installed":False,"candidate_executed":False,"immutable_stage_verified":False,
+                      "independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          report["temporary_binary_stage_removed"]=True
+          Path("evidence").mkdir()
+          (Path("evidence")/"runtime-wheel-review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("RUNTIME_REVIEW "+json.dumps({k:v for k,v in report.items() if k not in ("records","preflight")},sort_keys=True))
+          if mismatches: raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-runtime-wheel-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

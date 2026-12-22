@@ -1,0 +1,80 @@
+{
+  "repo": "opencontainers/runtime-spec",
+  "ref": "d72e00e00e46c1a12bff2f42afdede9e25ce860d",
+  "scope": "OCI configuration schemas as review-only data; not runtime authorization",
+  "schema_refs_not_local": [],
+  "files": [
+    {
+      "source": "LICENSE",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/LICENSE",
+      "git_blob": "bdc403653e0a053959f28d1d83f72aab72ff20ac"
+    },
+    {
+      "source": "schema/config-schema.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-schema.json",
+      "git_blob": "f09315ebe2ded1769a2bba1634dc1fd6e07c2456"
+    },
+    {
+      "source": "schema/config-linux.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-linux.json",
+      "git_blob": "778561d897f4c943d339aeb56d7f01009348d9a6"
+    },
+    {
+      "source": "schema/config-freebsd.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-freebsd.json",
+      "git_blob": "aa8b551805bddf02fa876bc4edbd352ae811b0c3"
+    },
+    {
+      "source": "schema/config-solaris.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-solaris.json",
+      "git_blob": "be9f4d22b5779ba34f6374e72e6a842b89087a87"
+    },
+    {
+      "source": "schema/config-vm.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-vm.json",
+      "git_blob": "21cb970ce1ef2a3fe75dc6fc5f0eee5f9e31b492"
+    },
+    {
+      "source": "schema/config-windows.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-windows.json",
+      "git_blob": "ee24614bc40e3048b7504591d6d02d6071c19042"
+    },
+    {
+      "source": "schema/config-zos.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/config-zos.json",
+      "git_blob": "13cabfca36cd89f338ebd58218e0b7021053ee3e"
+    },
+    {
+      "source": "schema/defs.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs.json",
+      "git_blob": "453375420ba4941441c8f72c57e7f558f603e7b0"
+    },
+    {
+      "source": "schema/defs-linux.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs-linux.json",
+      "git_blob": "edc0a523cbcb708fd460a01dbd195a956ce059e5"
+    },
+    {
+      "source": "schema/defs-freebsd.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs-freebsd.json",
+      "git_blob": "2880bf252b279ebc806da29b8ce8efd5be8bb027"
+    },
+    {
+      "source": "schema/defs-vm.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs-vm.json",
+      "git_blob": "4f817ca33108363df6389ab8e014dff89558ad30"
+    },
+    {
+      "source": "schema/defs-windows.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs-windows.json",
+      "git_blob": "63e0ac3093e240326874e03f749c8d3af01a81c8"
+    },
+    {
+      "source": "schema/defs-zos.json",
+      "path": "docs/evidence/upstream-gap-kit-20261203/oci-runtime-spec/schema/defs-zos.json",
+      "git_blob": "e15e281afaf4c1b2e1bbdb90282d627678bc6216"
+    }
+  ],
+  "installation_authorized": false,
+  "release_authorized": false
+}

@@ -1,0 +1,113 @@
+name: CODEN R5 external wheel quarantine and RECORD review
+# Public exact publisher bytes; review only. Preserve existing scanner ceilings.
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-runtime-quarantine.yml
+permissions: {}
+jobs:
+  quarantine:
+    if: github.event.repository.private == false && github.event.before == 'bbc55daceb72d694dd76266509d01eaec75bb108' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Retain pinned wheel bytes and perform bounded static RECORD checks
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import concurrent.futures, hashlib, json, os, re
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from urllib.request import Request,build_opener,ProxyHandler
+          from ai_factory import factory_r4_stage_preflight as preflight
+          from ai_factory.factory_build_materials import _open_directory,_review_file
+          from ai_factory.factory_wheel_notice_audit import NoRedirect,WheelBudget,_inspect_record
+          pins=preflight._pins("runtime")
+          lock=json.loads(preflight._lock_bytes())
+          rows=lock["runtime_wheels"]
+          assert len(rows)==126 and len(pins)==126 and sum(x["compressed_bytes"] for x in rows)==103216645
+          shard=int(os.environ["SHARD"])
+          rows=rows[shard::4]
+          assert (len(rows),sum(x["compressed_bytes"] for x in rows))==[(32,12111115),(32,6104252),(31,51313295),(31,33687983)][shard]
+          root=Path("quarantine")
+          root.mkdir(mode=0o700)
+          def collect(row):
+              name,size,digest,url=(row[k] for k in ("filename","compressed_bytes","sha256","url"))
+              u=urlsplit(url)
+              assert u.scheme=="https" and u.netloc=="files.pythonhosted.org" and not u.query and not u.fragment
+              assert u.path.startswith("/packages/") and u.path.endswith("/"+name)
+              assert pins[name]==(size,digest) and size<=64*1024**2
+              part=root/(name+".part")
+              count=0; h=hashlib.sha256()
+              try:
+                  with build_opener(NoRedirect(),ProxyHandler({})).open(Request(url,headers={"Accept-Encoding":"identity"}),timeout=30) as stream,part.open("xb") as out:
+                      assert stream.status==200 and stream.headers.get("Content-Encoding","identity")=="identity"
+                      while True:
+                          data=stream.read(min(1024*1024,size-count+1))
+                          if not data: break
+                          count+=len(data)
+                          assert count<=size
+                          h.update(data);out.write(data)
+                      out.flush();os.fsync(out.fileno())
+                  assert count==size and h.hexdigest()==digest
+                  fd=_open_directory(root)
+                  try: assert _review_file(fd,part.name,size,digest)=="MATCH"
+                  finally: os.close(fd)
+                  part.rename(root/name);(root/name).chmod(0o400)
+              finally:
+                  part.unlink(missing_ok=True)
+              return {"filename":name,"name":row["name"],"version":row["version"],"bytes":size,"sha256":digest,"exact_bytes":True}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              records=list(pool.map(collect,rows))
+          assert {x.name for x in root.iterdir()}=={x["filename"] for x in rows}
+          # Per-wheel standalone observation, not the three-wheel admission route.
+          # Never expand the existing 8 MiB compressed / 128 MiB I/O ceilings.
+          for row,result in zip(rows,records):
+              if result["bytes"]>8*1024**2:
+                  result["record_status"]="OUTSIDE_EXISTING_SCANNER_COMPRESSED_LIMIT"
+                  continue
+              budget=WheelBudget()
+              try:
+                  review=_inspect_record((root/result["filename"]).read_bytes(),result["sha256"],budget)
+                  assert review["record_verified"] is True
+                  assert review["distribution"]=={"name":row["name"],"version":row["version"]}
+                  metas=[x for name,x in review["files"].items() if name.endswith(".dist-info/METADATA")]
+                  assert len(metas)==1 and metas[0]["sha256"]==row["metadata_sha256"] and metas[0]["record_hash_verified"]
+                  result.update(record_status="STRICT_RECORD_PASS",members=len(review["files"]),logical_io_bytes=review["logical_io_bytes"],
+                                expanded_bytes=review["expanded_bytes"],record_hashed_members=sum(x["record_hash_verified"] for x in review["files"].values()))
+              except (ValueError,AssertionError,OSError) as e:
+                  result.update(record_status="STRICT_RECORD_REVIEW_BLOCKED",reason=str(e)[:200],error_type=type(e).__name__)
+          fd=_open_directory(root)
+          try: assert all(_review_file(fd,x["filename"],x["bytes"],x["sha256"])=="MATCH" for x in records)
+          finally: os.close(fd)
+          from collections import Counter
+          report={"status":"EXACT_RUNTIME_BYTES_QUARANTINE_NOT_ADMITTED","shard":shard,"files":len(records),"bytes":sum(x["bytes"] for x in records),
+                  "record_status_counts":dict(Counter(x["record_status"] for x in records)),
+                  "records":records,"installed":False,"candidate_executed":False,"payload_extracted":False,
+                  "independent_approval":False,"build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          (root/"review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("QUARANTINE "+json.dumps({k:v for k,v in report.items() if k!="records"},sort_keys=True))
+          print("RECORD_EXCEPTIONS "+json.dumps([{"name":x["name"],"status":x["record_status"],"reason":x.get("reason")} for x in records if x["record_status"]!="STRICT_RECORD_PASS"],sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-runtime-shard-${{ matrix.shard }}-QUARANTINE-NOT-ADMITTED
+          path: quarantine/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

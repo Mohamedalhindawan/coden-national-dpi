@@ -1,0 +1,39 @@
+{
+  "schema": "coden.review.github-tool-provenance.v1",
+  "status": "PROVENANCE_VERIFICATION_PENDING",
+  "previous_periodic_review": {
+    "run": 47416904167,
+    "jobs": [
+      145334918693,
+      145334919359,
+      145334919365
+    ],
+    "passed": 3,
+    "scheduled_execution": false
+  },
+  "actionlint": {
+    "release": "v1.7.12",
+    "source": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "release_run": 23759174226,
+    "binaries_job": 69221818709,
+    "producer_workflow": ".github/workflows/release.yaml",
+    "producer_declares_attest_build_provenance": true,
+    "license": "MIT",
+    "archive_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  },
+  "gh_aw": {
+    "release": "v1.2.2",
+    "source": "399a445fe2d8926c616b54b1b82a16b5b2be4445",
+    "source_commit_signature_verified": true,
+    "license": "MIT",
+    "binary_sha256": "c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153",
+    "engine_entitlement_verified": false
+  },
+  "limitations": [
+    "Successful upstream release job is not cryptographic attestation verification.",
+    "gh-aw verification requests exact repository and source digest but does not enforce signer workflow; full admission would require separate review.",
+    "No tool binary execution, no agent invocation, no paid API, no merge or publication."
+  ],
+  "build_authorized": false,
+  "release_authorized": false
+}

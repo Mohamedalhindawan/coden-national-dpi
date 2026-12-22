@@ -1,0 +1,492 @@
+{
+  "schema": "coden.review.r5.os-security-delta.v1",
+  "status": "OFFICIAL_UPDATED_BASE_STATIC_REVIEW_REDUCES_PRIOR_GLIBC_BLOCKERS_NOT_ADOPTED",
+  "baseline": "05ee37c239eb8fe4cb3a072847ad8bedd26ed674",
+  "run": 47180649459,
+  "evidence": {
+    "delta": {
+      "job_id": 144518652138,
+      "receipt": {
+        "actual_loader_verified": false,
+        "added_export_count": 0,
+        "added_packages": 0,
+        "build_authorized": false,
+        "new_count": 92,
+        "old_count": 92,
+        "provider_exports": [
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 39,
+            "old_exports": 39,
+            "provider": "ld-linux-x86-64.so.2",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 3136,
+            "old_exports": 3136,
+            "provider": "libc.so.6",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 6,
+            "old_exports": 6,
+            "provider": "libdl.so.2",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": false,
+            "needed_unchanged": true,
+            "new_exports": 198,
+            "old_exports": 198,
+            "provider": "libgcc_s.so.1",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 1200,
+            "old_exports": 1200,
+            "provider": "libm.so.6",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 24,
+            "old_exports": 24,
+            "provider": "libpthread.so.0",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 10,
+            "old_exports": 10,
+            "provider": "librt.so.1",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": false,
+            "needed_unchanged": true,
+            "new_exports": 6086,
+            "old_exports": 6086,
+            "provider": "libstdc++.so.6",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": true,
+            "needed_unchanged": true,
+            "new_exports": 2,
+            "old_exports": 2,
+            "provider": "libutil.so.1",
+            "removed": 0
+          },
+          {
+            "added": 0,
+            "changed_bytes": false,
+            "needed_unchanged": true,
+            "new_exports": 102,
+            "old_exports": 102,
+            "provider": "libz.so.1",
+            "removed": 0
+          }
+        ],
+        "release_authorized": false,
+        "removed_export_count": 0,
+        "removed_packages": 0,
+        "security_approved": false,
+        "status": "STATIC_DELTA_REVIEW_ONLY",
+        "version_changes": [
+          {
+            "arch": "amd64",
+            "new": "2.39-0ubuntu8.12",
+            "old": "2.39-0ubuntu8.9",
+            "package": "libc-bin"
+          },
+          {
+            "arch": "amd64",
+            "new": "2.39-0ubuntu8.12",
+            "old": "2.39-0ubuntu8.9",
+            "package": "libc6"
+          },
+          {
+            "arch": "amd64",
+            "new": "255.4-1ubuntu8.19",
+            "old": "255.4-1ubuntu8.18",
+            "package": "libsystemd0"
+          },
+          {
+            "arch": "amd64",
+            "new": "255.4-1ubuntu8.19",
+            "old": "255.4-1ubuntu8.18",
+            "package": "libudev1"
+          }
+        ]
+      }
+    },
+    "scan": {
+      "job_id": 144518652705,
+      "receipt": {
+        "build_authorized": false,
+        "exact_package_coverage": true,
+        "expected_package_count": 92,
+        "extra_package_records": [],
+        "finding_rows": 42,
+        "findings": [
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "1:2.39.3-9ubuntu6.6",
+            "package": "bsdutils",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-102473",
+            "installed": "0.5.12-6ubuntu5",
+            "package": "dash",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-102474",
+            "installed": "0.5.12-6ubuntu5",
+            "package": "dash",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-105712",
+            "installed": "2.4.4-2ubuntu17.6",
+            "package": "gpgv",
+            "severity": "LOW"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "libblkid1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-100290",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-115819",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121757",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121758",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-124024",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-126765",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc-bin",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-100290",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-115819",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121757",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121758",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-124024",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-126765",
+            "installed": "2.39-0ubuntu8.12",
+            "package": "libc6",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-127039",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-127040",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-67693",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-88647",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-88648",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-95184",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-95210",
+            "installed": "3.8.3-1.1ubuntu3.6",
+            "package": "libgnutls30t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "libmount1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "libsmartcols1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "3.0.13-0ubuntu3.18",
+            "id": "CVE-2026-107493",
+            "installed": "3.0.13-0ubuntu3.16",
+            "package": "libssl3t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "3.0.13-0ubuntu3.18",
+            "id": "CVE-2026-107496",
+            "installed": "3.0.13-0ubuntu3.16",
+            "package": "libssl3t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "3.0.13-0ubuntu3.18",
+            "id": "CVE-2026-121482",
+            "installed": "3.0.13-0ubuntu3.16",
+            "package": "libssl3t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "3.0.13-0ubuntu3.18",
+            "id": "CVE-2026-84786",
+            "installed": "3.0.13-0ubuntu3.16",
+            "package": "libssl3t64",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121876",
+            "installed": "255.4-1ubuntu8.19",
+            "package": "libsystemd0",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-40228",
+            "installed": "255.4-1ubuntu8.19",
+            "package": "libsystemd0",
+            "severity": "LOW"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-121876",
+            "installed": "255.4-1ubuntu8.19",
+            "package": "libudev1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-40228",
+            "installed": "255.4-1ubuntu8.19",
+            "package": "libudev1",
+            "severity": "LOW"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "libuuid1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-124851",
+            "installed": "1.5.5+dfsg2-2build1.1",
+            "package": "libzstd1",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2024-56433",
+            "installed": "1:4.13+dfsg1-4ubuntu3.2",
+            "package": "login",
+            "severity": "LOW"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "mount",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2024-56433",
+            "installed": "1:4.13+dfsg1-4ubuntu3.2",
+            "package": "passwd",
+            "severity": "LOW"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-18477",
+            "installed": "1.35+dfsg-3ubuntu0.4",
+            "package": "tar",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": null,
+            "id": "CVE-2026-18508",
+            "installed": "1.35+dfsg-3ubuntu0.4",
+            "package": "tar",
+            "severity": "MEDIUM"
+          },
+          {
+            "fixed": "2.39.3-9ubuntu6.7",
+            "id": "CVE-2026-76642",
+            "installed": "2.39.3-9ubuntu6.6",
+            "package": "util-linux",
+            "severity": "MEDIUM"
+          }
+        ],
+        "fixable_rows": 11,
+        "image": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+        "legal_approved": false,
+        "missing_package_records": [],
+        "observed_package_count": 92,
+        "prior_glibc_target_cves_reported": [],
+        "raw_report_sha256": "1655341d9c5b43cc9bc1b09c6ce1c8ff41f4aac4aa3513c8603a7e8fe9f7d7af",
+        "release_authorized": false,
+        "security_approved": false,
+        "severity_counts": {
+          "LOW": 5,
+          "MEDIUM": 37
+        },
+        "status": "SCANNER_OBSERVATION_REVIEW_ONLY",
+        "unique_cves": 27
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "id": 15763390457,
+      "name": "r5-os-candidate-scan",
+      "bytes": 51743,
+      "digest": "sha256:7ed49b284b10e6f07eca5cff46c9a95f2c3640be286b5cf5e4a3706606bc5ea1",
+      "expires": "2027-01-02T19:03:12Z"
+    },
+    {
+      "id": 15762658563,
+      "name": "r5-os-delta",
+      "bytes": 632,
+      "digest": "sha256:23c2e2e5cb68b0437e7f70f5b2ef59e7883b490d5f03e96d144ceff3eb1b98b1",
+      "expires": "2027-01-02T19:03:02Z"
+    }
+  ],
+  "assessment": [
+    "All 92 exact package records match scanner inventory; 4 package versions changed, no additions/removals; provider export multisets unchanged. Six prior targeted glibc CVEs no longer reported; 42 current findings across 27 unique CVEs, 37 medium and 5 low, 11 fixable rows. Different scan dates/database, not a controlled comparative vulnerability reduction measurement.",
+    "Prefer independent review of official updated immutable base rather than automatic manual glibc update or expired key override. No trust waiver, no automatic repin; old OS trial unconsumed.",
+    "Remaining 42 findings including 11 fixable rows require explicit review, current source/rights and complete runtime dependency/loader/isolation evidence. No claim of zero vulnerability or complete ABI."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "os_adopted": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

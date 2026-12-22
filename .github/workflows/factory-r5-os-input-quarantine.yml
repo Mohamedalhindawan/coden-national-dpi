@@ -1,0 +1,68 @@
+name: CODEN R5 retain exact OS remediation inputs
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-os-input-quarantine.yml
+permissions: {}
+jobs:
+  retain:
+    if: github.event.repository.private == false && github.event.before == '65729efc05999e8b79b0b4c81b091b2a849f795e' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [util-linux, openssl]
+    env:
+      SCOPE: ${{ matrix.scope }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Retain signed-index-bound public DEB bytes without extraction or installation
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib,json,os,re,subprocess
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from ai_factory.factory_build_materials import _open_directory,_review_file
+          raw=Path("docs/evidence/CODEN_R5_Signed_Index_Reconciliation_20261203_REVIEW_ONLY.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="e9b26c4a42226344e55a742ab8b7a450d2e0202e"
+          receipt=json.loads(raw)
+          rows=receipt["receipts"][0]["packages"]
+          assert rows==receipt["receipts"][1]["packages"] and len(rows)==8 and sum(x["bytes"] for x in rows)==3649836
+          scope=os.environ["SCOPE"]
+          rows=[x for x in rows if (x["package"]=="libssl3t64")==(scope=="openssl")]
+          assert len(rows)==(1 if scope=="openssl" else 7)
+          root=Path("quarantine");root.mkdir(mode=0o700)
+          def collect(x):
+              rel=x["filename"];name=rel.split("/")[-1]
+              assert re.fullmatch(r"pool/main/(u/util-linux|o/openssl)/[A-Za-z0-9_.+-]+\.deb",rel)
+              dest=root/name
+              subprocess.run(["curl","--fail","--silent","--show-error","--proto","=https","--max-time","45","--max-filesize",str(x["bytes"]),"https://security.ubuntu.com/ubuntu/"+rel,"-o",str(dest)],check=True,timeout=50)
+              fd=_open_directory(root)
+              try: assert _review_file(fd,name,x["bytes"],x["sha256"])=="MATCH"
+              finally: os.close(fd)
+              dest.chmod(0o400)
+              return {"filename":name,"bytes":x["bytes"],"sha256":x["sha256"],"package":x["package"],"version":x["version"]}
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              checked=list(pool.map(collect,rows))
+          report={"status":"EXACT_OS_CANDIDATE_BYTES_RETAINED_NOT_ADMITTED","scope":scope,"files":checked,"count":len(checked),
+                  "bytes":sum(x["bytes"] for x in checked),"extracted":False,"installed":False,"package_scripts_executed":False,
+                  "independent_approval":False,"build_authorized":False,"release_authorized":False}
+          (root/"review.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("OS_QUARANTINE "+json.dumps(report,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-os-${{ matrix.scope }}-QUARANTINE-NOT-ADMITTED
+          path: quarantine/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

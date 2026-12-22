@@ -1,0 +1,227 @@
+name: CODEN R5 combined readonly input staging review
+# Exact previously retained bytes, never candidate extraction or execution.
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-combined-stage-review.yml
+permissions: {}
+jobs:
+  readonly-stage:
+    if: github.event.repository.private == false && github.event.before == 'a712f6f27de9c582d0462828f330c4f39896c3e9' && github.event.pull_request.number == 230 && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47374952506
+          name: r5-interpreter-QUARANTINE-NOT-ADMITTED
+          path: interpreter
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47374952506
+          name: r5-build-tools-QUARANTINE-NOT-ADMITTED
+          path: build-tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47171564420
+          name: r4-source-payload-review
+          path: source
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47376488536
+          name: r5-runtime-shard-0-QUARANTINE-NOT-ADMITTED
+          path: runtime-0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47376488536
+          name: r5-runtime-shard-1-QUARANTINE-NOT-ADMITTED
+          path: runtime-1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47376488536
+          name: r5-runtime-shard-2-QUARANTINE-NOT-ADMITTED
+          path: runtime-2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47376488536
+          name: r5-runtime-shard-3-QUARANTINE-NOT-ADMITTED
+          path: runtime-3
+      - name: Stage pinned input files on a non-executable readonly mount
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 0700 evidence
+          ev="$PWD/evidence"
+          unit="coden-actual-input-$GITHUB_RUN_ID.service"
+          store=""; scratch=""
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            sudo systemctl stop "$unit" >/dev/null 2>&1 || true
+            state="$(sudo systemctl show "$unit" -p ActiveState --value 2>/dev/null || true)"
+            case "$state" in inactive|failed) ;; *) rc=1;; esac
+            printf 'SERVICE_%s\n' "$state" > "$ev/cleanup.txt"
+            for dir in "$scratch" "$store"; do
+              [[ -n "$dir" ]] || continue
+              if mountpoint -q "$dir"; then sudo umount "$dir" || { rc=1; continue; }; fi
+              sudo rmdir "$dir" || { rc=1; continue; }
+              echo MOUNT_UNMOUNTED_AND_REMOVED >> "$ev/cleanup.txt"
+            done
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          uid="$(id -u nobody)"; gid="$(id -g nobody)"
+          store="$(sudo mktemp -d /opt/coden-actual-input.XXXXXXXX)"
+          scratch="$(sudo mktemp -d /opt/coden-actual-scratch.XXXXXXXX)"
+          sudo mount -t tmpfs -o "size=192m,nr_inodes=4096,nosuid,nodev,noexec,mode=0755,uid=$(id -u),gid=$(id -g)" tmpfs "$store"
+          sudo mount -t tmpfs -o "size=768m,nr_inodes=57344,nosuid,nodev,noexec,mode=0700,uid=$uid,gid=$gid" tmpfs "$scratch"
+          sudo mkdir "$scratch/home" "$scratch/tmp"
+          sudo chown "$uid:$gid" "$scratch/home" "$scratch/tmp"
+          sudo chmod 0700 "$scratch/home" "$scratch/tmp"
+          python3 -B - "$store" <<'PY'
+          import hashlib,json,os,shutil,sys
+          from pathlib import Path
+          from ai_factory.factory_build_materials import _open_directory,_review_file
+          from ai_factory.factory_r4_stage_preflight import LOCK_NAME,LOCK_PIN,PAYLOAD_NAME,PAYLOAD_PIN,SOURCE_PINS,_pins
+          from ai_factory.factory_r4_root_metadata_review import SOURCE_RECEIPT_PIN
+          target=Path(sys.argv[1])
+          lock_path=Path("docs/evidence")/LOCK_NAME
+          lock_raw=lock_path.read_bytes()
+          assert (len(lock_raw),hashlib.sha256(lock_raw).hexdigest())==LOCK_PIN
+          lock=json.loads(lock_raw)
+          assert lock["build_authorized"] is False
+          python="cpython-3.13.18+20261201-x86_64-unknown-linux-gnu-install_only.tar.gz"
+          proposed="CODEN_R4_Proposed_Notice_Source_REVIEW_ONLY.tar.gz"
+          receipt="CODEN_R5_Root_Metadata_Source_Reconciliation_20261203_REVIEW_ONLY.json"
+          pins={python:(Path("interpreter")/python,77344379,"74476ed07c13f985dec8d55715c71154c1b2e88c9bcd0ef3c3ed39e8e14fef0c"),
+                proposed:(Path("source")/proposed,*SOURCE_PINS[proposed]),
+                LOCK_NAME:(lock_path,*LOCK_PIN),
+                PAYLOAD_NAME:(Path("source")/PAYLOAD_NAME,*PAYLOAD_PIN),
+                receipt:(Path("docs/evidence")/receipt,*SOURCE_RECEIPT_PIN)}
+          for x in lock["build_tools"]:
+              pins[x["filename"]]=(Path("build-tools")/x["filename"],x["compressed_bytes"],x["sha256"])
+          assert len(pins)==8
+          assert {x.name for x in Path("interpreter").iterdir()}=={python,"review.json"}
+          assert {x.name for x in Path("build-tools").iterdir()}=={x["filename"] for x in lock["build_tools"]}|{"review.json"}
+          assert {x.name for x in Path("source").iterdir()}==set(SOURCE_PINS)|{PAYLOAD_NAME,"source-receipt.json"}
+          runtime_pins=_pins("runtime")
+          assert len(runtime_pins)==126
+          shared=0
+          for shard in range(4):
+              root=Path(f"runtime-{shard}")
+              rows=lock["runtime_wheels"][shard::4]
+              assert {p.name for p in root.iterdir()}=={x["filename"] for x in rows}|{"review.json"}
+              for row in rows:
+                  name=row["filename"]
+                  expected=runtime_pins[name]
+                  assert expected==(row["compressed_bytes"],row["sha256"])
+                  path=root/name
+                  fd=_open_directory(root)
+                  try: assert _review_file(fd,name,*expected)=="MATCH"
+                  finally: os.close(fd)
+                  if name in pins:
+                      assert pins[name][1:]==expected
+                      shared+=1
+                  else:
+                      pins[name]=(path,*expected)
+          assert shared==1 and len(pins)==133
+          result=[]
+          for name,(path,size,digest) in sorted(pins.items()):
+              fd=_open_directory(path.parent)
+              try: assert _review_file(fd,path.name,size,digest)=="MATCH"
+              finally: os.close(fd)
+              dst=target/name
+              with path.open("rb") as src,dst.open("xb") as out: shutil.copyfileobj(src,out,1024*1024)
+              dst.chmod(0o444)
+              result.append({"filename":name,"bytes":size,"sha256":digest})
+          assert sum(x["bytes"] for x in result)==188413823
+          fd=_open_directory(target)
+          try:
+              assert all(_review_file(fd,x["filename"],x["bytes"],x["sha256"])=="MATCH" for x in result)
+          finally: os.close(fd)
+          Path("evidence/inputs.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
+          PY
+          sudo mount -o remount,ro,nosuid,nodev,noexec "$store"
+          script="$(cat <<'PY'
+          import errno,hashlib,json,os,resource,socket,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); scratch=Path(sys.argv[2]); pins=json.loads(sys.argv[3])
+          a,b=os.statvfs(root),os.statvfs(scratch)
+          assert a.f_flag&os.ST_RDONLY and a.f_flag&os.ST_NOEXEC
+          assert a.f_frsize*a.f_blocks==192*1048576 and b.f_frsize*b.f_blocks==768*1048576
+          assert a.f_files+b.f_files==61440
+          assert os.getuid()!=0
+          status=dict(x.split(":",1) for x in Path("/proc/self/status").read_text().splitlines() if ":" in x)
+          assert int(status["CapEff"],16)==0 and status["NoNewPrivs"].strip()=="1"
+          c=Path("/sys/fs/cgroup")/next(x.split(":",2)[2] for x in Path("/proc/self/cgroup").read_text().splitlines() if x.startswith("0::")).lstrip("/")
+          assert (c/"memory.max").read_text().strip()=="4294967296"
+          assert (c/"memory.swap.max").read_text().strip()=="0"
+          assert (c/"pids.max").read_text().strip()=="128"
+          cpu=(c/"cpu.max").read_text().split()
+          assert int(cpu[0])==2*int(cpu[1])
+          assert resource.getrlimit(resource.RLIMIT_NOFILE)==(256,256)
+          assert sorted(x.name for x in Path("/sys/class/net").iterdir())==["lo"]
+          assert {x.name for x in root.iterdir()}=={x["filename"] for x in pins}
+          for x in pins:
+              p=root/x["filename"]
+              assert p.is_file() and not p.is_symlink() and p.stat().st_size==x["bytes"]
+              with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==x["sha256"]
+          denials=[]
+          for path,flags in ((root/pins[0]["filename"],os.O_WRONLY),(root/"new-file",os.O_WRONLY|os.O_CREAT|os.O_EXCL)):
+              try: fd=os.open(path,flags,0o600)
+              except OSError as e: assert e.errno in (errno.EROFS,errno.EACCES,errno.EPERM);denials.append(e.errno)
+              else: os.close(fd);raise AssertionError("input write allowed")
+          for fam in (socket.AF_INET,socket.AF_INET6):
+              try: s=socket.socket(fam,socket.SOCK_STREAM)
+              except OSError as e: assert e.errno in (errno.EPERM,errno.EAFNOSUPPORT,errno.EACCES);denials.append(e.errno)
+              else: s.close();raise AssertionError("IP socket allowed")
+          print(json.dumps({"status":"COMBINED_READONLY_INPUT_BYTES_MATCH_REVIEW_ONLY","files":len(pins),
+              "bytes":sum(x["bytes"] for x in pins),"input_capacity_bytes":a.f_frsize*a.f_blocks,
+              "scratch_capacity_bytes":b.f_frsize*b.f_blocks,"aggregate_ordinary_inodes":a.f_files+b.f_files,
+              "input_used_bytes":a.f_frsize*(a.f_blocks-a.f_bfree),"denials":denials,
+              "actual_candidate_extracted":False,"actual_candidate_executed":False,"actual_build":False,
+              "independent_approval":False,"build_authorized":False,"release_authorized":False},sort_keys=True))
+          PY
+          )"
+          timeout --kill-after=5s 90s sudo systemd-run --unit="$unit" --wait --pipe --quiet \
+            -p "User=$uid" -p "Group=$gid" -p CPUQuota=200% -p MemoryMax=4294967296 -p MemorySwapMax=0 -p TasksMax=128 \
+            -p RuntimeMaxSec=60 -p KillMode=control-group -p NoNewPrivileges=yes -p CapabilityBoundingSet= -p AmbientCapabilities= \
+            -p PrivateNetwork=yes -p PrivateIPC=yes -p PrivateDevices=yes -p ProtectHome=yes -p ProtectSystem=strict \
+            -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectControlGroups=yes -p MemoryPressureWatch=off \
+            -p 'TemporaryFileSystem=/run:ro' -p 'TemporaryFileSystem=/dev/shm:ro' -p 'InaccessiblePaths=/dev/pts /dev/mqueue' \
+            -p "BindPaths=$scratch/tmp:/tmp $scratch/tmp:/var/tmp" -p "ReadWritePaths=$scratch /tmp /var/tmp" \
+            -p RestrictSUIDSGID=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p LimitMEMLOCK=0 -p LimitNOFILE=256 -p LimitMSGQUEUE=65536 \
+            /usr/bin/env -i PATH=/usr/bin:/bin "HOME=$scratch/home" TMPDIR=/tmp LC_ALL=C /usr/bin/python3 -I -B -c "$script" "$store" "$scratch" "$(cat evidence/inputs.json)" > evidence/stage.json
+          python3 -B - "$store" <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          from ai_factory.factory_build_materials import _open_directory,_review_file
+          rows=json.loads(Path("evidence/inputs.json").read_text())
+          fd=_open_directory(sys.argv[1])
+          try: assert all(_review_file(fd,x["filename"],x["bytes"],x["sha256"])=="MATCH" for x in rows)
+          finally: os.close(fd)
+          Path("evidence/after.json").write_text(json.dumps({"all_input_bytes_unchanged":True,"files":len(rows),"build_authorized":False})+"\n")
+          PY
+          cat evidence/stage.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-combined-input-stage-review
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,139 @@
+{
+  "schema": "coden.review.r4.raw-source-reconciliation.v1",
+  "baseline": "b03fa9328f14e1a35e0e654276b19fe2afd44824",
+  "date": "2026-12-03",
+  "status": "RAW_SOURCE_TREE_AND_PAYLOAD_MATCH_REVIEW_ONLY",
+  "local_full_receipt": {
+    "filename": "CODEN_R4_Raw_Source_Reconciliation_20261203.json",
+    "bytes": 8355,
+    "sha256": "46dceb73805d0d1ac4698aaa8af9a263ae25e133c56ae1051c1f1fb414099f13"
+  },
+  "raw_artifacts": [
+    {
+      "id": 15757827490,
+      "bytes": 19937397,
+      "sha256": "f89094694bfa61f34d1f536ceb348134c801e4fc0f33337f1afe8074c29bb76c"
+    },
+    {
+      "id": 15758362093,
+      "bytes": 909,
+      "sha256": "444671ac3457e0c00cbf0d5cb06f8b3781124b5acb74feef0d83b5d9c8a5c454"
+    }
+  ],
+  "outer_crc_pass": 2,
+  "outer_sha256_match": 2,
+  "archives": [
+    {
+      "kind": "original",
+      "files": 2297,
+      "bytes": 6639766,
+      "sha256": "f228a520da7aa7b44da204318f2f5d770f2adc5283042dc0f5397a7eb460c75b",
+      "recomputed_git_tree": "012b6a2fccff37b3df9416d746eee26037219049",
+      "payload_matches": 609
+    },
+    {
+      "kind": "patched",
+      "files": 2297,
+      "bytes": 6639866,
+      "sha256": "01c54bfdd2d60498f3dc2cd9eb5190f364105928e2cc0beb0ee0c2bc2b8fbbcf",
+      "recomputed_git_tree": "5a974f15a38a6f972c5cc021b45980f14a0fdbc3",
+      "payload_matches": 613
+    },
+    {
+      "kind": "proposed_notice",
+      "files": 2301,
+      "bytes": 6642448,
+      "sha256": "cc132ea0d48b98f383fe2590c7479222e8b9035f02771095946158243a0fe83e",
+      "recomputed_git_tree": "02271a017d25ff4c3f3dc31adaf772fde176c46f",
+      "payload_matches": 613
+    }
+  ],
+  "all_three_git_trees_match": true,
+  "archive_member_safety": "regular unique source/ paths only; no extraction",
+  "payload_contract": {
+    "bytes": 119651,
+    "sha256": "18969fca5913ace8706d9eb549493dd42d29707e36c5bbba66f4a21ead9e648a",
+    "files": 613,
+    "required": 595,
+    "payload_bytes": 6218072,
+    "page_rounded_bytes": 7569408,
+    "roots": [
+      {
+        "name": "openhands-sdk",
+        "files": 339,
+        "required": 333
+      },
+      {
+        "name": "openhands-tools",
+        "files": 127,
+        "required": 125
+      },
+      {
+        "name": "openhands-agent-server",
+        "files": 125,
+        "required": 122
+      },
+      {
+        "name": "openhands-workspace",
+        "files": 22,
+        "required": 15
+      }
+    ]
+  },
+  "notice_comparison": {
+    "four_root_license_bytes_match_upstream_root": true,
+    "four_root_dependencies_unchanged": true,
+    "four_root_optional_dependencies_unchanged": true,
+    "four_root_build_systems_unchanged": true,
+    "changed_project_keys": [
+      "license",
+      "license-files"
+    ],
+    "notice_adopted": false
+  },
+  "original_to_patched": {
+    "changed": 7,
+    "added": 0,
+    "removed": 0
+  },
+  "patched_to_notice": {
+    "changed": 4,
+    "added": 4,
+    "removed": 0
+  },
+  "lock": {
+    "all_three_archive_locks_identical": true,
+    "bytes": 1091938,
+    "sha256": "71c5479cb609b60872a7cbd34da764a0804c2e50c2658dba1bb5255e180d3603",
+    "git_blob": "d0c1f0b5570e6af35b7da7b5b13eb957d4658d96",
+    "records": 416,
+    "required_legacy_records": 202,
+    "required_legacy_bytes": 248633,
+    "required_legacy_sha256": "93447ba7c43d7c8bffe1bb66d99abad1eaffcbd0d11fe1ef5bb776c7155998a3",
+    "original_modified_lock_recovered": false,
+    "library_exact_name_search_results": 0
+  },
+  "baseline_ci": {
+    "run": 47183540379,
+    "job": 144529097177,
+    "tests": 654,
+    "passed": 653,
+    "skipped": 1,
+    "failed": 0,
+    "openapi": "OK",
+    "observed_previous_ci_not_new_execution": true
+  },
+  "independent_review_submissions": 0,
+  "limitations": [
+    "Three trees recomputed from raw archive file bytes and modes in three parallel local workers; no source code or build backend executed.",
+    "Source payload bytes are not actual wheel sizes or measured peak scratch usage.",
+    "No legacy lock substitution, no repin, no new target acquisition, build, install, independent admission or live agent."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

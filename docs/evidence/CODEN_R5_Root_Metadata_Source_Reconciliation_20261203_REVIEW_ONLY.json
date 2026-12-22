@@ -1,0 +1,238 @@
+{
+  "schema": "coden.review.r5.root-metadata-source-reconciliation.v1",
+  "status": "PROPOSED_REVIEW_ONLY_NOT_ADMITTED",
+  "baseline": "051f751ffec0ad6a23d3e5f5ff5b9fa73ef777cc",
+  "source_archive": {
+    "artifact": 15757827490,
+    "sha256": "f89094694bfa61f34d1f536ceb348134c801e4fc0f33337f1afe8074c29bb76c",
+    "patched_tar_sha256": "01c54bfdd2d60498f3dc2cd9eb5190f364105928e2cc0beb0ee0c2bc2b8fbbcf",
+    "proposed_notice_tar_sha256": "cc132ea0d48b98f383fe2590c7479222e8b9035f02771095946158243a0fe83e"
+  },
+  "r4_lock_sha256": "9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296",
+  "root_manifests": [
+    {
+      "name": "openhands-agent-server",
+      "version": "1.63.1",
+      "patched_manifest_blob": "c7ee2951a30227a1dd67b6d64f17032e8f550a52",
+      "proposed_notice_manifest_blob": "d3dd56bbe369c6d06cbf4603c80cd7939a92bb4f",
+      "requires_python": ">=3.12",
+      "requires_dist": [
+        "aiosqlite>=0.22.1",
+        "alembic>=1.20.1",
+        "certifi>=2026.10.19",
+        "docker>=7.2.0,<8",
+        "fastapi>=0.104",
+        "openhands-sdk",
+        "openhands-tools",
+        "openai>=2.33.0,<3",
+        "pydantic>=2.14.3",
+        "sqlalchemy>=2.1.8",
+        "uvicorn>=0.54.0",
+        "websockets>=12",
+        "wsproto>=1.3.2"
+      ],
+      "optional_dependencies": {
+        "posthog": [
+          "posthog>=7.91.1,<8"
+        ]
+      },
+      "provides_extra": [
+        "posthog"
+      ],
+      "build_backend": "setuptools.build_meta",
+      "build_requires": [
+        "setuptools>=84.2.1",
+        "wheel"
+      ],
+      "proposed_license": "MIT",
+      "proposed_license_files": [
+        "LICENSE"
+      ],
+      "scripts": {
+        "agent-server": "openhands.agent_server.__main__:main"
+      },
+      "root_output_sha256": null
+    },
+    {
+      "name": "openhands-sdk",
+      "version": "1.63.1",
+      "patched_manifest_blob": "92a0a21cbf40b8aff8415f5fbfbc0d96efaa6614",
+      "proposed_notice_manifest_blob": "b42342f6321fedbbd7baef5c93dc658d927943b7",
+      "requires_python": ">=3.12",
+      "requires_dist": [
+        "agent-client-protocol>=1.0.0,<1.1.0",
+        "certifi>=2026.10.19",
+        "deprecation>=2.1.0",
+        "fakeredis[lua]>=2.40.0",
+        "fastmcp>=4.2.0,<5",
+        "filelock>=4.2.10",
+        "httpx[socks]>=0.28.1",
+        "jsonschema>=4.26.0",
+        "joserfc>=1.8.0",
+        "litellm>=1.108.3,<1.109",
+        "pillow>=13.0.0",
+        "pydantic>=2.14.3",
+        "python-frontmatter>=1.3.0",
+        "python-json-logger>=4.2.0",
+        "tenacity>=9.1.2",
+        "websockets>=12",
+        "tree-sitter>=0.26.1",
+        "tree-sitter-bash>=0.25"
+      ],
+      "optional_dependencies": {
+        "boto3": [
+          "boto3>=1.44.3"
+        ],
+        "toolshield": [
+          "toolshield>=0.1.3,<0.2"
+        ],
+        "vertex": [
+          "google-cloud-aiplatform>=2.9.0"
+        ]
+      },
+      "provides_extra": [
+        "boto3",
+        "toolshield",
+        "vertex"
+      ],
+      "build_backend": "setuptools.build_meta",
+      "build_requires": [
+        "setuptools>=84.2.1",
+        "wheel"
+      ],
+      "proposed_license": "MIT",
+      "proposed_license_files": [
+        "LICENSE"
+      ],
+      "scripts": {},
+      "root_output_sha256": null
+    },
+    {
+      "name": "openhands-tools",
+      "version": "1.63.1",
+      "patched_manifest_blob": "aa80db6e06c55fd8c9842e0fae77ebd150851780",
+      "proposed_notice_manifest_blob": "c918d6a2443f53e863715ff7ffdca992a020a663",
+      "requires_python": ">=3.12",
+      "requires_dist": [
+        "openhands-sdk",
+        "certifi>=2026.10.19",
+        "tree-sitter>=0.26.1",
+        "tree-sitter-bash>=0.23",
+        "binaryornot>=0.6.0",
+        "cachetools",
+        "filelock>=4.2.10",
+        "libtmux>=0.62.0",
+        "psutil>=7.2.2",
+        "pydantic>=2.14.3"
+      ],
+      "optional_dependencies": {
+        "tom-consult": [
+          "tom-swe>=1.0.3"
+        ]
+      },
+      "provides_extra": [
+        "tom-consult"
+      ],
+      "build_backend": "setuptools.build_meta",
+      "build_requires": [
+        "setuptools>=84.2.1",
+        "wheel"
+      ],
+      "proposed_license": "MIT",
+      "proposed_license_files": [
+        "LICENSE"
+      ],
+      "scripts": {},
+      "root_output_sha256": null
+    },
+    {
+      "name": "openhands-workspace",
+      "version": "1.63.1",
+      "patched_manifest_blob": "3da2c0bdc2c818d9b3aedc3ae7f64a30b0a31034",
+      "proposed_notice_manifest_blob": "dd5969fcb624da86e1553a588d6ced0290b3020b",
+      "requires_python": ">=3.12",
+      "requires_dist": [
+        "openhands-sdk",
+        "openhands-agent-server",
+        "certifi>=2026.10.19",
+        "pydantic>=2.14.3"
+      ],
+      "optional_dependencies": {
+        "agent-sandbox": [
+          "k8s-agent-sandbox>=0.5.0"
+        ]
+      },
+      "provides_extra": [
+        "agent-sandbox"
+      ],
+      "build_backend": "setuptools.build_meta",
+      "build_requires": [
+        "setuptools>=84.2.1",
+        "wheel"
+      ],
+      "proposed_license": "MIT",
+      "proposed_license_files": [
+        "LICENSE"
+      ],
+      "scripts": {},
+      "root_output_sha256": null
+    }
+  ],
+  "direct_requirements_matched": 45,
+  "optional_requirements_retained": 6,
+  "build_requirements_matched": 8,
+  "proposed_notice_sha256": "14a9b631c658eee682c6c2973525fbdf808c3457176bc47513052c559cc5ce86",
+  "source_import_review": {
+    "python_modules_parsed": 571,
+    "selected_excluded_dependency_import_sites": 30,
+    "unconditional_sites": 5,
+    "unconditional_local_reachability": [
+      {
+        "root": "openhands.sdk",
+        "modules": 295,
+        "excluded_candidates": 0
+      },
+      {
+        "root": "openhands.tools",
+        "modules": 349,
+        "excluded_candidates": 0
+      },
+      {
+        "root": "openhands.workspace",
+        "modules": 306,
+        "excluded_candidates": 0
+      },
+      {
+        "root": "openhands.agent_server.__main__",
+        "modules": 298,
+        "excluded_candidates": 0
+      }
+    ],
+    "browser_startup_disposition": "__main__.py:167 is inside check_browser(), invoked only by --check-browser branch at lines 284-288; normal tool_router module registration uses enable_browser=False at lines 45-47. Presets still default enable_browser=True. Not proof of runtime safe reachability.",
+    "dynamic_module_loaders": "--import-modules and --extra-python-path are present in upstream CLI; first session must use separately reviewed explicit allowed invocation and environment, no arbitrary extension paths."
+  },
+  "local_reports": [
+    {
+      "name": "CODEN_R5_Root_Metadata_Contract_20261203_REVIEW_ONLY.json",
+      "sha256": "68ef402088e89a21b28aac5f3dd202bf7589594e9be35c06c7b1c202eb09f420",
+      "bytes": 9691
+    },
+    {
+      "name": "CODEN_R5_Source_Import_Reachability_20261203_REVIEW_ONLY.json",
+      "sha256": "7f2888b815cb9aa48208df2debb8468c8e8b3444c2338307e0b21b628af15913",
+      "bytes": 9168
+    }
+  ],
+  "remaining_contract_gap": "Existing factory_root_output_preflight.py and factory_wheel_notice_audit.py require exact historical R2 TOML lock. R4 workspace_roots contains direct requirements but not complete optional metadata; this independently observed source contract supplies evidence only, not an approved substitute. Preserve fail-closed behavior until separate reviewer adopts a proposed R4-compatible output validation route. No code or gate change.",
+  "limitations": [
+    "AST lexical reachability only; calls, dynamic imports, circular import semantics and installed wheel membership not verified.",
+    "No actual root wheels produced. No candidate package imports, installation, execution or build. Independent approval pending."
+  ],
+  "source_executed": false,
+  "notice_adopted": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

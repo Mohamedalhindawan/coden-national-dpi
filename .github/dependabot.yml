@@ -1,0 +1,11 @@
+# Proposed default-branch configuration: only GitHub Actions version proposals.
+# No package lock repins or auto-merge; all proposals require normal review.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(actions)"

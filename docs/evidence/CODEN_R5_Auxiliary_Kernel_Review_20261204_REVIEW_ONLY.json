@@ -1,0 +1,102 @@
+{
+  "schema": "coden.review.r5.auxiliary-kernel-probe.v1",
+  "status": "SYNTHETIC_MOUNT_ROOT_AND_AUXILIARY_TESTS_PASS_NOT_ADMITTED",
+  "baseline": "31d1bf71284986e233c9ce424ac5a1ec3158a7d4",
+  "initial_failure": {
+    "commit": "0917b8e1c0c13ab45623f5b5a0c6d78a3f138a01",
+    "run": 47205200812,
+    "job": 144607314676,
+    "reason": "Malformed trusted shell fixture had literal backslash-n in shebang; ENOENT; corrected with actual newline bytes."
+  },
+  "observations": [
+    {
+      "commit": "204d9cd61a98ae4e11cfdadf686f8c7043781bc2",
+      "run": 47205306275,
+      "job": 144607701947,
+      "artifact": 15772719326,
+      "zip_bytes": 1840,
+      "zip_sha256": "154358ac292f4491c2840f1b32c51c6a5e021c9f7ef6812e96f78c988811b772",
+      "visible_mounts": 42,
+      "other_writable_mount_roots": [
+        "/dev/mqueue",
+        "/sys/fs/cgroup/system.slice/<fixture-service>/memory.pressure"
+      ],
+      "status": "PASS_WITH_AUXILIARY_OBSERVATIONS"
+    },
+    {
+      "commit": "31d1bf71284986e233c9ce424ac5a1ec3158a7d4",
+      "run": 47205546303,
+      "job": 144608567005,
+      "artifact": 15774158713,
+      "zip_bytes": 1839,
+      "zip_sha256": "ec876090611280715b3022eaef1169075a130ef3db0a3523cf1dd7f7b6c005be",
+      "visible_mounts": 43,
+      "other_writable_mount_roots": [],
+      "writable_mount_roots": [
+        "scratch",
+        "/tmp",
+        "/var/tmp"
+      ],
+      "status": "TIGHTENED_SYNTHETIC_PROBE_PASS"
+    }
+  ],
+  "observed_both": {
+    "artifact_sha256_crc_verified_locally": true,
+    "input_before_after_identical": true,
+    "input_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+    "ordinary_capacity_bytes": 1006632960,
+    "ordinary_inodes": 61440,
+    "memfd_create_errno": 1,
+    "mq_open_errno": 1,
+    "fd_open_count": 253,
+    "fd_limit": 256,
+    "fd_exhaustion_errno": 24,
+    "unix_socketpair": true,
+    "private_device_absences": 5,
+    "pty_denials": 2,
+    "original_auxiliary_denials": 7,
+    "executable_scratch": true,
+    "cleanup": [
+      "SERVICE_inactive",
+      "CGROUP_REMOVED",
+      "MOUNT_UNMOUNTED_AND_REMOVED",
+      "MOUNT_UNMOUNTED_AND_REMOVED"
+    ]
+  },
+  "direct_version_review": {
+    "source_contract_sha256": "68ef402088e89a21b28aac5f3dd202bf7589594e9be35c06c7b1c202eb09f420",
+    "runtime_receipt_zip_sha256": "0a21517c829ed1571f1e14c8576c7cb8dda338c78d59febc882d13c02175ae72",
+    "method": "Local packaging 25.0 Requirement/SpecifierSet against actual retained version receipts; checked 45 direct declarations, 33 unique names, 126 external candidates plus four proposed roots.",
+    "matches": 45,
+    "version_conflicts": 0,
+    "extras_requests": [
+      "fakeredis[lua]",
+      "httpx[socks]"
+    ],
+    "extras_closure_verified": false,
+    "transitive_closure_verified": false,
+    "local_report_sha256": "6a61d111e0a339ff64aed7f7eccf7dfeb940f1a56edaac5deb4706f9dcd799cf",
+    "local_report_bytes": 8387
+  },
+  "tests": [
+    {
+      "job": 144608566914,
+      "lines": [
+        "2026-12-03T21:20:47.7632129Z Ran 664 tests in 16.080s",
+        "2026-12-03T21:20:47.7632668Z OK (skipped=1)",
+        "2026-12-03T21:20:50.6082030Z api/openapi.yaml: OK"
+      ]
+    }
+  ],
+  "limitations": [
+    "W_OK checks at visible mount roots only; not recursive writable path proof or aggregate auxiliary kernel memory accounting. Actual target runtime, immutable candidate stage and interactive agent scope not proven.",
+    "Trusted 4 KiB fixture in executable scratch, not real source build or candidate installation. No actual peak proof. Independent R4/OS/Python/legal approval still absent.",
+    "No external agents dispatched; original conditional approvals unconsumed."
+  ],
+  "aggregate_auxiliary_resources_proven": false,
+  "actual_build": false,
+  "actual_installation": false,
+  "independent_approval": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

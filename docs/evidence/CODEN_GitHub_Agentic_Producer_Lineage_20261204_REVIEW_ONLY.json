@@ -1,0 +1,102 @@
+{
+  "schema": "coden.review.gh-aw-producer-lineage.v1",
+  "status": "BLOCKED_MODERATE_DEPENDENCY_FINDING_REVIEW_ONLY",
+  "source_repository": "github/gh-aw",
+  "version": "v1.2.2",
+  "source_commit": "399a445fe2d8926c616b54b1b82a16b5b2be4445",
+  "release_id": 439944533,
+  "release_immutable": true,
+  "release_asset": {
+    "id": 730089702,
+    "name": "linux-amd64",
+    "bytes": 51249312,
+    "sha256": "c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153"
+  },
+  "producer": {
+    "run": 42752023222,
+    "build_job": 129618574868,
+    "release_job": 129628024391,
+    "both_success": true,
+    "go_version": "go1.27.3",
+    "build_and_release_logs_match_source_commit": true,
+    "build_and_release_logs_match_asset_sha256": true,
+    "intermediate_artifact": {
+      "id": 13734582432,
+      "bytes": 245905802,
+      "sha256": "b515169ddc996f062516b2e02809d0b1b0815db6228be1816fb1212855453b0d",
+      "independently_downloaded": false
+    },
+    "container_digest": "sha256:ca762d0654014e841782041dbbeaa1e682fbaa9baccb0d168778b9ea3f4013a6",
+    "container_provenance_reported_by_upstream_not_independently_verified": true
+  },
+  "release_verification": {
+    "run": 47420636302,
+    "job": 145347911536,
+    "asset_and_release_verified": true,
+    "negative_control_rejected": true,
+    "standalone_binary_slsa_verified": false,
+    "prior_slsa_http_status": 404
+  },
+  "sbom": {
+    "artifact_id": 13735517472,
+    "bytes": 763732,
+    "sha256": "94452da5d6b2b51d893b582dce747580560ceee0d7b394c78d5a2f6fa584ee2c",
+    "downloaded_and_crc_checked": true,
+    "spdx": {
+      "sha256": "4ba54279b650ae5d3a75cdc6847204f38168927fe8e386d3293df11bfa2acae1",
+      "packages": 4737
+    },
+    "cyclonedx": {
+      "sha256": "20f544e4d99261e697c24764298645c3d3887389dd10f9cb34f58396cc92a2f1",
+      "components": 5165,
+      "go_binary_catalog_entries": 887,
+      "linux_amd64_exact_location_entries": 66,
+      "linux_amd64_unique_purls": 66,
+      "linux_amd64_go_version": "go1.27.3",
+      "third_party_h1_entries": 64,
+      "root_and_stdlib_entries": 2
+    },
+    "scope": "Upstream workspace SBOM includes multiple binaries and other ecosystems. Filter exact /dist/linux-amd64 location, not entire SBOM. Independent binary inspection, complete dependency and license dispositions, and standalone SLSA remain unresolved."
+  },
+  "source_metadata": {
+    "go_mod_blob": "7bd938bc9e51909aa2ca91f3c0ddef4510d82feb",
+    "go_sum_blob": "19ae411044aac09328cfecaec1fb65ccea18d302",
+    "go_sum_lines": 299
+  },
+  "compiler_executed": false,
+  "agent_executed": false,
+  "legal_approved": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "release_authorized": false,
+  "dependency_review": {
+    "run": 47427371930,
+    "job": 145371319495,
+    "conclusion": "failure",
+    "advisory": "GHSA-q7gw-24fr-5p69",
+    "severity": "moderate",
+    "module": "go.opentelemetry.io/otel/trace",
+    "version": "1.45.0",
+    "scope": "source manifest dependency; compiled reachability not established",
+    "disposition": "blocked; retain finding, no waiver or exclusion"
+  },
+  "alternative_candidate": {
+    "version": "v1.4.6",
+    "prerelease": true,
+    "immutable": true,
+    "source_commit": "79cfc942b7f16ca851047a70edb151279523d6c6",
+    "source_commit_verified": true,
+    "go_mod_blob": "9442354c5558eb9dbf1ddcd7248aeda9a1b007bc",
+    "go_version": "1.27.4",
+    "otel_trace_version": "1.47.0",
+    "upstream_fix_release": "https://github.com/open-telemetry/opentelemetry-go/releases/tag/v1.47.0",
+    "fix_note_confirmed": true,
+    "asset": {
+      "id": 830509639,
+      "bytes": 55828640,
+      "digest": "sha256:1de61b3934ddfd74b5948f1395867cac487bdbf8b9388b683c9e9a8544fbb262"
+    },
+    "status": "ALTERNATIVE_REQUIRES_FULL_ADMISSION_AND_PRERELEASE_APPROVAL",
+    "executed": false
+  }
+}

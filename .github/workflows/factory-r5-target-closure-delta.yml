@@ -1,0 +1,143 @@
+name: CODEN R5 target closure delta and wheel tags
+# Reuse exact R4 closure implementation, changing only the target patch version.
+# Static metadata analysis; no package acquisition, install, import or build.
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-target-closure-delta.yml
+permissions: {}
+jobs:
+  closure:
+    if: github.event.repository.private == false && github.event.before == '2d2b49f327d33c3b7970a1599fc523d6513c7acb' && github.event.pull_request.number == 229 && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compare retained dependency graph on both Python patch versions
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          import packaging
+          from packaging.requirements import Requirement
+          from packaging.utils import canonicalize_name,parse_wheel_filename
+          from packaging.version import Version
+          from packaging.specifiers import SpecifierSet
+          from packaging.tags import cpython_tags,compatible_tags
+          def load(name,pin):
+              raw=Path("docs/evidence",name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==pin
+              return json.loads(raw)
+          lock=load("CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json","9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296")
+          source=load("CODEN_R5_Root_Metadata_Source_Reconciliation_20261203_REVIEW_ONLY.json","c608f38a721ec83d37cb03733acb6aa98157237632422b1ae41caa8d9d43b5ca")
+          assert lock["build_authorized"] is source["build_authorized"] is False
+          assert len(lock["runtime_wheels"])==126 and len(lock["build_tools"])==3 and len(lock["workspace_roots"])==4
+          ENV=dict(lock["target"])
+          def closure(packages, initial):
+              extras={n:set(initial.get(n,())) for n in packages}
+              edges=set(); errors=set()
+              while True:
+                  changed=False
+                  for n,(version,requirements) in sorted(packages.items()):
+                      for raw in requirements:
+                          req=Requirement(raw); marker=str(req.marker or '')
+                          if any(v in marker for v in ('platform_release','platform_version','dependency_groups')):
+                              errors.add((n,raw,'unsupported marker')); continue
+                          if req.marker and not any(req.marker.evaluate({**ENV,'extra':e}) for e in ['']+sorted(extras[n])): continue
+                          target=canonicalize_name(req.name)
+                          if req.url or target not in packages:
+                              errors.add((n,raw,'URL or missing dependency')); continue
+                          if not req.specifier.contains(Version(packages[target][0]),prereleases=True):
+                              errors.add((n,raw,'version mismatch')); continue
+                          edges.add((n,target,raw))
+                          new={canonicalize_name(e) for e in req.extras}-extras[target]
+                          if new: extras[target].update(new); changed=True
+                  if not changed: break
+              return {'edges':[list(e) for e in sorted(edges)],'errors':[list(e) for e in sorted(errors)],'active_extras':sorted([n,e] for n,es in extras.items() for e in es)}
+          # Existing regression fixtures, including extras and version conflicts.
+          assert not closure({'root':('1',['child[feature]>=2']),'child':('2',['leaf==3; extra == "feature"']),'leaf':('3',[])}, {})['errors']
+          assert len(closure({'root':('1',['missing>=1','child>=3']),'child':('2',[])},{})['errors'])==2
+          assert not closure({'root':('1',['missing; sys_platform == "win32"'])},{})['errors']
+          assert closure({'root':('1',['missing; python_full_version >= "3.13.18"'])},{})['errors']==[]
+          roots=lock["workspace_roots"]
+          external=lock["runtime_wheels"]
+          build=lock["build_tools"]
+          def graph(rows):
+              assert len({x["name"] for x in rows})==len(rows)
+              return {x["name"]:(x["version"],x["requires_dist"]) for x in rows}
+          runtime=graph(external+roots)
+          tools=graph(build)
+          # Reproduce exact historical graph before testing replacement Python.
+          old=closure(runtime,{})
+          old_build=closure(tools,{})
+          assert old==lock["runtime_graph"] and old_build==lock["build_graph"]
+          ENV.update(implementation_version="3.13.18",python_full_version="3.13.18")
+          assert len(closure({'root':('1',['missing; python_full_version >= "3.13.18"'])},{})['errors'])==1
+          new=closure(runtime,{})
+          new_build=closure(tools,{})
+          # Check declared optional extras, without enabling unused root extras.
+          declarations={x["name"]:set(map(canonicalize_name,x.get("provides_extra",[]))) for x in external}
+          declarations.update({x["name"]:set(x["provides_extra"]) for x in source["root_manifests"]})
+          unknown=[x for x in new["active_extras"] if x[1] not in declarations.get(x[0],set())]
+          def reach(edges,seeds):
+              seen=set(seeds)
+              while True:
+                  more={b for a,b,_ in edges if a in seen}-seen
+                  if not more: return seen
+                  seen.update(more)
+          reached=reach(new["edges"],[x["name"] for x in roots])
+          unreached=sorted(set(runtime)-reached)
+          assert reach([["a","b","b"],["c","d","d"]],["a"])=={"a","b"}
+          python_failures=[x["name"] for x in external+roots+build if not SpecifierSet(x["requires_python"]).contains("3.13.18",prereleases=True)]
+          root_build_errors=[]
+          root_build_count=0
+          for root in roots:
+              for raw in root["build_requires"]:
+                  root_build_count+=1
+                  req=Requirement(raw);name=canonicalize_name(req.name)
+                  if req.url or name not in tools or not req.specifier.contains(tools[name][0],prereleases=True):
+                      root_build_errors.append([root["name"],raw])
+          platforms=[f"manylinux_2_{i}_x86_64" for i in range(39,4,-1)]+["manylinux2014_x86_64","manylinux2010_x86_64","manylinux1_x86_64","linux_x86_64"]
+          tags=set(cpython_tags((3,13),abis=["cp313"],platforms=platforms))|set(compatible_tags((3,13),interpreter="cp313",platforms=platforms))
+          assert not parse_wheel_filename("fixture-1.0-cp314-cp314-manylinux_2_39_x86_64.whl")[3]&tags
+          assert not parse_wheel_filename("fixture-1.0-cp313-cp313-manylinux_2_40_x86_64.whl")[3]&tags
+          tag_failures=[]
+          for row in external+build:
+              name,version,_,wheel_tags=parse_wheel_filename(row["filename"])
+              if name!=row["name"] or version!=Version(row["version"]) or not wheel_tags&tags: tag_failures.append(row["name"])
+          edge_changes={"added":sorted(set(map(tuple,new["edges"]))-set(map(tuple,old["edges"]))),
+                        "removed":sorted(set(map(tuple,old["edges"]))-set(map(tuple,new["edges"])))}
+          build_delta=new_build!=old_build
+          errors=new["errors"]+new_build["errors"]+root_build_errors
+          report={"status":"R5_SELECTED_PIN_TARGET_DELTA_REVIEW_ONLY","packaging_version":packaging.__version__,
+                  "target":ENV,"historical_graph_reproduced":True,"runtime_identities":len(runtime),
+                  "reachable_from_roots":len(reached),"unreached":unreached,"runtime_edges":len(new["edges"]),
+                  "old_runtime_edges":len(old["edges"]),"edge_changes":edge_changes,"active_extras":new["active_extras"],
+                  "extras_changed":new["active_extras"]!=old["active_extras"],"unknown_extras":unknown,
+                  "build_edges":len(new_build["edges"]),"build_graph_changed":build_delta,
+                  "root_build_requirements":root_build_count,"dependency_errors":errors,"requires_python_failures":python_failures,
+                  "wheel_tags_checked":len(external+build),"wheel_tag_failures":tag_failures,
+                  "blocked_names_present":sorted(set(runtime)&{"browser-use-sdk","lmnr-claude-code-proxy"}),
+                  "actual_installation":False,"native_abi_verified":False,"root_wheels_built":False,
+                  "independent_approval":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir()
+          (Path("evidence")/"target-delta.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          print("TARGET_DELTA "+json.dumps(report,sort_keys=True))
+          assert not(errors or unknown or python_failures or tag_failures or report["blocked_names_present"])
+          assert not(unreached or edge_changes["added"] or edge_changes["removed"] or build_delta or report["extras_changed"])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r5-target-closure-delta
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

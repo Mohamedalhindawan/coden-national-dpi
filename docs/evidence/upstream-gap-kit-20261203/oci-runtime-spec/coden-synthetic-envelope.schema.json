@@ -1,0 +1,203 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "CODEN synthetic OCI envelope shape — review only",
+  "description": "A closed synthetic data fixture contract reusing the existing 2 CPU / 4 GiB / 128 PID build envelope. Not a production OCI policy, runner configuration, kernel observation, or permission to build or execute. OCI memory.swap is combined memory+swap here; actual cgroup v2 no-swap must be independently observed. Namespace declarations do not prove network egress denial or actual user isolation. No actual config, mounts, image identity, cleanup, wall time, credentials, disk, or seccomp is certified.",
+  "type": "object",
+  "required": [
+    "ociVersion",
+    "root",
+    "process",
+    "linux"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ociVersion": {
+      "type": "string",
+      "enum": [
+        "1.1.0"
+      ]
+    },
+    "root": {
+      "type": "object",
+      "required": [
+        "path",
+        "readonly"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "enum": [
+            "rootfs"
+          ]
+        },
+        "readonly": {
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        }
+      }
+    },
+    "process": {
+      "type": "object",
+      "required": [
+        "cwd",
+        "args",
+        "user",
+        "noNewPrivileges"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cwd": {
+          "type": "string",
+          "enum": [
+            "/"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "enum": [
+            [
+              "/bin/true"
+            ]
+          ]
+        },
+        "user": {
+          "type": "object",
+          "required": [
+            "uid",
+            "gid"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "uid": {
+              "type": "integer",
+              "enum": [
+                65534
+              ]
+            },
+            "gid": {
+              "type": "integer",
+              "enum": [
+                65534
+              ]
+            }
+          }
+        },
+        "noNewPrivileges": {
+          "type": "boolean",
+          "enum": [
+            true
+          ]
+        }
+      }
+    },
+    "linux": {
+      "type": "object",
+      "required": [
+        "namespaces",
+        "resources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "namespaces": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "pid",
+                  "network",
+                  "ipc",
+                  "mount",
+                  "user",
+                  "cgroup"
+                ]
+              }
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "required": [
+            "cpu",
+            "memory",
+            "pids"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "object",
+              "required": [
+                "quota",
+                "period"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "quota": {
+                  "type": "integer",
+                  "enum": [
+                    200000
+                  ]
+                },
+                "period": {
+                  "type": "integer",
+                  "enum": [
+                    100000
+                  ]
+                }
+              }
+            },
+            "memory": {
+              "type": "object",
+              "required": [
+                "limit",
+                "swap"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "limit": {
+                  "type": "integer",
+                  "enum": [
+                    4294967296
+                  ]
+                },
+                "swap": {
+                  "type": "integer",
+                  "enum": [
+                    4294967296
+                  ]
+                }
+              }
+            },
+            "pids": {
+              "type": "object",
+              "required": [
+                "limit"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "limit": {
+                  "type": "integer",
+                  "enum": [
+                    128
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "schema": "coden.review.r5.os-provider-comparison.v1",
+  "status": "OFFICIAL_DISTINCT_OS_CANDIDATE_STATIC_PASS_NOT_ADOPTED",
+  "baseline": "25abfe393589340878ae6631dfc8ce6515ceb74b",
+  "run": 47180216363,
+  "evidence": {
+    "old": {
+      "job_id": 144517078272,
+      "receipt": {
+        "actual_loader_binding_verified": false,
+        "build_authorized": false,
+        "candidate_executed": false,
+        "compressed_layer_bytes": 29793297,
+        "consumer_global_undefined": 1891,
+        "consumer_version_needs": 96,
+        "image_id": "2b147973fd863c93ced60f325461fe0e262b91317b008e6a2d961f13e81af0e4",
+        "independent_approval": false,
+        "legal_approved": false,
+        "loader_alias_bytes_match": true,
+        "manifest": "sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a",
+        "missing_global_export_candidate_count": 0,
+        "missing_global_export_candidates": [],
+        "missing_version_names": [],
+        "mode": "old",
+        "old_base": "sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a",
+        "old_provider_hash_matches": 10,
+        "os_updated": false,
+        "package_count": 92,
+        "packages_of_interest": [
+          {
+            "Architecture": "amd64",
+            "Package": "libc-bin",
+            "Version": "2.39-0ubuntu8.9"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libc6",
+            "Version": "2.39-0ubuntu8.9"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libgcc-s1",
+            "Version": "14.2.0-4ubuntu2~24.04.1"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libstdc++6",
+            "Version": "14.2.0-4ubuntu2~24.04.1"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "zlib1g",
+            "Version": "1:1.3.dfsg-3.1ubuntu2.3"
+          }
+        ],
+        "provider_count": 10,
+        "provider_hashes": {
+          "ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da",
+          "libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
+          "libdl.so.2": "c2994527172cc23b7fb0f7d611b71e00a37da27af12c2e5e9e0dc1a742886c96",
+          "libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+          "libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
+          "libpthread.so.0": "90491a21ce44efcf3bd4b65ec82501c091d7ebe7f8d9b341dd01d721001d9ecd",
+          "librt.so.1": "6d072187d88e092e81561a44c03a4a41397319022c6d43519757cc051c576d82",
+          "libstdc++.so.6": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+          "libutil.so.1": "5181d2b5de571bf054395684bfe77db685badf0163ac50b5e47d2148b52f11c3",
+          "libz.so.1": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242"
+        },
+        "release_authorized": false,
+        "security_approved": false,
+        "source_to_binary_provenance_verified": false,
+        "status": "STATIC_PROVIDER_REVIEW_ONLY",
+        "stopped_container_removed": true
+      }
+    },
+    "new": {
+      "job_id": 144517077876,
+      "receipt": {
+        "actual_loader_binding_verified": false,
+        "build_authorized": false,
+        "candidate_executed": false,
+        "canonical_amd64_commit": "0816ddea57d8625393c41dbcb72a88bd8531c752",
+        "compressed_layer_bytes": 29793821,
+        "consumer_global_undefined": 1891,
+        "consumer_version_needs": 96,
+        "distinct_from_old": true,
+        "image_id": "c847a562cd51fccc7a4a756c7afe6fba01e5249a7c8d611e7501137f4bcbb7bd",
+        "independent_approval": false,
+        "legal_approved": false,
+        "loader_alias_bytes_match": true,
+        "manifest": "sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+        "missing_global_export_candidate_count": 0,
+        "missing_global_export_candidates": [],
+        "missing_version_names": [],
+        "mode": "new",
+        "official_images_blob": "507b6de33365ce5be83bfe0667b67bfc48402b46",
+        "official_tag": "docker.io/library/ubuntu:noble-20261120.1",
+        "old_base": "sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a",
+        "old_provider_hash_matches": 3,
+        "os_updated": false,
+        "package_count": 92,
+        "packages_of_interest": [
+          {
+            "Architecture": "amd64",
+            "Package": "libc-bin",
+            "Version": "2.39-0ubuntu8.12"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libc6",
+            "Version": "2.39-0ubuntu8.12"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libgcc-s1",
+            "Version": "14.2.0-4ubuntu2~24.04.1"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "libstdc++6",
+            "Version": "14.2.0-4ubuntu2~24.04.1"
+          },
+          {
+            "Architecture": "amd64",
+            "Package": "zlib1g",
+            "Version": "1:1.3.dfsg-3.1ubuntu2.3"
+          }
+        ],
+        "provider_count": 10,
+        "provider_hashes": {
+          "ld-linux-x86-64.so.2": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f",
+          "libc.so.6": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a",
+          "libdl.so.2": "4dbcca3c01ca84d092b5b7b2610f5835b55fc70a0288dd9d766b40ac9386e2d9",
+          "libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+          "libm.so.6": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a",
+          "libpthread.so.0": "cd34f895c9d2aa669d5d2654bed6b71210fc9003c3a1e96bb5311a40feb86039",
+          "librt.so.1": "5a00236da5864e8d1123d74e616713110708d6e3e604188f4f256dab4c6941d4",
+          "libstdc++.so.6": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+          "libutil.so.1": "0cf9051e58789348d681a984d8e6d96334610093289b783539764a3d611921d3",
+          "libz.so.1": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242"
+        },
+        "release_authorized": false,
+        "security_approved": false,
+        "source_to_binary_provenance_verified": false,
+        "status": "STATIC_PROVIDER_REVIEW_ONLY",
+        "stopped_container_removed": true
+      }
+    }
+  },
+  "changed_provider_hashes": [
+    "ld-linux-x86-64.so.2",
+    "libc.so.6",
+    "libdl.so.2",
+    "libm.so.6",
+    "libpthread.so.0",
+    "librt.so.1",
+    "libutil.so.1"
+  ],
+  "tests": {
+    "run": 47180215188,
+    "job": 144517074228,
+    "lines": [
+      "2026-12-03T19:00:57.7893715Z Ran 654 tests in 13.047s",
+      "2026-12-03T19:00:57.7893854Z OK (skipped=1)",
+      "2026-12-03T19:00:59.4183197Z api/openapi.yaml: OK"
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 15763070942,
+      "name": "r5-os-provider-old",
+      "digest": "sha256:eea86bc83329ce46c64bceeb52cfabd3b5d38696756bb428d7fbafb2ecab188e",
+      "bytes": 224560,
+      "expires": "2027-01-02T19:01:10Z"
+    },
+    {
+      "id": 15761303402,
+      "name": "r5-os-provider-new",
+      "digest": "sha256:1d40699b87c13006d393173ccab21866d8ad92a26182908cebfe435daaaf27a2",
+      "bytes": 225997,
+      "expires": "2027-01-02T19:01:03Z"
+    }
+  ],
+  "limitations": [
+    "Old frozen provider hashes recovered 10/10. New official candidate has libc6/libc-bin desired 2.39-0ubuntu8.12, 7 changed providers, 3 unchanged; no image adopted or started.",
+    "Name/version namespace and union GLOBAL export candidates match 96 and 1891 references; no actual loader binding, named symbol-to-provider mapping or complete installed runtime proof.",
+    "GNU key still published expired 2026-07-24 at https://sourceware.org/glibc/security.html; do not waive historical source signature gate. Official updated image is alternative admission path, not implicit resolution of that gate.",
+    "New candidate full package inventory diff, current scanner coverage, legal/provenance and independent decision needed; no old approval transferred."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "legal_approved": false,
+  "os_adopted": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "release_authorized": false
+}

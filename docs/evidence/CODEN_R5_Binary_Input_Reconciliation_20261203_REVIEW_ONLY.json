@@ -1,0 +1,411 @@
+{
+  "schema": "coden.review.r5.binary-input-reconciliation.v1",
+  "status": "EXACT_BINARY_BYTES_OBSERVED_NOT_ADMITTED",
+  "baseline": "03e6aea40e31c922bdb2b5d3b591dfc49c06af1d",
+  "run": 47196545414,
+  "jobs": [
+    144576151933,
+    144576152313,
+    144576152560
+  ],
+  "receipts": [
+    {
+      "build_authorized": false,
+      "bytes": 1944668,
+      "candidate_executed": false,
+      "count": 1,
+      "files": [
+        {
+          "architecture": "amd64",
+          "bytes": 1944668,
+          "control_files": [
+            {
+              "bytes": 740,
+              "name": "./control",
+              "sha256": "c3a96152aca17f1cb5d9ed1512753e06527dbf561129b315f9e908060671719e"
+            },
+            {
+              "bytes": 691,
+              "name": "./md5sums",
+              "sha256": "cc962bb8a0d8b97e27ed049d7593688f1b01f831f7cdf22bd04957fe3d1d429c"
+            },
+            {
+              "bytes": 153,
+              "name": "./shlibs",
+              "sha256": "f424d624f73dd5a0c6e0d9046a3f3f5d8ce13e510358755548bcee100c56f054"
+            },
+            {
+              "bytes": 247441,
+              "name": "./symbols",
+              "sha256": "0f8f29463c5906d9731c2a007ea0286d97666c1da814c9884415412471cddb57"
+            },
+            {
+              "bytes": 75,
+              "name": "./triggers",
+              "sha256": "0f1eda96d7595190cc2d40a06fafff8def651d19ceb635292ae6104de50de218"
+            }
+          ],
+          "depends": "libc6 (>= 2.38)",
+          "exact_bytes": true,
+          "filename": "libssl3t64_3.0.13-0ubuntu3.18_amd64.deb",
+          "package": "libssl3t64",
+          "pre_depends": "",
+          "sha256": "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9",
+          "version": "3.0.13-0ubuntu3.18"
+        }
+      ],
+      "immutable_stage_verified": false,
+      "independent_approval": false,
+      "installation_authorized": false,
+      "installed": false,
+      "package_scripts_executed": false,
+      "payload_extracted": false,
+      "release_authorized": false,
+      "scope": "openssl",
+      "status": "EXACT_BINARY_INPUT_BYTES_REVIEW_ONLY",
+      "temporary_files_removed": true
+    },
+    {
+      "build_authorized": false,
+      "bytes": 1036776,
+      "candidate_executed": false,
+      "count": 3,
+      "files": [
+        {
+          "bytes": 129956,
+          "crc_verified": true,
+          "exact_bytes": true,
+          "expanded_bytes": 499179,
+          "filename": "packaging-26.3-py3-none-any.whl",
+          "members": 29,
+          "retained_members_matched": 6,
+          "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+        },
+        {
+          "bytes": 876263,
+          "crc_verified": true,
+          "exact_bytes": true,
+          "expanded_bytes": 3002768,
+          "filename": "setuptools-84.2.1-py3-none-any.whl",
+          "members": 348,
+          "retained_members_matched": 32,
+          "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+        },
+        {
+          "bytes": 30557,
+          "crc_verified": true,
+          "exact_bytes": true,
+          "expanded_bytes": 87810,
+          "filename": "wheel-0.46.3-py3-none-any.whl",
+          "members": 19,
+          "retained_members_matched": 2,
+          "sha256": "4b399d56c9d9338230118d705d9737a2a468ccca63d5e813e2a4fc7815d8bc4d"
+        }
+      ],
+      "immutable_stage_verified": false,
+      "independent_approval": false,
+      "installation_authorized": false,
+      "installed": false,
+      "package_scripts_executed": false,
+      "payload_extracted": false,
+      "release_authorized": false,
+      "scope": "build-tools",
+      "status": "EXACT_BINARY_INPUT_BYTES_REVIEW_ONLY",
+      "temporary_files_removed": true
+    },
+    {
+      "build_authorized": false,
+      "bytes": 1705168,
+      "candidate_executed": false,
+      "count": 7,
+      "files": [
+        {
+          "architecture": "amd64",
+          "bytes": 96762,
+          "control_files": [
+            {
+              "bytes": 729,
+              "name": "./control",
+              "sha256": "4948aded2409d7473d5fc3e018e47da8c9bb487b7e093c52eb9c1f2f9fe26e04"
+            },
+            {
+              "bytes": 1397,
+              "name": "./md5sums",
+              "sha256": "feee1464f16e68e091776d3fe9e88a58d079517e043ae3ebb37d9b61e9dd70ee"
+            }
+          ],
+          "depends": "",
+          "exact_bytes": true,
+          "filename": "bsdutils_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "bsdutils",
+          "pre_depends": "libc6 (>= 2.38), libsystemd0",
+          "sha256": "eed5a443b29f2e55bba5ac9a7f8e2f0f54d32133a09d74cb27ea8de0a443c493",
+          "version": "1:2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 124580,
+          "control_files": [
+            {
+              "bytes": 695,
+              "name": "./control",
+              "sha256": "c51777e013e3c2644d1886a7bc99225aacc46b3d72db405ef721644487b9e9e5"
+            },
+            {
+              "bytes": 295,
+              "name": "./md5sums",
+              "sha256": "3acaeb020a43bf70aa4b758aabee274ce072239f106428f2930f41b7cbd802db"
+            },
+            {
+              "bytes": 73,
+              "name": "./shlibs",
+              "sha256": "d57b22cfdf34da13b9f2bb4e475095d73569c124388614a56693d12ebfe3e64e"
+            },
+            {
+              "bytes": 5152,
+              "name": "./symbols",
+              "sha256": "f6d4734ff667c719aa25ec61501a91517ba99e520ec7baa215b3e00a5613558f"
+            },
+            {
+              "bytes": 75,
+              "name": "./triggers",
+              "sha256": "0f1eda96d7595190cc2d40a06fafff8def651d19ceb635292ae6104de50de218"
+            }
+          ],
+          "depends": "libc6 (>= 2.38)",
+          "exact_bytes": true,
+          "filename": "libblkid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "libblkid1",
+          "pre_depends": "",
+          "sha256": "fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 134208,
+          "control_files": [
+            {
+              "bytes": 561,
+              "name": "./control",
+              "sha256": "008218b395144f399174aeab6ac09cd05b5ded5789e3aac42f6f5664c0a7786a"
+            },
+            {
+              "bytes": 217,
+              "name": "./md5sums",
+              "sha256": "e0582068edb72bd26e861a3d8fd4cbb6afb9eeb9762196724259c398732d6aec"
+            },
+            {
+              "bytes": 73,
+              "name": "./shlibs",
+              "sha256": "e80f884f534da52064e7603bdefd6c5549950a79808f6cd74d455d424797add6"
+            },
+            {
+              "bytes": 12817,
+              "name": "./symbols",
+              "sha256": "ad18f921b7b88bddac45e8891a6c2f6b4404d4c58efa3b0cb4fbb2881ad33e01"
+            },
+            {
+              "bytes": 75,
+              "name": "./triggers",
+              "sha256": "0f1eda96d7595190cc2d40a06fafff8def651d19ceb635292ae6104de50de218"
+            }
+          ],
+          "depends": "libblkid1 (>= 2.17.2), libc6 (>= 2.38), libselinux1 (>= 3.1~)",
+          "exact_bytes": true,
+          "filename": "libmount1_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "libmount1",
+          "pre_depends": "",
+          "sha256": "ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 66516,
+          "control_files": [
+            {
+              "bytes": 513,
+              "name": "./control",
+              "sha256": "8e428b57d91402d1d0c6739468b12f592f34e921c21e5e60c39d5e62fb6d8e44"
+            },
+            {
+              "bytes": 311,
+              "name": "./md5sums",
+              "sha256": "d82d8ed2ab217aa79de68164d1933264ea50772cd98b29ebe004c1297a7d8bd6"
+            },
+            {
+              "bytes": 89,
+              "name": "./shlibs",
+              "sha256": "bab39b1097a8fd40d5acecf6dc40b792bc625d2b23510be4c2c24f2ea6b3472a"
+            },
+            {
+              "bytes": 8275,
+              "name": "./symbols",
+              "sha256": "a994153e7dfd0cc8327675a21531beb0409be157f9a875afe54c6344e16dd58d"
+            },
+            {
+              "bytes": 75,
+              "name": "./triggers",
+              "sha256": "0f1eda96d7595190cc2d40a06fafff8def651d19ceb635292ae6104de50de218"
+            }
+          ],
+          "depends": "libc6 (>= 2.38)",
+          "exact_bytes": true,
+          "filename": "libsmartcols1_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "libsmartcols1",
+          "pre_depends": "",
+          "sha256": "d14cc8058ed0a3722294ea14019ac079b7040ab9e160bd67cb5cd04f2fd7d3ad",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 36680,
+          "control_files": [
+            {
+              "bytes": 952,
+              "name": "./control",
+              "sha256": "2ad785ba329a30022db37670218c8af5ec428dbbd7d75502072f7eecddf5dce4"
+            },
+            {
+              "bytes": 220,
+              "name": "./md5sums",
+              "sha256": "f28374ec6e743ff51b9396b83dcb8d2734cb4130d72ddf5ae13f9d458c72d41c"
+            },
+            {
+              "bytes": 69,
+              "name": "./shlibs",
+              "sha256": "40369661b5f36e35364402a3edb54aee2adf400c733e233beb466ff267588b60"
+            },
+            {
+              "bytes": 967,
+              "name": "./symbols",
+              "sha256": "24b655a1757721fc09d73b303d086d7b5e8644457495b94737d02e22665f3bf6"
+            },
+            {
+              "bytes": 75,
+              "name": "./triggers",
+              "sha256": "0f1eda96d7595190cc2d40a06fafff8def651d19ceb635292ae6104de50de218"
+            }
+          ],
+          "depends": "libc6 (>= 2.38)",
+          "exact_bytes": true,
+          "filename": "libuuid1_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "libuuid1",
+          "pre_depends": "",
+          "sha256": "43c6f2ea80e8042f0635ba60e1d0aae78e83a07388ac6258befc938d492379a0",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 118184,
+          "control_files": [
+            {
+              "bytes": 663,
+              "name": "./control",
+              "sha256": "b513f9fdb733fe5da1b09f7067b767c716a1888cc134a24f7f93160ac0681315"
+            },
+            {
+              "bytes": 1384,
+              "name": "./md5sums",
+              "sha256": "41ff32a57f829d7cc95999ad848ee618d8fe14c501860546d74269ce55ac6731"
+            }
+          ],
+          "depends": "",
+          "exact_bytes": true,
+          "filename": "mount_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "mount",
+          "pre_depends": "libblkid1 (>= 2.17.2), libc6 (>= 2.38), libmount1 (>= 2.39.1), libselinux1 (>= 3.1~), libsmartcols1 (>= 2.33)",
+          "sha256": "240ce50f6385da193e7d0b622e40b3b780bf2ba1755bf88ee6cf4709a1c53cd7",
+          "version": "2.39.3-9ubuntu6.7"
+        },
+        {
+          "architecture": "amd64",
+          "bytes": 1128238,
+          "control_files": [
+            {
+              "bytes": 70,
+              "name": "./conffiles",
+              "sha256": "170e6f090a9230a270257d089d5db9c892600f9b7d5759cc849dff2ca5834622"
+            },
+            {
+              "bytes": 1153,
+              "name": "./control",
+              "sha256": "e31bb76fd4121a795ed315cd9039ed7bcc02312700376bfe606ec0fdda99a4d8"
+            },
+            {
+              "bytes": 19353,
+              "name": "./md5sums",
+              "sha256": "26cd4d81edbad931880d6239fa222b44c8ab5d2dd40721622ca634ea69cc041d"
+            },
+            {
+              "bytes": 1941,
+              "name": "./postinst",
+              "sha256": "4b7153bf1304e556b92f5dddb79561cd30bf8da8278e41b1bed9cd0a110473c3"
+            },
+            {
+              "bytes": 744,
+              "name": "./postrm",
+              "sha256": "3d027946d96e51cf688eae9ca2eac68d65fd6f37473400f5174877160a042bc3"
+            },
+            {
+              "bytes": 623,
+              "name": "./prerm",
+              "sha256": "da8753a9ec8c83e60fb372febecb434f3183d1d0cc1a174f23f8dd39bf4a0352"
+            }
+          ],
+          "depends": "",
+          "exact_bytes": true,
+          "filename": "util-linux_2.39.3-9ubuntu6.7_amd64.deb",
+          "package": "util-linux",
+          "pre_depends": "libblkid1 (>= 2.37.2), libc6 (>= 2.38), libcap-ng0 (>= 0.7.9), libcrypt1 (>= 1:4.1.0), libmount1 (>= 2.39.1), libpam0g (>= 0.99.7.1), libselinux1 (>= 3.1~), libsmartcols1 (>= 2.38), libsystemd0, libtinfo6 (>= 6), libudev1 (>= 183), libuuid1 (>= 2.16), zlib1g (>= 1:1.1.4)",
+          "sha256": "87935e6e31f3619836c2976dfd3febf4c0f9a4a5b9c63a40adc77934f2ad5086",
+          "version": "2.39.3-9ubuntu6.7"
+        }
+      ],
+      "immutable_stage_verified": false,
+      "independent_approval": false,
+      "installation_authorized": false,
+      "installed": false,
+      "package_scripts_executed": false,
+      "payload_extracted": false,
+      "release_authorized": false,
+      "scope": "util-linux",
+      "status": "EXACT_BINARY_INPUT_BYTES_REVIEW_ONLY",
+      "temporary_files_removed": true
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15770957067,
+      "bytes": 881,
+      "sha256": "075e040cb2e5976cf9b0a5fc6131d2d91b6a5e4127f6cf835dab4d04dd30c292"
+    },
+    {
+      "id": 15770737787,
+      "bytes": 724,
+      "sha256": "a3ba6a7d7d73372d7a0dcce377d3a9d1b8d412fed47c756d3cdb8dd636e38330"
+    },
+    {
+      "id": 15767889991,
+      "bytes": 2402,
+      "sha256": "34386f9eec0aba0807f77c88495877b5440a7a326699b288fc70b8290c29cf93"
+    }
+  ],
+  "exact_files": 11,
+  "total_bytes": 4686612,
+  "deb_count": 8,
+  "wheel_count": 3,
+  "retained_wheel_members_matched": 40,
+  "deb_control_files_hashed": 35,
+  "limitations": [
+    "Actual exact binary bytes checked on runner, then temporary files removed. Artifacts retain review receipts, not binary payloads.",
+    "Control archive inspection does not certify maintainer-script behavior or solve full candidate dependency closure.",
+    "No installation, source build, patched image, immutable staged snapshot, independent approval or actual root wheel outputs.",
+    "Previous conditional two-package OS trial not expanded."
+  ],
+  "independent_approval": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "installation_authorized": false,
+  "live_conversation_authorized": false,
+  "release_authorized": false
+}

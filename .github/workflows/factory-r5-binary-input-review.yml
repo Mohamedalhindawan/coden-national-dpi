@@ -1,0 +1,120 @@
+name: CODEN R5 exact binary input review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-binary-input-review.yml
+permissions: {}
+jobs:
+  static-inputs:
+    if: github.event.before == 'cf958b019f8360b31be418cd2da993969213a314' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [util-linux, openssl, build-tools]
+    env:
+      SCOPE: ${{ matrix.scope }}
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Acquire only exact reviewed bytes and inspect as data
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib, json, os, re, subprocess, tempfile, tarfile, io, zipfile
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          from urllib.parse import urlsplit
+          from ai_factory.factory_build_materials import _open_directory, _review_file, PINS
+          def pinned(path, digest):
+              data=Path(path).read_bytes()
+              assert hashlib.sha256(data).hexdigest()==digest
+              return json.loads(data)
+          scope=os.environ["SCOPE"]
+          if scope=="build-tools":
+              lock=pinned("docs/evidence/CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json","9a35966048915df031925208ecdb785272d88715fd0e92311acdfe8613124296")
+              manifest=pinned("docs/evidence/r2-original-metadata/root-wheel-build-manifest-UNAPPROVED.json","f396d96fe5e8f3cf1f38c2c786f749929f4bc3cc40cd9470a590c43facb9d19b")
+              retained={x["name"]:x for x in manifest["build_tools"]}
+              assert len(retained)==3
+              rows=[]
+              for x in lock["build_tools"]:
+                  n=x["filename"]
+                  assert PINS[n]==(x["compressed_bytes"],x["sha256"])
+                  m=retained[x["name"]]
+                  assert m["version"]==x["version"] and m["wheel"]["hash"]=="sha256:"+x["sha256"]
+                  assert m["wheel"]["url"]==x["url"] and m["wheel"]["size"]==x["compressed_bytes"]
+                  rows.append(dict(x,bytes=x["compressed_bytes"],retained=m["retained_member_sha256"]))
+              assert len(rows)==3 and sum(x["bytes"] for x in rows)==1036776
+          else:
+              raw=Path("docs/evidence/CODEN_R5_Signed_Index_Reconciliation_20261203_REVIEW_ONLY.json").read_bytes()
+              assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="e9b26c4a42226344e55a742ab8b7a450d2e0202e"
+              receipt=json.loads(raw)
+              assert receipt["receipts"][0]["packages"]==receipt["receipts"][1]["packages"]
+              rows=[dict(x,url="https://security.ubuntu.com/ubuntu/"+x["filename"],filename=x["filename"].split("/")[-1]) for x in receipt["receipts"][0]["packages"] if (x["package"]=="libssl3t64")== (scope=="openssl")]
+              assert len(rows)==(1 if scope=="openssl" else 7)
+          assert len({x["filename"] for x in rows})==len(rows)
+          assert sum(x["bytes"] for x in rows)<4*1024**2
+          def fetch_review(x):
+              name=x["filename"]; url=x["url"]; p=urlsplit(url)
+              assert re.fullmatch(r"[A-Za-z0-9_.+-]+",name)
+              assert p.scheme=="https" and p.netloc in {"security.ubuntu.com","files.pythonhosted.org"} and not p.query and not p.fragment
+              assert p.path.endswith("/"+name)
+              assert 0<x["bytes"]<=4*1024**2 and re.fullmatch("[0-9a-f]{64}",x["sha256"])
+              with tempfile.TemporaryDirectory(prefix="coden-static-") as d:
+                  dest=Path(d)/name
+                  subprocess.run(["curl","--fail","--silent","--show-error","--proto","=https","--max-time","45","--max-filesize",str(x["bytes"]),url,"-o",str(dest)],check=True,timeout=50)
+                  fd=_open_directory(d)
+                  try: assert _review_file(fd,name,x["bytes"],x["sha256"])=="MATCH"
+                  finally: os.close(fd)
+                  item={"filename":name,"bytes":x["bytes"],"sha256":x["sha256"],"exact_bytes":True}
+                  if scope=="build-tools":
+                      with zipfile.ZipFile(dest) as z:
+                          infos=z.infolist()
+                          assert len(infos)<=5000 and sum(i.file_size for i in infos)<=20*1024**2
+                          assert len({i.filename for i in infos})==len(infos)
+                          assert all(not i.filename.startswith("/") and ".." not in i.filename.split("/") for i in infos)
+                          assert z.testzip() is None
+                          assert all(hashlib.sha256(z.read(n)).hexdigest()==h for n,h in x["retained"].items())
+                          item.update(members=len(infos),expanded_bytes=sum(i.file_size for i in infos),retained_members_matched=len(x["retained"]),crc_verified=True)
+                  else:
+                      def field(key):
+                          return subprocess.check_output(["dpkg-deb","--field",str(dest),key],timeout=10,text=True).strip()
+                      assert field("Package")==x["package"] and field("Version")==x["version"] and field("Architecture")=="amd64"
+                      raw=subprocess.check_output(["dpkg-deb","--ctrl-tarfile",str(dest)],timeout=15)
+                      assert len(raw)<=2*1024**2
+                      controls=[]
+                      with tarfile.open(fileobj=io.BytesIO(raw),mode="r:") as t:
+                          for m in t:
+                              assert len(controls)<100
+                              if not m.isfile(): continue
+                              assert 0<=m.size<=1024**2
+                              data=t.extractfile(m).read()
+                              assert len(data)==m.size
+                              controls.append({"name":m.name,"bytes":m.size,"sha256":hashlib.sha256(data).hexdigest()})
+                      item.update(package=x["package"],version=x["version"],architecture="amd64",depends=field("Depends"),pre_depends=field("Pre-Depends"),control_files=controls)
+                  return item
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              checked=list(pool.map(fetch_review,rows))
+          out={"status":"EXACT_BINARY_INPUT_BYTES_REVIEW_ONLY","scope":scope,"files":checked,
+               "count":len(checked),"bytes":sum(x["bytes"] for x in checked),"candidate_executed":False,
+               "installed":False,"payload_extracted":False,"package_scripts_executed":False,
+               "temporary_files_removed":True,"immutable_stage_verified":False,"independent_approval":False,
+               "build_authorized":False,"installation_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir()
+          (Path("evidence")/"binary-review.json").write_text(json.dumps(out,indent=2,sort_keys=True)+"\n")
+          print("BINARY_REVIEW "+json.dumps(out,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-exact-binary-${{ matrix.scope }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

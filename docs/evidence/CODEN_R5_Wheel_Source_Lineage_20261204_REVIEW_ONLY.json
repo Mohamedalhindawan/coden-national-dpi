@@ -1,0 +1,89 @@
+{
+  "schema": "coden.review.r5.wheel-source-lineage.v1",
+  "status": "THREE_WHEELS_AND_366_SOURCE_MEMBERS_MATCH_REVIEW_ONLY",
+  "baseline": "cb0bf60e0680ecb151c1690e58ca266761328a6f",
+  "upstream_lock_head": "6f9a7cf0f44eb4437de11d13b45057d68eff4839",
+  "method": "Reuse existing quarantined Actions artifacts; verify outer ZIP SHA256 and CRC; check selected wheel SHA256 and CRC, metadata SHA256; calculate Git blob SHA1 of every non-native member under package prefix; compare canonical ASCII sorted path-tab-blob-LF manifest SHA256 with independently retrieved exact upstream Git tree. No payload execution, imports or installation.",
+  "artifacts": [
+    {
+      "id": 15861137334,
+      "bytes": 12131412,
+      "sha256": "ed4651cf112a86d35c7b58941430d1cdc1120232be605c1be4cb07a2c0250c75",
+      "zip_members": 33
+    },
+    {
+      "id": 15862198017,
+      "bytes": 33707380,
+      "sha256": "24ea8027919383d964e24263e2f967a63ef6bda9ada46f4e8132a0ff2b8a81cb",
+      "zip_members": 32
+    }
+  ],
+  "observations": [
+    {
+      "package": "agent-client-protocol",
+      "version": "1.0.0",
+      "wheel_sha256": "179c14266997841438ee15245a2668d31b2c695c13bff87d01c36e016185ddd0",
+      "metadata_sha256": "b776f1cfbc7e53339a7187c2e3c86f471b68955d3b606d1d381bf3cdc0ecc4fd",
+      "source": "agentclientprotocol/python-sdk",
+      "commit": "9853d8b514d6340000bcbd01ec07808436db80cf",
+      "source_prefix": "src/acp/",
+      "wheel_prefix": "acp/",
+      "non_native_files": 55,
+      "canonical_manifest_sha256": "6a1b9bb9d2ea76e6e318d938655d0a257729a8d8377d2b0b5ef7fe66a33ff139",
+      "license_file": {
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "matches_source": true
+      },
+      "license_metadata_missing": true,
+      "remaining": "Legal disposition for missing metadata, no cryptographic publisher attestation."
+    },
+    {
+      "package": "fastmcp-slim",
+      "version": "4.2.0",
+      "wheel_sha256": "174239bed3ac47275afa7fe82941a65f86ad0314205195766c92b138c6dcfebe",
+      "metadata_sha256": "df6b0719b4582d41663c1ef35cdc7f655dc809d16f144a4cea0589e7bc8ba3c1",
+      "source": "PrefectHQ/fastmcp",
+      "commit": "5e71792d8daf499325e3b747cc44cb04d4544119",
+      "source_prefix": "fastmcp_slim/fastmcp/",
+      "wheel_prefix": "fastmcp/",
+      "non_native_files": 284,
+      "canonical_manifest_sha256": "9afd2375147eef008400cbe380cba645c9f9a7587360abce3ce8866237f8d236",
+      "license_expression": "Apache-2.0",
+      "source_license_blob": "f49a4e16e68b128803cc2dcea614603632b04eac",
+      "wheel_notice_found": false,
+      "remaining": "Review external notice bundle and legal obligations; do not silently modify wheel or pin."
+    },
+    {
+      "package": "tokenizers",
+      "version": "0.23.2",
+      "wheel_sha256": "41c2f84d172449b4dadb9cdc508e3e364076613c35b16e76ecfe47a60d1e3305",
+      "metadata_sha256": "d2d200c0d0c48895b2c3b02cdd8c06c26dea8f9be38ef193e9b4dd5a566c89be",
+      "source": "huggingface/tokenizers",
+      "commit": "88a4498ad4ea1a9487b0a9b0ff881383fd5a06a3",
+      "source_prefix": "bindings/python/py_src/tokenizers/",
+      "wheel_prefix": "tokenizers/",
+      "non_native_files": 27,
+      "canonical_manifest_sha256": "82f1b9cc5e2c4eb6917f9729c38c310a50d731f3a17147a9fd7dfc83786005e6",
+      "native_excluded": {
+        "path": "tokenizers/tokenizers.abi3.so",
+        "bytes": 11317624
+      },
+      "source_license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "wheel_notice_found": false,
+      "license_expression": null,
+      "remaining": "Compiled Rust membership/provenance and third-party notices unresolved; Python source equality does not prove native binary lineage."
+    }
+  ],
+  "total_non_native_files": 366,
+  "all_three_manifest_hashes_match": true,
+  "all_three_wheel_hashes_match": true,
+  "scope": "Read-only review, not independent approval, not authorization.",
+  "legal_approved": false,
+  "security_approved": false,
+  "native_compiled_membership_proven": false,
+  "actual_build": false,
+  "build_authorized": false,
+  "release_authorized": false
+}

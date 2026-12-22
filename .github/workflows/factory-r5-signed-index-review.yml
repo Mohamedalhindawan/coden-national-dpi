@@ -1,0 +1,135 @@
+name: CODEN R5 signed Ubuntu index review
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - .github/workflows/factory-r5-signed-index-review.yml
+permissions: {}
+jobs:
+  metadata:
+    if: github.event.before == 'f0695d3c24d2ca66fa7ac7fb0a714ae05d72c088' && github.head_ref == 'review/r5-os-provider-recovery-20261203' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: noble-security
+            origin: https://security.ubuntu.com/ubuntu
+          - suite: noble-updates
+            origin: https://archive.ubuntu.com/ubuntu
+    env:
+      SUITE: ${{ matrix.suite }}
+      ORIGIN: ${{ matrix.origin }}
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify signed release and bounded package index (metadata only)
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          export WORK="$work"
+          keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+          test -f "$keyring"
+          fingerprint=F6ECB3762474EDA9D21B7022871920D1991BC93C
+          curl --fail --silent --show-error --proto '=https' --max-time 35 --max-filesize 1048576 "$ORIGIN/dists/$SUITE/InRelease" -o "$work/InRelease"
+          gpgv --keyring "$keyring" --status-fd 1 --output "$work/Release" "$work/InRelease" > "$work/gpg-status"
+          grep -E "^\\[GNUPG:\\] VALIDSIG $fingerprint " "$work/gpg-status"
+          ! grep -Eq '^\[GNUPG:\] (BADSIG|ERRSIG|EXPKEYSIG|EXPSIG|REVKEYSIG|KEYEXPIRED|SIGEXPIRED|NO_PUBKEY)' "$work/gpg-status"
+          /usr/bin/python3 -I - <<'PY'
+          import email.utils, datetime, os, re
+          from pathlib import Path
+          root=Path(os.environ["WORK"])
+          release=(root/"Release").read_text()
+          fields={}
+          for line in release.splitlines():
+              if line and not line[0].isspace() and ":" in line:
+                  name,value=line.split(":",1)
+                  assert name not in fields
+                  fields[name]=value.strip()
+          assert fields["Origin"]=="Ubuntu"
+          assert fields["Suite"]==os.environ["SUITE"] and fields["Codename"]=="noble"
+          assert "amd64" in fields["Architectures"].split()
+          now=datetime.datetime.now(datetime.timezone.utc)
+          date=email.utils.parsedate_to_datetime(fields["Date"])
+          assert datetime.timedelta(hours=-1)<=now-date<=datetime.timedelta(days=14)
+          if "Valid-Until" in fields:
+              assert now<email.utils.parsedate_to_datetime(fields["Valid-Until"])
+          block=release.split("\nSHA256:\n",1)[1]
+          target="main/binary-amd64/Packages.xz"
+          rows=[]
+          for line in block.splitlines():
+              if not line.startswith(" "): break
+              digest,size,path=line.split()
+              if path==target: rows.append((digest,int(size)))
+          assert len(rows)==1
+          digest,size=rows[0]
+          assert re.fullmatch(r"[a-f0-9]{64}",digest) and 0<size<=33554432
+          (root/"pin").write_text(f"{digest} {size}\n")
+          PY
+          read -r digest size < "$work/pin"
+          curl --fail --silent --show-error --proto '=https' --max-time 75 --max-filesize "$size" "$ORIGIN/dists/$SUITE/main/binary-amd64/by-hash/SHA256/$digest" -o "$work/Packages.xz"
+          test "$(stat -c %s "$work/Packages.xz")" = "$size"
+          echo "$digest  $work/Packages.xz" | sha256sum --check
+          /usr/bin/python3 -I - <<'PY'
+          import apt_pkg, hashlib, json, lzma, os, re
+          from pathlib import Path
+          root=Path(os.environ["WORK"])
+          expected={"bsdutils","libblkid1","libmount1","libsmartcols1","libuuid1","mount","util-linux","libssl3t64"}
+          original=Path("docs/evidence/CODEN_R5_Vendor_Disposition_20261203_REVIEW_ONLY.json").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(original)).encode()+b"\0"+original).hexdigest()=="fd9c58bd4f789ebffe647a054d0a946a4bbe1771"
+          observed=json.loads(original)["fixable"]
+          assert {x["package"] for x in observed}==expected
+          with lzma.open(root/"Packages.xz","rb") as stream:
+              raw=stream.read(134217729)
+          assert 0<len(raw)<=134217728
+          (root/"Packages").write_bytes(raw)
+          apt_pkg.init_system()
+          rows=[]
+          with (root/"Packages").open("rb") as stream:
+              for section in apt_pkg.TagFile(stream):
+                  name=section.get("Package")
+                  if name not in expected: continue
+                  assert section.get("Architecture")=="amd64"
+                  version=section["Version"]
+                  digest=section["SHA256"]
+                  filename=section["Filename"]
+                  size=int(section["Size"])
+                  assert re.fullmatch(r"[0-9a-f]{64}",digest)
+                  assert filename.startswith("pool/") and ".." not in filename.split("/")
+                  assert 0<size<=33554432
+                  installed={x["installed"] for x in observed if x["package"]==name}
+                  assert len(installed)==1
+                  old=next(iter(installed))
+                  rows.append({"package":name,"version":version,"installed":old,
+                               "newer_than_installed":apt_pkg.version_compare(version,old)>0,
+                               "sha256":digest,"bytes":size,"filename":filename,
+                               "source":section.get("Source",name),"depends":section.get("Depends","")})
+          assert rows
+          receipt={"status":"SIGNED_INDEX_METADATA_ONLY","suite":os.environ["SUITE"],
+                   "origin":os.environ["ORIGIN"],"signer":"F6ECB3762474EDA9D21B7022871920D1991BC93C",
+                   "inrelease_sha256":hashlib.sha256((root/"InRelease").read_bytes()).hexdigest(),
+                   "index_sha256":hashlib.sha256((root/"Packages.xz").read_bytes()).hexdigest(),
+                   "index_bytes":(root/"Packages.xz").stat().st_size,"index_expanded_bytes":len(raw),
+                   "packages":rows,"missing_names":sorted(expected-{x["package"] for x in rows}),
+                   "deb_downloaded":False,"installed":False,"security_approved":False,
+                   "independent_approval":False,"build_authorized":False,"release_authorized":False}
+          Path("evidence").mkdir()
+          (Path("evidence")/"signed-index-review.json").write_text(json.dumps(receipt,indent=2,sort_keys=True)+"\n")
+          (Path("evidence")/"InRelease").write_bytes((root/"InRelease").read_bytes())
+          (Path("evidence")/"gpg-status.txt").write_bytes((root/"gpg-status").read_bytes())
+          print("SIGNED_INDEX "+json.dumps(receipt,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r5-signed-index-${{ matrix.suite }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

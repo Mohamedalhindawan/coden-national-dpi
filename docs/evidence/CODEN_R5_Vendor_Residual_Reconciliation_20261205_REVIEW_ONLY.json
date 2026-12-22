@@ -1,0 +1,206 @@
+{
+  "schema": "coden.review.r5.vendor-residual-reconciliation.v1",
+  "status": "ALL_42_PRIOR_FINDING_ROWS_RECONCILED_NOT_REMEDIATED",
+  "baseline": "1a0a9458cc2e236ce93427e2668fc8032de12821",
+  "source": {
+    "repository": "canonical/ubuntu-security-notices",
+    "commit": "8749745e23f7e3544d7ba7447f56a0030086d820"
+  },
+  "prior_receipt_blob": "92cdecd7b26347457995b9d4d417d5c2a5c3beea",
+  "original_disposition_blob": "fd9c58bd4f789ebffe647a054d0a946a4bbe1771",
+  "summary": {
+    "prior_finding_rows": 42,
+    "unique_cves": 27,
+    "exact_proposed_fixed_rows": 11,
+    "proposed_packages": 8,
+    "exact_current_residual_rows": 31,
+    "affected": 16,
+    "under_investigation": 15,
+    "newly_refreshed_rows": 19,
+    "newly_refreshed_cves": 16,
+    "unreviewed_prior_rows": 0
+  },
+  "new_residual_assertions": [
+    {
+      "id": "CVE-2026-102473",
+      "package": "dash",
+      "version": "0.5.12-6ubuntu5",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=amd64&distro=noble",
+      "blob": "2ffba2d82ed0171e08abafa0f02c29b4bd1381c6",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-102474",
+      "package": "dash",
+      "version": "0.5.12-6ubuntu5",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/dash@0.5.12-6ubuntu5?arch=amd64&distro=noble",
+      "blob": "0812e960663ab48424e32d9c03a504c2ac649817",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-105712",
+      "package": "gpgv",
+      "version": "2.4.4-2ubuntu17.6",
+      "severity": "LOW",
+      "purl": "pkg:deb/ubuntu/gpgv@2.4.4-2ubuntu17.6?arch=amd64&distro=noble",
+      "blob": "713051f706025a85fa5f94fe7916e6e134d87544",
+      "status": "affected"
+    },
+    {
+      "id": "CVE-2026-127039",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "b13e310d329ba01257a255343d1ec0f920dceb7e",
+      "status": "affected"
+    },
+    {
+      "id": "CVE-2026-127040",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "4bab69fdccbd6cda1f55a967053340a7917eef1a",
+      "status": "affected"
+    },
+    {
+      "id": "CVE-2026-67693",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "0ccde3b8805b016d6f041889d9115190d14056f3",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-88647",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "445fdffe5634e4c07e40f9c40e6d6675414c8385",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-88648",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "b60ee98fdd1607687374d2df8532696ed4767cd1",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-95184",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "6a419a018d3d03806ee73645d6fe8837574a3307",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-95210",
+      "package": "libgnutls30t64",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libgnutls30t64@3.8.3-1.1ubuntu3.6?arch=amd64&distro=noble",
+      "blob": "ef88de7c653473db23aa2715772adb9e4787ad11",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-121876",
+      "package": "libsystemd0",
+      "version": "255.4-1ubuntu8.19",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libsystemd0@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+      "blob": "738e92043fc94e04a4f4b4e50f4c2a367d07b24c",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-40228",
+      "package": "libsystemd0",
+      "version": "255.4-1ubuntu8.19",
+      "severity": "LOW",
+      "purl": "pkg:deb/ubuntu/libsystemd0@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+      "blob": "0fe0e3918a9d0990b05903cae6cc66edba84a549",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-121876",
+      "package": "libudev1",
+      "version": "255.4-1ubuntu8.19",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libudev1@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+      "blob": "738e92043fc94e04a4f4b4e50f4c2a367d07b24c",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-40228",
+      "package": "libudev1",
+      "version": "255.4-1ubuntu8.19",
+      "severity": "LOW",
+      "purl": "pkg:deb/ubuntu/libudev1@255.4-1ubuntu8.19?arch=amd64&distro=noble",
+      "blob": "0fe0e3918a9d0990b05903cae6cc66edba84a549",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-124851",
+      "package": "libzstd1",
+      "version": "1.5.5+dfsg2-2build1.1",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/libzstd1@1.5.5+dfsg2-2build1.1?arch=amd64&distro=noble",
+      "blob": "3fdaeaad38441a3d2a0349456f44eb883075d079",
+      "status": "affected"
+    },
+    {
+      "id": "CVE-2024-56433",
+      "package": "login",
+      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "severity": "LOW",
+      "purl": "pkg:deb/ubuntu/login@1:4.13+dfsg1-4ubuntu3.2?arch=amd64&distro=noble",
+      "blob": "62f83cd3b05bfb608a53cb33b06eca6642c967db",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2024-56433",
+      "package": "passwd",
+      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "severity": "LOW",
+      "purl": "pkg:deb/ubuntu/passwd@1:4.13+dfsg1-4ubuntu3.2?arch=amd64&distro=noble",
+      "blob": "62f83cd3b05bfb608a53cb33b06eca6642c967db",
+      "status": "under_investigation"
+    },
+    {
+      "id": "CVE-2026-18477",
+      "package": "tar",
+      "version": "1.35+dfsg-3ubuntu0.4",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/tar@1.35+dfsg-3ubuntu0.4?arch=amd64&distro=noble",
+      "blob": "71166472bd8328cc1901b43e8251cdd5bf25abbb",
+      "status": "affected"
+    },
+    {
+      "id": "CVE-2026-18508",
+      "package": "tar",
+      "version": "1.35+dfsg-3ubuntu0.4",
+      "severity": "MEDIUM",
+      "purl": "pkg:deb/ubuntu/tar@1.35+dfsg-3ubuntu0.4?arch=amd64&distro=noble",
+      "blob": "9c454caa5c77f1957e4e7114a94e0e8b3eed6128",
+      "status": "affected"
+    }
+  ],
+  "limitations": [
+    "Coverage is limited to the 42 rows in the historical scan; not a fresh vulnerability scan or proof of no additional findings.",
+    "11 fixed assertions are for proposed replacement versions, not installed packages.",
+    "31 installed-version residual rows remain open; affected and under_investigation are not accepted risk dispositions.",
+    "No candidate execution, package install, security approval, build or release authorization."
+  ],
+  "installed": false,
+  "security_approved": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
