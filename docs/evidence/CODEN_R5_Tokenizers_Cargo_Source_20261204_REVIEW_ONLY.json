@@ -1,0 +1,46 @@
+{
+  "schema": "coden.review.r5.tokenizers-cargo-source.v1",
+  "status": "SOURCE_SCAN_OBSERVED_CANONICAL_RECONCILIATION_PASS_RESCAN_PENDING",
+  "source": "huggingface/tokenizers",
+  "commit": "88a4498ad4ea1a9487b0a9b0ff881383fd5a06a3",
+  "source_path": "bindings/python/Cargo.lock",
+  "git_blob": "08a2767ec07e1218381d9bf158622b91a6b18346",
+  "source_license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+  "registry_identities": 151,
+  "local_roots": 2,
+  "git_dependency_count": 0,
+  "method": "Reuse existing factory-coding-rust-source-review approach for exact newer 0.23.2 lock; scanner result pending.",
+  "limitations": [
+    "Source lock may include target-specific and optional dependencies; cannot prove membership of compiled tokenizers.abi3.so.",
+    "No crate fetch, compilation or installation; actual license obligations and binary lineage unresolved.",
+    "No findings in this source SBOM scan is not a claim of vulnerability-free native binary. Original scanner reconciliation failed; independent local recheck of archived data passed. Corrected CI rescan pending."
+  ],
+  "compiled_membership_verified": false,
+  "legal_approved": false,
+  "build_authorized": false,
+  "release_authorized": false,
+  "observed_scan": {
+    "run": 47421004751,
+    "job": 145349204688,
+    "conclusion": "failure",
+    "trivy_step": "success",
+    "artifact": {
+      "id": 15886781219,
+      "bytes": 22937,
+      "sha256": "32673dbcd7752f279842a0592cb562761175364387864b08930fb1af35214ff7",
+      "local_archive_sha256_and_crc_verified": true
+    },
+    "lock_sha256": "b1d180c13b28254858aaf9778e62204ad6ae94531b26421227b0ed5be565d0bf",
+    "raw_matched": 149,
+    "canonical_matched": 151,
+    "scanner_package_count": 151,
+    "severity_counts": {},
+    "findings": [],
+    "mismatches": [
+      "wasi",
+      "wasip2"
+    ],
+    "cause": "plus sign in build metadata must be percent-encoded in PURL",
+    "local_regression_tests": 3
+  }
+}

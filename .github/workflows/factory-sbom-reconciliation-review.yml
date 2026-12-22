@@ -1,0 +1,62 @@
+name: CODEN candidate SBOM and workflow static review
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [review/r5-os-provider-recovery-20261203]
+    paths:
+      - '.github/workflows/factory-sbom-reconciliation-review.yml'
+permissions: {}
+jobs:
+  sbom-reconciliation:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'e92c90b9ebec0933c3299c56a1b2e951723ec214' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Run focused acceptance tests and compare fixed candidate inventory
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_factory_sbom_reconciliation.py -v
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from ai_factory.factory_sbom_reconciliation import reconcile
+          def load(path, expected):
+              data = Path(path).read_bytes()
+              assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest() == expected
+              return json.loads(data)
+          lock=load("docs/evidence/CODEN_R4_Target_Dependency_Lock_REVIEW_ONLY.json","27f57820ad3e47e258aa6a9ce4b4e8ba87dea7e1")
+          bom=load("docs/evidence/CODEN_R4_External_Candidates_REVIEW_ONLY.cdx.json","7b532e08bf3e26ac323792265992b62fee9f83d5")
+          result=reconcile(lock,bom)
+          assert result["matched"]==128 and result["unbuilt_workspace_roots"]==4
+          print(json.dumps(result,sort_keys=True))
+          PY
+  workflow-tool-quarantine:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'review/github-native-evidence-monitor-20261204' && github.event.before == 'e92c90b9ebec0933c3299c56a1b2e951723ec214' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions: {}
+    steps:
+      - name: Verify exact public Actionlint archive without executing binary
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --max-filesize 2353908 -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          test "$(stat -c %s actionlint.tar.gz)" = 2353908
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum -c -
+          python3 -I - <<'PY'
+          import json, tarfile
+          with tarfile.open("actionlint.tar.gz","r:gz") as t:
+              members=t.getmembers()
+              assert len(members)<=64
+              assert all(m.isfile() or m.isdir() for m in members)
+              assert all(not m.name.startswith("/") and ".." not in m.name.split("/") for m in members)
+              assert sum(m.size for m in members)<=32*1024*1024
+              print(json.dumps({"scope":"archive_inventory_only","members":len(members),"archive_hash_verified":True,"executed":False,"build_authorized":False,"release_authorized":False}))
+          PY
+          rm actionlint.tar.gz

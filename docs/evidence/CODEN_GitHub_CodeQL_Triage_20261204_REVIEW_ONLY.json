@@ -1,0 +1,29 @@
+{
+  "schema": "coden.github.codeql-triage.v1",
+  "status": "CONTEXT_REVIEW_ONLY_NOT_DISMISSED",
+  "commit": "ecb03894eede1c87fd8cdbdd0ee29e05b2c0293a",
+  "run": 47408564177,
+  "job": 145305611825,
+  "rule": "py/bind-socket-all-network-interfaces",
+  "file": "third_party/source_pilots/openhands-077f3fad/workspace.py",
+  "line": 28,
+  "source_blob": "0a28fb27053f5e830b91914bdb4592aec30d3cc1",
+  "observations": [
+    "Lines 22-35: temporary AF_INET/SOCK_STREAM socket binds wildcard to test port availability, never listens or accepts; closes in finally.",
+    "Lines 224-229: explicit Docker host publication uses 127.0.0.1 for service and optional VSCode ports.",
+    "Lines 242-260: in-container agent server binds wildcard; runtime isolation, authentication, host forwarding and resource constraints must still be independently proven."
+  ],
+  "disposition": "Retain finding for human/security review. Do not edit immutable upstream evidence, suppress CodeQL, or infer runtime network security from source inspection.",
+  "dependency_review": {
+    "job": 145305612164,
+    "result": "PASS_PR_COMPARISON_ONLY",
+    "dependency_graph_verified": true
+  },
+  "cache_restore": {
+    "job": 145305612370,
+    "result": "PASS_EXACT_KEY"
+  },
+  "actual_build": false,
+  "build_authorized": false,
+  "release_authorized": false
+}
