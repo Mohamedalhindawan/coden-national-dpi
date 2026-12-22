@@ -265,8 +265,8 @@ def _unexpected_entries(root, expected, *, directories):
     return unexpected
 
 
-def _checkpoint_pins(filename, digest, member):
-    """Read one complete group from independently pinned bytes, never paths in the file."""
+def _checkpoint_pins(filename, digest, member, *, single=False):
+    """Validate the full index and read the requested pins from independently pinned bytes."""
     checkpoint._id(member)
     path = Path(filename).absolute()
     if not DIGEST.fullmatch(digest) or any(parent.is_symlink() for parent in path.parents):
@@ -306,7 +306,7 @@ def _checkpoint_pins(filename, digest, member):
         raise ValueError("incomplete or unknown group")
 
     pins = []
-    for name in selected:
+    for name in ([member] if single else selected):
         item = records[name]
         if (not isinstance(item, dict) or item.get("status") != "awaiting_human_review"
                 or type(item.get("attempts")) is not int or item["attempts"] != 1):
@@ -478,6 +478,11 @@ def main(argv=None):
     build.add_argument("--codex-result", required=True, type=Path)
     build.add_argument("--result-sha256", required=True, help="Independent pin of the entire reviewed JSON file")
     check = modes.add_parser("verify", help="Verify a completed review without replay")
+    check.add_argument("task_id")
+    source = check.add_mutually_exclusive_group(required=True)
+    source.add_argument("--task-sha256")
+    source.add_argument("--checkpoint", action="append", nargs=2, metavar=("FILE", "SHA256"),
+                        help="Check only this review against an independently pinned factory checkpoint")
     check.add_argument("--receipt-sha256", help="Also require an independent completion pin")
     inspect = modes.add_parser("audit", help="Reconcile a stopped store against all retained review pins")
     pins = inspect.add_mutually_exclusive_group(required=True)
@@ -485,7 +490,7 @@ def main(argv=None):
                       metavar=("TASK_ID", "TASK_SHA256", "RECEIPT_SHA256"))
     pins.add_argument("--checkpoint", action="append", nargs=3, metavar=("FILE", "SHA256", "MEMBER"),
                       help="Use all reviews in one independently pinned factory checkpoint group")
-    for mode in (request, once, build, check):
+    for mode in (request, once, build):
         mode.add_argument("task_id")
         mode.add_argument("--task-sha256", required=True)
     answers = once.add_mutually_exclusive_group(required=True)
@@ -498,7 +503,14 @@ def main(argv=None):
         elif args.command == "prepare-project":
             result = prepare_project(args.store, args.task, args.branch, args.commit)
         elif args.command == "verify":
-            result = verify(args.store, args.task_id, args.task_sha256, args.receipt_sha256)
+            if args.checkpoint is not None:
+                if len(args.checkpoint) != 1 or args.receipt_sha256 is not None:
+                    raise ValueError("expected a single checkpoint without overrides")
+                pin, = _checkpoint_pins(*args.checkpoint[0], args.task_id, single=True)
+                result = verify(args.store, *pin)
+                result.update(verification_scope="single_review", group_verified=False)
+            else:
+                result = verify(args.store, args.task_id, args.task_sha256, args.receipt_sha256)
         elif args.command == "audit":
             if args.checkpoint is not None:
                 if len(args.checkpoint) != 1:

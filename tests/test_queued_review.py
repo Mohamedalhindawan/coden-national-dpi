@@ -668,6 +668,68 @@ class QueuedReviewTests(unittest.TestCase):
             self.assertEqual(output.getvalue(), "")
         return result, json.loads(output.getvalue()) if output.getvalue() else None
 
+    def verify_index(self, member, path, digest, *extra):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = queued_review.main([
+                    "--store", str(self.store), "verify", member, "--checkpoint", str(path), digest, *extra,
+                ])
+            except SystemExit as exc:
+                code = exc.code
+        if code:
+            self.assertEqual(out.getvalue(), "")
+            for field in (str(path), digest, member):
+                self.assertNotIn(field, err.getvalue())
+        return code, json.loads(out.getvalue()) if out.getvalue() else None
+
+    def test_verify_one_checkpoint_member_never_clears_incomplete_group(self):
+        task, legacy = self.completed_pin("current_task"), self.completed_pin("older_task")
+        spec = self.handoff_index(legacy, task)
+        del spec["verified_receipts"][legacy[0]]["receipt_sha256"]
+        raw = json.dumps(spec).encode()
+        path = self.root / "handoff.json"
+        path.write_bytes(raw)
+        digest = sha256(raw).hexdigest()
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        with patch.object(DurableQueue, "claim", side_effect=AssertionError("unexpected lease")):
+            self.assertEqual(self.audit_index(raw, task[0]), (2, None))
+            code, checked = self.verify_index(task[0], path, digest)
+            self.assertEqual(code, 0)
+            self.assertEqual(checked["verification_scope"], "single_review")
+            self.assertFalse(checked["group_verified"])
+            self.assertTrue(checked["read_only"])
+            self.assertEqual(checked["receipt_sha256"], task[2])
+            self.assertFalse(checked["execution_authorized"])
+            self.assertFalse(checked["release_authorized"])
+            self.assertFalse(checked["automatic_retry_allowed"])
+            self.assertNotIn(legacy[0], json.dumps(checked))
+            self.assertEqual(self.verify_index(legacy[0], path, digest), (2, None))
+            self.assertEqual(self.audit_index(raw, legacy[0]), (2, None))
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+
+    def test_verify_checkpoint_rejects_pin_overrides_and_stale_evidence(self):
+        task = self.completed_pin("current_task")
+        spec = self.handoff_index(task)
+        path = self.root / "handoff.json"
+        raw = json.dumps(spec).encode()
+        path.write_bytes(raw)
+        digest = sha256(raw).hexdigest()
+        with patch.object(queued_review, "verify", side_effect=AssertionError("must refuse before store access")):
+            for extra in [("--task-sha256", task[1]), ("--receipt-sha256", task[2]),
+                          ("--checkpoint", str(path), digest)]:
+                self.assertEqual(self.verify_index(task[0], path, digest, *extra), (2, None))
+            self.assertEqual(self.verify_index("absent_task", path, digest), (2, None))
+            self.assertEqual(self.verify_index(task[0], path, "0" * 64), (2, None))
+        for key in ("task_sha256", "receipt_sha256"):
+            changed = json.loads(raw)
+            changed["verified_receipts"][task[0]][key] = "0" * 64
+            path.write_bytes(json.dumps(changed).encode())
+            self.assertEqual(self.verify_index(task[0], path, sha256(path.read_bytes()).hexdigest()), (2, None))
+        path.write_bytes(raw)
+        next((self.store / "runs" / task[0]).glob("*/summary.json")).write_text("{}")
+        self.assertEqual(self.verify_index(task[0], path, digest), (2, None))
+
     def test_checkpoint_audit_uses_every_pin_in_one_group_without_replay(self):
         one, two = self.completed_pin("first_task"), self.completed_pin("second_task")
         self.prepare("legitimate_next")
