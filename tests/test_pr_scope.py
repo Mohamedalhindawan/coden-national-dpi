@@ -83,3 +83,26 @@ class ScopeTests(unittest.TestCase):
                     pulls=[item], head_trees={'1': tree})
         rows = compare(data)['review_tasks'][0]['comparisons']
         self.assertEqual([row['state'] for row in rows], ['different', 'main_only'])
+
+    def test_matching_pr_requires_independent_head_tree(self):
+        item = pr(1, 'existing')
+        data = dict(main='b' * 40, blobs={'existing': 'c' * 40}, pulls=[item])
+        plan = analyze(data, review_tasks=True)
+        self.assertEqual([t['number'] for t in plan['review_tasks']], [1])
+        self.assertEqual(plan['review_tasks'][0]['compare_paths'], ['existing'])
+        with self.assertRaises(ValueError):
+            compare(dict(data, head_trees={}))
+        tree = dict(head=item['head'], tree_sha='e' * 40,
+                    blobs={'existing': 'c' * 40})
+        task = compare(dict(data, head_trees={'1': tree}))['review_tasks'][0]
+        self.assertEqual(task['comparisons'][0]['state'], 'equal')
+        self.assertFalse(task['execution_authorized'])
+        with self.assertRaises(ValueError):
+            compare(dict(data, head_trees={'1': dict(tree, blobs={'existing': 'd' * 40})}))
+
+    def test_matching_pr_overlap_still_held(self):
+        data = dict(main='b' * 40, blobs={'existing': 'c' * 40},
+                    pulls=[pr(1, 'existing'), dict(pr(2, 'existing'), base='feature')])
+        plan = analyze(data, review_tasks=True)
+        self.assertEqual(plan['held_overlaps'], [1])
+        self.assertEqual(plan['review_tasks'], [])
