@@ -15,16 +15,16 @@
     "path": "docs/evidence/CODEN_V6_SUPERVISED_CHECKPOINT_20261214.json",
     "sha256": "a57ef26641e50d5067389e4ad2be77be85687b49b0ea3c0a0960a8f6bd76706c"
   },
-  "repository_head": "ad34523508cc5ade397c0690ad75dd9a7f9e72ca",
+  "repository_head": "92a047619b20afdcccb0078fcaa79ef52154f668",
   "head_scope": "Tested code before the handoff. Verify the later checkpoint-only commit separately.",
-  "checkpoint_id": "CODEN_V6_R2_20261222_10",
-  "checkpoint_timestamp": "2026-12-22T17:30:56+00:00",
-  "observed_utc": "2026-12-22T17:30:56+00:00",
+  "checkpoint_id": "CODEN_V6_R2_20261222_11",
+  "checkpoint_timestamp": "2026-12-22T17:36:48+00:00",
+  "observed_utc": "2026-12-22T17:36:48+00:00",
   "checkpoint_parent": {
-    "id": "CODEN_V6_R2_20261220_09",
-    "sha256": "15b25e654e491df2a15167ad8bc43aec3d0875b27a0b6b5227b6890f59828f68",
-    "commit": "d43209b7225e33f756d89751972eb6f05c0dddf1",
-    "path": "docs/evidence/CODEN_V6_FACTORY_CHECKPOINT_20261220.json"
+    "id": "CODEN_V6_R2_20261222_10",
+    "sha256": "d9b0b2bd9b8edb9cf75558fcb77bafff1329c562e040dd97d42253d17d34e324",
+    "commit": "facd208a48cabf6df78d5cef7123c8ae15ef5e6e",
+    "path": "docs/evidence/CODEN_V6_FACTORY_CHECKPOINT_20261222.json"
   },
   "authority": "Owner-supplied V6 and R2. No separate V6 master document located in pinned main. Cloud draft revisions are independent. Preserve stricter repository controls.",
   "runtime_status": "Supervised local one-shot tasks, manual Codex handoff, no admitted native model worker, no unattended operation.",
@@ -39,7 +39,8 @@
     "Verified two additional supervised schemas and compared current source, evidence and receipt inventories.",
     "Read a complete review group from an independently pinned V6 checkpoint. Reject ambiguous membership and incomplete groups before store access.",
     "Verified the new reader on actual stopped stores across sessions and confirmed the historical singleton became a pair.",
-    "PR258-INTAKE-AD345235 on a restored local copy and incremental metadata review on 22 Dec."
+    "PR258-INTAKE-AD345235 on a restored local copy and incremental metadata review on 22 Dec.",
+    "Single-review verification from the trusted handoff. PR260-PREFLIGHT checked separately in a partially pinned store."
   ],
   "accepted_tasks": [],
   "accepted_scope": "Technical verification only. No integration or formal acceptance.",
@@ -69,7 +70,8 @@
     "See checkpoint 08 for earlier failure controls.",
     "Initial restore changes conflicted with two existing tests. Kept both contracts and tests intact. Full suite green after correction.",
     "Account allowance metadata unavailable after restart. No login or provider turn attempted.",
-    "Two more historical monitor attempts still fail reconciliation on three lanes."
+    "Two more historical monitor attempts still fail reconciliation on three lanes.",
+    "Measurement fixture assumed three output files for every recipe. Corrected to three for SQL and six for Python, then rechecked the read-only evidence."
   ],
   "limits": {
     "budget_usd_per_task": 0,
@@ -105,7 +107,7 @@
     "rollback": "Stop using the supervised command. Preserve evidence, inspect discrepancies, and revert the code commits newest first on a review branch if needed.",
     "next": "Compare main, admission decisions and exact PR heads against this record. Preserve settled work. Verify the authenticated user boundary before any Codex pilot.",
     "earlier_evidence": "The parent commit keeps the byte-pinned detailed recovery and registration trials. Never replay legacy completions or issue substitute receipts.",
-    "reader": "Stop writers. Use queued_review audit --checkpoint FILE TRUSTED_SHA256 MEMBER on each fully pinned group. Use publication evidence external to the selected file. Preserve legacy groups and inspect individual pins manually."
+    "reader": "Stop writers. Get FILE and its exact SHA256 from independent records. Run queued_review audit --checkpoint FILE SHA256 MEMBER per complete group. For one fully pinned member use verify MEMBER --checkpoint FILE SHA256. Single success does not clear the group."
   },
   "next_critical_actions": [
     "Review the independent #239 evidence, integrated #244 successor and #258 changes with the authorized reviewer. No automatic approval.",
@@ -314,7 +316,7 @@
       5,
       "VERIFIED",
       "Resume persisted work and verify local restored receipts without replay",
-      "Restored all 54 prior files. A relocated store grew from 6 to 11 files with a new review. Local copies only."
+      "59 current files matched 59 copies. Seven receipts verified individually. Three groups cleared audit. Two groups still incomplete."
     ],
     "continuous": [
       10,
@@ -347,18 +349,18 @@
     "percent": 0,
     "remaining_percent": 100
   },
-  "change_since_parent": "Introduced independently pinned full-group audit. Verified all five historical stores, restored one and completed one new offline review. No replay, automatic dispatch, promotion or change to gate coverage.",
+  "change_since_parent": "Added read-only single verification from checkpoint pins. Six reviews by complete groups, seven individually. Both legacy records and their groups still refused. No change to gate coverage.",
   "verification": {
     "local_command": "CODEN_REQUIRE_SANDBOX=1 python -m unittest discover -s tests -v",
     "skips": 0,
     "drafts": {
       "258": {
-        "head": "ad34523508cc5ade397c0690ad75dd9a7f9e72ca",
-        "passed": 331,
+        "head": "92a047619b20afdcccb0078fcaa79ef52154f668",
+        "passed": 333,
         "success_runs_attempt_1": [
-          50667037243,
-          50667037257,
-          50667037114
+          51124354303,
+          51124354305,
+          51124354340
         ]
       },
       "259": {
@@ -389,40 +391,31 @@
       }
     },
     "combined": {
-      "files": 35,
-      "hash_manifest": "2e66c3f21f410173b33e1d43ad5e64699c1c2f4929d512066408dd7517740138",
+      "files": 36,
+      "hash_manifest": "9b4e6f90f1c3c5417aabf74280fed729b91fe0d5791a2f38213ee3aee79055f0",
       "overlap": 0,
-      "passed": 348,
+      "passed": 350,
       "openapi": "OK",
       "merged": false,
       "scope": "Read-only union of the four pinned draft changes in isolation."
     },
     "prior_code_checks": {
-      "head": "c1c5badf74b7774250ba00d2c79de696126f907e",
-      "passed": 328,
+      "head": "ad34523508cc5ade397c0690ad75dd9a7f9e72ca",
+      "passed": 331,
       "success_runs_attempt_1": [
-        50665625308,
-        50665625317,
-        50665625334
+        50667037243,
+        50667037257,
+        50667037114
       ]
     },
-    "lint": "Ruff 0.17.6 across Python files changed since checkpoint 08. No added diagnostics by file and code. Prior E9,F,S results include two sandbox subprocess warnings and nine test findings.",
+    "lint": "Ruff on the two changed Python files. Default clean. E9,F,S zero runtime findings and nine unchanged test findings.",
     "independent_review": {
       "baseline": "#239 exact Git blobs, Action jobs and #244 lineage checked. Logs unavailable to verify the historical test count. Independent AI analysis only.",
-      "predecessor": "Checkpoint 08 retains timing, claim races, restore, capacity and protocol trials.",
-      "detached": {
-        "sha256": "4cbfc9dcebca04526b4d324f7387aa8666180eb381d29834144e0f6c51ddaa2c",
-        "before": "5d3a6bf77f92dd78fc1b4fc8e3114da8beb5cb9ba5fedb8b6e3a6173b3d96171",
-        "scope": "Two SQL restore alerts out of two, up from zero. Two analogous Python alerts. Both late insertions refused at zero attempts. Both healthy controls completed."
-      },
-      "health": {
-        "sha256": "32e2a035a3659f4885d6e70f8fd2f80b54b7fa4e934047a78df674272d0c130d",
-        "scope": "2 conflicting receipts surfaced, up from 0. Depth unchanged at one. Single SQLite transaction. 1000 rows and 2000 entries accepted, excess refused. 26 tests passed."
-      },
+      "earlier": "Checkpoint 10 retains the parent reader, interruption, detached receipt and health evidence.",
       "scope": "Isolated synthetic checks, no operator permission or human sign-off.",
-      "checkpoint_reader": {
-        "sha256": "2716fe3079808b7b0b99f0c043d5e868f4f06f71667f0c1bd274f6aa58991a43",
-        "scope": "127 synthetic input controls across 14 groups using a stubbed audit. Includes 118 expected refusals. No store access."
+      "single": {
+        "sha256": "aed389595ca8c0fe26234d4c2c0184702d201ecb420b6a4736e7870fc576ba47",
+        "scope": "Synthetic offline checks. 111 CLI calls, six subprocess checks and 18 comparisons to parent. Zero leases or mutations."
       }
     }
   },
@@ -586,12 +579,11 @@
     "availability_percent": null,
     "session_tokens": null,
     "session_cost_usd": null,
-    "checkpoint_reader": {
-      "measurement_sha256": "26028225fb4bea40750b4418fd6e346ed25257d9f223aac979410a5941d4ffba",
-      "manual_hashes": 10,
-      "checkpoint_hashes": 3,
-      "scope": "Three fully pinned groups. Six equivalent CLI audits including copies. Four incomplete-group refusals. A stale singleton exposed one missing review. Argument counts only, no speed claim."
-    }
+    "single_reader": {
+      "measurement_sha256": "9f785d5eb54e8deded834f7abc0086a3081d8216f0869438458b713943b76c43",
+      "scope": "59 files plus 59 matching backups in five groups. Per set, six verified through three full groups, seven individually, two refused. Stale last group exposed one missing review. No changes or replay."
+    },
+    "admission_sha256": "8381765a9b7ea9066953ac08228fd15d191f1e07009ade2fccfd1fd1707bb019"
   },
   "recovery": {
     "legacy_sql": {
