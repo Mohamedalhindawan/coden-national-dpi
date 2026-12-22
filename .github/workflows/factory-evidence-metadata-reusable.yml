@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify evidence monitor
-        run: python3 -m unittest discover -s tests -p test_factory_github_evidence_monitor.py -v
+        run: python3 -m unittest discover -s tests -p 'test_factory_github_evidence_*.py' -v
       - name: Read pinned artifact metadata only
         env:
           GH_TOKEN: ${{ github.token }}

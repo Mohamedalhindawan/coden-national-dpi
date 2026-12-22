@@ -25,7 +25,8 @@ jobs:
       github.event.repository.private == false &&
       ((github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
-        github.head_ref == 'review/github-evidence-main-20261204') ||
+        (github.head_ref == 'review/github-evidence-main-20261204' ||
+         github.head_ref == 'review/github-gh-aw-evidence-watch-20261205')) ||
        ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
         github.ref == 'refs/heads/main'))
     strategy:
@@ -42,6 +43,12 @@ jobs:
           - {lane: source-payload, run_id: '47171564420'}
           - {lane: combined-stage, run_id: '47415975304'}
           - {lane: tokenizers-source-scan, run_id: '47421581215'}
+          - {lane: gh-aw-modules, run_id: '47429341477'}
+          - {lane: gh-aw-stdlib-elf, run_id: '47430507827'}
+          - {lane: gh-aw-license-notices, run_id: '47431121148'}
+          - {lane: qwen-build-failure, run_id: '47381684965'}
+          - {lane: qwen-local-activation, run_id: '47389363579'}
+          - {lane: r5-native-retained, run_id: '47179154029'}
     name: metadata (${{ matrix.lane }})
     uses: ./.github/workflows/factory-evidence-metadata-reusable.yml
     with:
