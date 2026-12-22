@@ -39,6 +39,78 @@ python -m ai_factory.phase_zero --codex-artifact SESSION_ID TURN_ID
 
 [دليل OpenAI الرسمي لملفات الجلسات](https://developers.openai.com/api/docs/guides/agents-api/environments/files)
 
+<a id="queued-review"></a>
+## مراجعة نتيجة جلسة Codex عبر الطابور
+
+استخدم مسارًا خاصًا بالمشغّل خارج المستودع، وتقارير المسارات الثلاثة الموضّحة أدناه. تحقّق من اسم فرع الطلب ونسخته وأرقام التشغيل والمحاولات من GitHub. أرسل الأرقام بترتيب التقارير. المثال يفترض أن كل تشغيل في محاولته الأولى.
+
+```sh
+store=$(mktemp -d)
+python -m ai_factory.queued_review --store "$store" prepare PR-CHECKS \
+  --branch "$PR_BRANCH" --job-assessment reports.json \
+  --job-pin "$RUN_A" "$HEAD_SHA" 1 --job-pin "$RUN_B" "$HEAD_SHA" 1 \
+  --job-pin "$RUN_C" "$HEAD_SHA" 1
+```
+
+احتفظ بمسار المجلد وقيمة `task_sha256` من إيصال التحضير. احفظ استعلام الجلسة وحده في `report.sql` بترميز UTF-8، ثم مرّر بصمة المهمة في `TASK_SHA256`. ينفّذ الأمر فحص SQL المحلي مرة واحدة، ويترك النتيجة للمراجعة البشرية. مصدر النص مسؤولية المشغّل. لا يستدعي الأمر نموذجًا أو ينفّذ تغييرات على GitHub.
+
+```sh
+python -m ai_factory.queued_review --store "$store" review PR-CHECKS \
+  --task-sha256 "$TASK_SHA256" --sql-file report.sql
+python -m ai_factory.reconcile --queue-db "$store/queue.sqlite3" \
+  --journal "$store/journal" --task-dir "$store/tasks"
+```
+
+تتطلب المراجعة أن تكون المهمة في مقدمة الطابور. تحقّق من `consistent_review` ومن ملفي `events.jsonl` و`summary.json` في مجلد النتيجة. عند الانقطاع افحص السجل وحالة الطابور أولًا. لا تُعِد تشغيل مهمة محجوزة أو منتهية تلقائيًا. رمز الخروج 0 يعني نجاح الخطوة المطلوبة، و1 يعني إخفاق الإجابة أو حجبها، و2 يعني تعذّر إتمام الخطوة.
+
+### ربط نتيجة Codex المنظّمة بالمهمة
+
+يستطيع المشغّل تجهيز مدخلات مهمة مقدمة الطابور لجلسة Codex معتمدة. احتفظ ببصمة إيصال التحضير مستقلة عن الرد. احفظ الملفات داخل مجلد المشغّل الخاص، واستخدم أسماء جديدة لكل مهمة. أمر `handoff` يقرأ الحالة فقط ولا يحجز المهمة أو يفتح جلسة أو يستدعي نموذجًا.
+
+```sh
+python -m ai_factory.queued_review --store "$store" handoff PR-CHECKS \
+  --task-sha256 "$TASK_SHA256" > "$store/PR-CHECKS-request.json"
+```
+
+بعد نجاح الأمر، يحتوي الملف على حقلي `input` و`outputSchema` المتوافقين مع `turn/start` في واجهة Codex App Server. يحتفظ المشغّل بمعرّف الجلسة وصلاحياتها خارج الملف. يتضمن المخطط بصمة المهمة ونص `sql` المطلوب. في جلسة CLI معتمدة يقابل المخطط خيار `--output-schema`، ويحتوي ملف `--output-last-message` الرد النهائي.
+
+تحقّق من اكتمال الدورة الصحيحة قبل تسليم النتيجة. تجاهل الأجزاء المتدفّقة والردود الملغاة عند انقطاع الاتصال. استخدم ملفًا محليًا واحدًا بصيغة JSON بترميز UTF-8 حتى 32768 بايت، بحقلين فقط هما `task_sha256` و`sql`. حد نص SQL بعد فك الترميز 4096 بايت. مرّر ملف النتيجة بدلًا من `--sql-file`، مع البصمة الأصلية.
+
+```sh
+python -m ai_factory.queued_review --store "$store" review PR-CHECKS \
+  --task-sha256 "$TASK_SHA256" --codex-result "$store/PR-CHECKS-final.json"
+```
+
+يرفض المصنع النتيجة الناقصة أو غير المطابقة قبل حجز المهمة، ثم يفحص SQL في مسار الجودة نفسه ويسجّل بصمتي الملف والنص في الإيصال. عند استرداد قاعدة البيانات وحدها، يظل غياب السجل ظاهرًا حتى لو أعاد المشغّل محاولة التحضير بالمعرّف نفسه. استخدم `reconcile` وافحص النسخة الأصلية قبل أي استئناف. مطابقة البصمات لا تثبت هوية المرسل أو اكتمال دورة خارجية، ولا تعطي إذنًا بالتشغيل أو التكرار التلقائي.
+
+### فحص بصمات نقطة الاستئناف من Git
+
+من جذر نسخة المستودع التي تضم [نقطة الاستئناف](evidence/CODEN_V6_SUPERVISED_CHECKPOINT_20261214.json)، أعد حساب بصمات المهام الثلاث ونص SQL دون فتح الطابور أو تشغيل الاستعلام.
+
+```sh
+python -B - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+from ai_factory import phase_zero, project
+
+path = Path("docs/evidence/CODEN_V6_SUPERVISED_CHECKPOINT_20261214.json")
+h = project.read_task(path)["handoff"]
+if sha256(h["sql"].encode()).hexdigest() != h["sql_sha256"]:
+    raise SystemExit("SQL digest mismatch")
+if sorted(b["task"] for b in h["batches"]) != ["PR256-CHECKS", "PR258-FIRST", "PR258-RECOVERY"]:
+    raise SystemExit("Unexpected task list")
+for b in h["batches"]:
+    pins = [[str(run), b["head"], str(h["github_attempt_per_run"])] for run in b["run_ids"]]
+    task = project.read_task(phase_zero.EXAMPLE)
+    task.update(id=b["task"], branch=b["branch"], job_pins=pins, sample_statuses=h["sample_statuses"])
+    if sha256(project.encoded(task).encode()).hexdigest() != b["task_sha256"]:
+        raise SystemExit("Task digest mismatch")
+print("SQL + 3 task digests OK")
+PY
+```
+
+تتبع أسماء المسارات `workflow_paths` ترتيب أرقام التشغيل `run_ids` في كل دفعة. تتحقق الأوامر من اتساق المدخلات مع البصمات المحفوظة فقط. يلزم الرجوع إلى GitHub لتأكيد مصدر التقارير وربط المسارات بالتشغيلات، وإلى ملفات المشغّل لمطابقة بصمات السجلات والنتائج. لا تثبت هذه المقارنة هوية النموذج أو تمنح موافقة على التشغيل.
+
 ## تقرير حالات البناء التجريبية
 
 مع `--sql-stdin` يمكن إضافة `"sample_statuses": ["success", "failure", "success"]` إلى ملف المهمة الاصطناعية وتمريره عبر `--task`. يقبل الحقل حتى 100 حالة من `success` و`failure` و`skipped` و`cancelled` و`pending`. يقارن المصنع ناتج الاستعلام بعدّ مستقل، ثم يحفظ الأعداد في `summary.json` داخل مجلد المراجعة. القائمة الفارغة تنتج `{}`.

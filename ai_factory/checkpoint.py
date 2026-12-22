@@ -7,6 +7,7 @@ with write access. Store journals outside agent-writeable workspaces.
 """
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -24,9 +25,32 @@ ACTION = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\Z")
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 MAX_BYTES = 1024 * 1024
 MAX_EVENTS = 1000
+# Queued review events reuse the initial revision. With null branch and commit,
+# an 80-character action and a generated UUID key, each line fits in 512 bytes.
+REVIEW_EVENT_BYTES = 512
 PAUSES = frozenset({"quota_exceeded", "rate_limited", "context_exceeded", "provider_unavailable", "budget_exceeded", "worker_failed"})
 EVENTS = frozenset({"checkpoint", "review_requested", "resume_requested", "blocked"}) | PAUSES
 ZERO = "0" * 64
+RECORD_FIELDS = {"seq", "event", "at", "branch", "commit", "next_action", "key", "prev_sha256", "sha256"}
+
+
+class JournalBusy(ValueError):
+    """A conflicting journal lock prevents inspection or an append."""
+
+
+def _lock(fd, mode):
+    try:
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        raise JournalBusy("checkpoint in use") from exc
+
+
+def _journal_fields(pairs):
+    # Check the original field count before duplicate keys can disappear.
+    record = dict(pairs)
+    if len(pairs) != len(RECORD_FIELDS) or record.keys() != RECORD_FIELDS:
+        raise ValueError("invalid journal fields")
+    return record
 
 
 def _canonical(value):
@@ -87,16 +111,14 @@ def _read_locked(fd):
     if len(raw) > MAX_BYTES or not raw or not raw.endswith(b"\n"):
         raise ValueError("missing or incomplete journal")
     try:
-        records = [json.loads(line) for line in raw.splitlines()]
-    except (ValueError, UnicodeError) as exc:
+        records = [json.loads(line, object_pairs_hook=_journal_fields) for line in raw.splitlines()]
+    except (ValueError, RecursionError) as exc:
         raise ValueError("malformed journal") from exc
     if not 1 <= len(records) <= MAX_EVENTS:
         raise ValueError("invalid journal length")
     prev = ZERO
     for number, record in enumerate(records, start=1):
-        if not isinstance(record, dict) or set(record) != {
-            "seq", "event", "at", "branch", "commit", "next_action", "key", "prev_sha256", "sha256"
-        }:
+        if not isinstance(record, dict) or any(isinstance(value, (list, dict)) for value in record.values()):
             raise ValueError("invalid journal record")
         saved = record["sha256"]
         payload = {k: v for k, v in record.items() if k != "sha256"}
@@ -200,13 +222,14 @@ def _write_all(fd, data):
     os.fsync(fd)
 
 
-def create(root, task_id, *, branch, commit):
+def create(root, task_id, *, branch, commit, create_root=True):
     path = _path(root, task_id)
     _branch(branch)
     _commit(commit)
     if branch is None or commit is None:
         raise ValueError("branch and full commit SHA required")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if create_root:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     record = _entry(1, "created", branch, commit, None, "init", ZERO)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
@@ -218,13 +241,56 @@ def create(root, task_id, *, branch, commit):
 
 def read(root, task_id):
     path = _path(root, task_id)
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    # A restored FIFO must reach the regular-file check without waiting for a writer.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
-        fcntl.flock(fd, fcntl.LOCK_SH)
+        _lock(fd, fcntl.LOCK_SH)
         records = _read_locked(fd)
         return dict(task_id=task_id, **_state(records))
     finally:
         os.close(fd)
+
+
+@contextmanager
+def _editing(path):
+    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        _lock(fd, fcntl.LOCK_EX)
+        yield fd, _read_locked(fd)
+    finally:
+        os.close(fd)
+
+
+def _append(fd, events, event, branch, commit, next_action, key):
+    if len(events) >= MAX_EVENTS:
+        raise ValueError("journal is full")
+    new = _entry(len(events) + 1, event, branch, commit, next_action, key, events[-1]["sha256"])
+    state = _state(events + [new])  # Fail before writing on invalid transition.
+    data = _canonical(new) + b"\n"
+    if os.fstat(fd).st_size + len(data) > MAX_BYTES:
+        raise ValueError("journal size limit exceeded")
+    os.lseek(fd, 0, os.SEEK_END)
+    _write_all(fd, data)
+    return state
+
+
+@contextmanager
+def start_checkpoint(root, task_id, *, branch, commit, next_action):
+    """Reserve a prepared journal and mark the start only if the caller succeeds."""
+    path = _path(root, task_id)
+    _action(next_action)
+    with _editing(path) as (fd, events):
+        state = _state(events)
+        if (state["status"] != "prepared" or state["last_branch"] != branch
+                or state["last_commit"] != commit):
+            raise ValueError("journal no longer matches the prepared task")
+        # Check both the start and the outcome before consuming a FIFO attempt.
+        if len(events) + 2 > MAX_EVENTS or os.fstat(fd).st_size + 2 * REVIEW_EVENT_BYTES > MAX_BYTES:
+            raise ValueError("insufficient journal capacity for review")
+        yield
+        if not os.path.samestat(os.fstat(fd), path.stat(follow_symlinks=False)):
+            raise ValueError("journal replaced during claim")
+        _append(fd, events, "checkpoint", None, None, next_action, uuid4().hex)
 
 
 def record(root, task_id, *, event, branch=None, commit=None, next_action=None, event_key=None):
@@ -235,27 +301,13 @@ def record(root, task_id, *, event, branch=None, commit=None, next_action=None, 
     _commit(commit)
     _action(next_action)
     key = _key(event_key) if event_key is not None else uuid4().hex
-    fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        events = _read_locked(fd)
+    with _editing(path) as (fd, events):
         for old in events:
             if old["key"] == key:
                 if (old["event"], old["branch"], old["commit"], old["next_action"]) == (event, branch, commit, next_action):
                     return dict(task_id=task_id, **_state(events))
                 raise ValueError("idempotency key conflict")
-        if len(events) >= MAX_EVENTS:
-            raise ValueError("journal is full")
-        new = _entry(len(events) + 1, event, branch, commit, next_action, key, events[-1]["sha256"])
-        _state(events + [new])  # Fail before writing on invalid transition.
-        data = _canonical(new) + b"\n"
-        if os.fstat(fd).st_size + len(data) > MAX_BYTES:
-            raise ValueError("journal size limit exceeded")
-        os.lseek(fd, 0, os.SEEK_END)
-        _write_all(fd, data)
-        return dict(task_id=task_id, **_state(events + [new]))
-    finally:
-        os.close(fd)
+        return dict(task_id=task_id, **_append(fd, events, event, branch, commit, next_action, key))
 
 
 def main(argv=None):

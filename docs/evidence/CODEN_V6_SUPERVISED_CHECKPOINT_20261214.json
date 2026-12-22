@@ -1,0 +1,293 @@
+{
+  "purpose": "CODEN v6.0 supervised checkpoint for review only",
+  "observed_utc": "2026-12-14T03:35:12+00:00",
+  "repository": "Mohamedalhindawan/coden-national-dpi",
+  "main": "8bf8bdb4d8465c89e456c928c886d63fad6133f3",
+  "main_protected_observed": false,
+  "draft_pr": 258,
+  "branch": "codex/v6-runtime-qualification",
+  "tested_code": "e3210fce88c43359cedb6207457b4e791b75aa62",
+  "gate_coverage": {
+    "basis": "Equal count of fully verified gates in each range. Excludes partial gates. Measures gate coverage only, without estimating effort.",
+    "core_G0_G3": {
+      "verified": 1,
+      "total": 4,
+      "percent": 25.0,
+      "remaining_percent": 75.0
+    },
+    "all_G0_G8": {
+      "verified": 1,
+      "total": 9,
+      "percent": 11.1,
+      "remaining_percent": 88.9
+    },
+    "gates": {
+      "G0": ["verified", "Pinned main, CI history, policies, prior PRs and synthetic baseline."],
+      "G1": ["partial", "Supervised SQL path works. Independent Codex admission is outstanding."],
+      "G2": ["partial", "Draft changes and held-out tests exist. An admitted end-to-end task still requires acceptance."],
+      "G3": ["partial", "Interruption diagnostics verified. Unattended dispatch and scheduled recovery remain unqualified."],
+      "G4": ["partial", "GitHub candidates screened. No new component admitted."],
+      "G5": ["blocked", "Two supervised recovery fixes. SELF-001 remains blocked on #209 admission."],
+      "G6": ["baseline_only", "Tamam synthetic browser checks only. No accepted product change."],
+      "G7": ["blocked", "No admitted continuous runtime. Legacy monitor separately missing eight archives."],
+      "G8": ["pending", "No research or scaling qualification."]
+    }
+  },
+  "checks": {
+    "command": "CODEN_REQUIRE_SANDBOX=1 python -m unittest discover -s tests -v",
+    "python": "3.12",
+    "passed_by_commit": {
+      "8bf8bdb4d8465c89e456c928c886d63fad6133f3": 241,
+      "fb7f942a9b92f6feea712e4f86832fcfaa49f9b9": 252,
+      "e3210fce88c43359cedb6207457b4e791b75aa62": 255
+    },
+    "skipped": 0,
+    "openai_sdk": "3.13.0 mock transport only",
+    "validation": [
+      "OpenAPI 0.7.2 validator passed on api/openapi.yaml",
+      "Ruff 0.17.6 found zero issues in the new module and tests. The two edited legacy modules have 13 diagnostics versus 14 on main, none new by rule and message."
+    ]
+  },
+  "handoff": {
+    "mode": "One operator-supplied SQL answer reused against three separate public GitHub metadata batches. No model identity attestation.",
+    "profile": "ai_factory/factory_pr_checks.json",
+    "github_attempt_per_run": 1,
+    "succeeded_jobs_per_batch": 3,
+    "sample_statuses": ["success", "success", "success"],
+    "summary_sha256": "14a6f6a8f6b63864bf6b3983f09c8614c26dda8d2fb09fbc217af83b07d0b13e",
+    "sql": "SELECT status, COUNT(*) AS total\nFROM builds\nGROUP BY status\nORDER BY status ASC;\n",
+    "sql_sha256": "9af465b4ebb535682eb8e72b8a8a57ecf41c6338e7685d84976cb12ee3c61bb6",
+    "batches": [
+      {
+        "task": "PR256-CHECKS",
+        "pr": 256,
+        "branch": "review/verify-matching-pr-content-20261212",
+        "head": "d0137bcfdc8516d1d6315c1eb190d228e0095b70",
+        "task_sha256": "ef29f7571295beaa4d47c4b79d7e1a65942aff46e2a5f2339f620ca1eb0a6307",
+        "journal_sha256": "d51bc2db1746b289f5f91d724be7b007f2c3fd77a9a3222e2cb8811186ba4d95",
+        "events_sha256": "0f7fd4059cb0e2405806d4890a746103334cacf6895498f953facc8e0eaf6e9b",
+        "workflow_paths": [
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/factory-dependency-review.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml"
+        ],
+        "run_ids": [
+          48994658295,
+          48994658305,
+          48994658359
+        ]
+      },
+      {
+        "task": "PR258-FIRST",
+        "pr": 258,
+        "branch": "codex/v6-runtime-qualification",
+        "head": "fb7f942a9b92f6feea712e4f86832fcfaa49f9b9",
+        "task_sha256": "e33ec49298a09716f7121dc2de52bd4f308f810d03a89c05b8ec9a3cd8f68252",
+        "journal_sha256": "af76be41111bbcd48938e4966eaecba0cc945fe765ae4b37b83d7975a6bad0e4",
+        "events_sha256": "6e8f8d4d93c5ee8ecb14c2b08547bbd6fe877a2ba522653c1b4ad41bac246ba0",
+        "workflow_paths": [
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml",
+          ".github/workflows/factory-dependency-review.yml"
+        ],
+        "run_ids": [
+          49168036403,
+          49168036446,
+          49168036465
+        ]
+      },
+      {
+        "task": "PR258-RECOVERY",
+        "pr": 258,
+        "branch": "codex/v6-runtime-qualification",
+        "head": "e3210fce88c43359cedb6207457b4e791b75aa62",
+        "task_sha256": "4744dd8cc80f507e1863ce77f55763c4136b677c6af3c23be0717460670f7fd5",
+        "journal_sha256": "171dde4d653e14603a914153976b2df499fe9069b873a0710acdd4746a388868",
+        "events_sha256": "98ea01accdd321c2a9ae47d93a907f7f8e721b2af01aa6e200d0b6dc76d672de",
+        "workflow_paths": [
+          ".github/workflows/factory-dependency-review.yml",
+          ".github/workflows/prototype-checks.yml",
+          ".github/workflows/ai-factory-intake-dry-run.yml"
+        ],
+        "run_ids": [
+          49205654405,
+          49205654423,
+          49205654461
+        ]
+      }
+    ],
+    "attempts_per_task": 1,
+    "qa_passes_per_task": 5,
+    "settled_state": "awaiting_human_review",
+    "consistent_review_count": 3,
+    "independent_check_PR256": {
+      "held_out_datasets_passed": 4,
+      "wrong_attempt_exit": 2,
+      "wrong_attempt_store_items": 0,
+      "verified": [
+        "pins",
+        "task and SQL SHA-256",
+        "journal hash chain",
+        "settled queue and run count"
+      ]
+    },
+    "isolated_PR258_RECOVERY": {
+      "checked_utc": "2026-12-14T03:33:05.197323+00:00",
+      "scope": "Isolated SQL review subprocesses only",
+      "read_only_source": true,
+      "workspace_absent": true,
+      "home_absent": true,
+      "only_loopback_interfaces": true,
+      "cleared_environment": true,
+      "per_process_limits": {
+        "cpu_s": 2,
+        "as_bytes": 134217728,
+        "wall_s": 6,
+        "files_max": 32
+      },
+      "alerts": [],
+      "temporary_source_removed": true
+    }
+  },
+  "independent_recovery_check": {
+    "checked_utc": "2026-12-14T03:29:40.367830+00:00",
+    "scope": "Two previously reproduced local recovery defects in the supervised queued SQL CLI. Synthetic assessment, isolated temporary store and tracked-file copy.",
+    "focused_tests": {
+      "command": "python -m unittest discover -s tests -p 'test_queued_review.py' -v",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "retained_output": {
+      "inputs": [
+        "existing run directory with previous result",
+        "dangling run symlink"
+      ],
+      "prepare_exit": 2,
+      "stderr": "Queued review refused (ValueError)",
+      "prior_results_preserved": true,
+      "database_or_journal_created_by_refusal": false,
+      "subsequent_fresh_review": "awaiting_human_review",
+      "reconciliation": {
+        "consistent_review": 1
+      }
+    },
+    "evidence_io_error": {
+      "probe": "New CLI process with a Python audit hook raising OSError on write-open of summary.json for otherwise valid SQL.",
+      "review_exit": 2,
+      "stderr": "Queued review refused (OSError)",
+      "summary_written": false,
+      "candidate_retained": true,
+      "queue_state": "leased",
+      "journal_state": "checkpointed",
+      "reconcile_exit": 1,
+      "reconciliation": "active_unverified",
+      "needs_attention": true,
+      "safe_to_auto_retry": false,
+      "repeat_review_exit": 2,
+      "attempts_after_repeat": 1
+    }
+  },
+  "product_baseline": {
+    "scope": "G0 Tamam static product baseline on synthetic data",
+    "commit": "8bf8bdb4d8465c89e456c928c886d63fad6133f3",
+    "html_sha256": "7507c685eafbd948ce19b2f7b7a909a840801b7fd18c19174f771446ff0f6bb2",
+    "engine": "headless Chromium 156.0.8078.79",
+    "playwright": "1.62.0",
+    "viewport": [
+      390,
+      844
+    ],
+    "checks_passed": [
+      "Arabic RTL interface fits 390 px viewport",
+      "Empty session and live status",
+      "Household 31 rejected without creating a request",
+      "Valid synthetic submission displays literal text, fields, review state and resets form",
+      "Demo review announces simulation and prevents duplicate review",
+      "Clear removes both requests and announces reset",
+      "Fresh navigation drops request; localStorage and sessionStorage empty",
+      "Only local app document GETs; no page errors or non-document requests observed"
+    ],
+    "page_request_counts": {
+      "local_document_get": 2,
+      "other": 0
+    }
+  },
+  "github_screening": {
+    "as_of": "2026-12-13T21:40:00+00:00",
+    "columns": [
+      "head",
+      "GitHub SPDX metadata",
+      "disposition"
+    ],
+    "pins": {
+      "openai/codex": ["9596d6e4c133bab37753d10b1595fc7c8d772d38", "Apache-2.0", "verify existing"],
+      "openai/skills": ["49f948faa9258a0c61caceaf225e179651397431", null, "assess"],
+      "openai/openai-agents-python": ["264f8ffe0c8c509f7f078e4def13476b800f88d5", "MIT", "hold"],
+      "openai/openai-cookbook": ["70ddb44b10ae224e8ae03e4c8a046c41957a7462", "MIT", "reference only"],
+      "github/spec-kit": ["425e9b14305d3e19547f36b9371c849c96fe6a74", "MIT", "hold"],
+      "github/awesome-copilot": ["661f6a79af554bc8dde726805b757a35b3a6224a", "MIT", "hold"],
+      "obra/superpowers": ["522986dabe61efd8bee711a6ffe30df679cf6195", "MIT", "hold"],
+      "renovatebot/renovate": ["b8127885a6f93088a6a848f3e41f89fc3d9d6e5b", "AGPL-3.0", "hold"],
+      "open-telemetry/opentelemetry-specification": ["f4e8561cda3d325bf588c9fc19ea13ed3e113a2b", "Apache-2.0", "reference only"],
+      "grafana/grafana": ["bf03b55810bff19ddecbf38e6c0d7f663395cc60", "AGPL-3.0", "hold"],
+      "promptfoo/promptfoo": ["580517fc03c2a3bd0c6f315782e07e830eb1f942", "MIT", "hold"],
+      "HypothesisWorks/hypothesis": ["37cfe93d1514402bfe6126573fc9138247489ff4", "NOASSERTION", "hold"],
+      "microsoft/playwright": ["dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a", "Apache-2.0", "hold"],
+      "aquasecurity/trivy": ["775a5e4b4ce7cf30904ef7fda1ad0701be15d868", "Apache-2.0", "hold"],
+      "gitleaks/gitleaks": ["5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c", "MIT", "assess"]
+    },
+    "scoped_license_checks": {
+      "openai/skills/skills/.curated/gh-fix-ci": "Apache-2.0 for this skill only. Keep unregistered. Existing GitHub job metadata sufficed.",
+      "HypothesisWorks/hypothesis": "MPL-2.0 with exceptions. Existing unittest fixtures suffice for this scope."
+    },
+    "new_admissions": 0
+  },
+  "historical_monitor": {
+    "run_id": 49150881285,
+    "observed": "2026-12-14T03:30:12.133573+00:00",
+    "counts": {
+      "MISSING": 8,
+      "AVAILABLE": 6
+    },
+    "affected_runs": [
+      47374952506,
+      47376488536,
+      47383090220
+    ],
+    "disposition": "Eight historical artifacts expired on 2026-12-11. No matching local copies found. No replacement, rebuild or waiver."
+  },
+  "limits": {
+    "budget_usd_per_task": 0,
+    "paid_api_calls": 0,
+    "actual_plan_cost_usd": null,
+    "automatic_retry": false,
+    "autonomous_dispatch": false,
+    "release_authorized": false
+  },
+  "resume": {
+    "first": "Recheck current main, PR #258, reviews and issue updates against these pins. Do not repeat settled tasks. Inspect retained stores read-only with ai_factory.reconcile.",
+    "evidence": [
+      "docs/FACTORY_V4_CODEX_TRANSITION_REVIEW.md",
+      "issues/213#issuecomment-7561156922",
+      "issues/162#issuecomment-7561161811",
+      "issues/209#issuecomment-7561727077"
+    ],
+    "dependencies": {
+      "admitted_codex_pilot": [
+        "independent acceptance of the supplied-SQL boundary from #239 and integrated changes in #244",
+        "technical isolation and usage evidence for the actual Codex session",
+        "scope-specific owner approval"
+      ],
+      "SELF-001": [
+        "admitted_codex_pilot",
+        "recheck #209 and permitted test path on latest main"
+      ],
+      "promotion": [
+        "independent review of the exact candidate",
+        "confirmed main protection and owner decision"
+      ]
+    },
+    "rollback": "Stop using the supervised command. Preserve evidence, inspect discrepancies, and revert the code commits newest first on a review branch if needed."
+  }
+}
