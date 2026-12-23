@@ -131,6 +131,57 @@ class PreflightTests(unittest.TestCase):
                     probe.check(path, pin)
             launch.assert_not_called()
 
+    def test_offline_command_restricts_mounts_environment_and_resources(self):
+        with patch.object(probe.project, "supported_host", return_value=True):
+            args = probe._command(17)
+        self.assertEqual(Path(args[0]).name, "bwrap")
+        for flag in ("--unshare-all", "--disable-userns", "--die-with-parent",
+                     "--new-session", "--clearenv"):
+            self.assertIn(flag, args)
+        self.assertEqual(args[args.index("--cap-drop") + 1], "ALL")
+        self.assertNotIn("--share-net", args)
+        mounts = [args[i:i + 3] for i, arg in enumerate(args) if "bind" in arg]
+        allowed = ("/usr/lib", "/usr/lib64", "/usr/bin/python3", "/usr/bin/prlimit")
+        self.assertCountEqual(mounts, [
+            *[["--ro-bind", path, path] for path in allowed],
+            ["--ro-bind-fd", "17", "/bin/codex"],
+        ])
+        self.assertCountEqual(
+            [args[i + 1:i + 3] for i, arg in enumerate(args) if arg == "--setenv"],
+            [["PATH", "/bin"], ["HOME", "/private/home"], ["CODEX_HOME", "/private/codex"]],
+        )
+        self.assertCountEqual(
+            [args[i - 2:i + 2] for i, arg in enumerate(args) if arg == "--tmpfs"],
+            [["--size", "16777216", "--tmpfs", "/tmp"],
+             ["--size", "33554432", "--tmpfs", "/private"]],
+        )
+        self.assertEqual(args[args.index("--remount-ro"):args.index("--")], [
+            "--remount-ro", "/", "/usr/bin/prlimit", "--cpu=5", "--nofile=128", "--fsize=16777216",
+        ])
+
+    def test_denied_sandbox_startup_never_retries_on_host(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        binary = root / "codex"
+        binary.write_bytes(b"fixture")
+        binary.chmod(0o700)
+        pin = sha256(b"fixture").hexdigest()
+        with (
+            patch.object(probe.project, "supported_host") as supported,
+            patch.object(subprocess, "Popen", side_effect=PermissionError) as launch,
+        ):
+            supported.return_value = False
+            with self.assertRaisesRegex(RuntimeError, "sandbox unavailable"):
+                probe.check(binary, pin)
+            launch.assert_not_called()
+            supported.return_value = True
+            with self.assertRaises(PermissionError):
+                probe.check(binary, pin)
+            launch.assert_called_once()
+            self.assertEqual(Path(launch.call_args.args[0][0]).name, "bwrap")
+            (fd,) = launch.call_args.kwargs["pass_fds"]
+            with self.assertRaises(OSError):
+                os.fstat(fd)
+
     def test_server_stays_isolated_and_must_exit_cleanly(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         binary = root / "codex"

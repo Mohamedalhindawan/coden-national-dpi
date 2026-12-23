@@ -148,3 +148,39 @@ Use the default SQLite rollback mode. Stop writers before inspection. Registrati
 The handoff permits other journal readers. Before taking a lease, a submission locks the prepared journal exclusively and checks that two more records fit within its limits. It holds the lock through the FIFO claim and the start checkpoint, then releases it before QA. If the journal is busy or full, preserve it and check the operator and queue state. A failure after a claim can still leave a lease without a matching checkpoint. Reconcile before taking any further action.
 
 When registering a new ID, retain the database and its original tasks, journal and runs directories together. Stop for manual reconciliation if an existing database lacks any directory or if a database is missing but any tasks, journals or nested run directories remain. Unrelated loose files under other IDs stay in place and are flagged by the audit. Registration checks all three locations before creating directories in a new store. Keep writers stopped during restore. The identity checks detect replacement at registration boundaries and cannot make separate SQLite and file writes atomic.
+
+### Read a stopped supervised review store
+
+Stop writers first. Use the private store from `prepare` or `prepare-project` and
+the original task digest from its registration response.
+
+```sh
+python -m ai_factory.queued_review --store "$STORE" health
+python -m ai_factory.queued_review --store "$STORE" status "$TASK" --task-sha256 "$PIN"
+```
+
+Both commands return JSON without taking a lease, issuing a prompt or rerunning work.
+Exit 0 means no diagnostic alert in scope, 1 requires attention (including a recorded
+lease or a completed task awaiting review for `status`), and 2 refuses the input.
+A stopped store cannot prove worker liveness. Reads across SQLite and files are
+not atomic. A task status never authorizes dispatch or retry.
+
+After a restore, the task file, SQLite row and journal must agree on branch and
+revision. The supervised `status`, `health` and `handoff` commands compare the
+registered task with the queue, including each assessment run's commit or the
+project commit. A clean group audit also requires pending revisions to match.
+Keep independent task pins outside the store. A stale lease, previous attempt
+or pending action blocks handoff and is checked again inside the claim transaction.
+Stop for manual reconciliation instead of skipping the queue head.
+
+For a leased task, `status` reports `lease_expired` only when inspecting the lease. The deadline itself is still valid. An expired lease requires manual inspection and never triggers a retry. Both inspection commands reject malformed lease tokens without printing them.
+
+The supervised `health` command checks the queue, journal and top-level inventory.
+A completed review requires a retained receipt row and a real output directory.
+Missing either causes exit 2. Untracked payloads or output entries cause exit 1
+and appear only as counts in `unexpected_tasks` and `unexpected_outputs`.
+Preserve all copies for manual reconciliation. Health does not hash run contents
+or authenticate receipt bytes. General queue telemetry still supports older
+metadata-only queues.
+`status` checks one task, including local receipt integrity for completed reviews.
+Use `verify` with an independent receipt pin or `audit` for whole-group verification.

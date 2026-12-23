@@ -20,10 +20,18 @@ from . import (
     checkpoint_project,
     phase_zero,
     project,
+    queue_health,
     reconcile,
     review_receipt,
 )
-from .durable_queue import DIGEST, DurableQueue, has_sidecars
+from .durable_queue import (
+    DIGEST,
+    DurableQueue,
+    has_sidecars,
+    inspect_queue,
+    retained_receipt_ids,
+    validate_lease_token,
+)
 from .review_queue import prepare_review_queue, unique_fields
 
 
@@ -152,6 +160,24 @@ def _register(store, task, commit):
     return queue.enqueue(task_id, branch, commit, sha256(data).hexdigest())
 
 
+def _pinned_task(tasks, task_id, task_sha256, branch, commit):
+    """Bind the same payload to the recorded revision for inspection and handoff."""
+    raw = project.read_text(tasks / f"{task_id}.json", 32768)
+    if sha256(raw.encode()).hexdigest() != task_sha256:
+        raise ValueError("task receipt mismatch")
+    task = json.loads(raw, object_pairs_hook=unique_fields)
+    if (not isinstance(task, dict) or task.get("id") != task_id or task.get("branch") != branch
+            or not checkpoint._branch(branch) or not checkpoint._commit(commit)):
+        raise ValueError("review identity mismatch")
+    if task.get("recipe") == "python-transform":
+        if task.get("project_commit") != commit or not project.valid(task):
+            raise ValueError("invalid project receipt")
+    elif (task.get("recipe") != "build-summary" or not task.get("job_pins")
+          or any(pin[1] != commit for pin in task["job_pins"])):
+        raise ValueError("invalid assessment receipt")
+    return task
+
+
 def _pending(store, task_id, task_sha256):
     """Check the current head without taking a lease or recreating storage."""
     checkpoint._id(task_id)
@@ -160,23 +186,14 @@ def _pending(store, task_id, task_sha256):
     output = runs / task_id
     if not runs.is_dir() or output.exists() or output.is_symlink():
         raise ValueError("missing store or previous review directory")
-    raw = project.read_text(tasks / f"{task_id}.json", 32768)
-    if sha256(raw.encode()).hexdigest() != task_sha256:
-        raise ValueError("task receipt mismatch")
-    task = json.loads(raw, object_pairs_hook=unique_fields)
     state = checkpoint.read(journal, task_id)
     queued = DurableQueue.peek(database)
     if (queued is None or queued["attempts"] != 0 or queued["task_id"] != task_id or state["status"] != "prepared"
-            or queued["task_sha256"] != task_sha256 or task["id"] != task_id
-            or queued["branch"] != state["last_branch"] or task["branch"] != queued["branch"]
+            or queued["task_sha256"] != task_sha256
+            or queued["branch"] != state["last_branch"]
             or queued["commit"] != state["last_commit"]):
         raise ValueError("review identity or state mismatch")
-    if task.get("recipe") == "python-transform":
-        if task.get("project_commit") != queued["commit"] or not project.valid(task):
-            raise ValueError("invalid project receipt")
-    elif (task.get("recipe") != "build-summary" or not task.get("job_pins")
-          or any(pin[1] != queued["commit"] for pin in task["job_pins"])):
-        raise ValueError("invalid assessment receipt")
+    task = _pinned_task(tasks, task_id, task_sha256, queued["branch"], queued["commit"])
     return task, database, journal, output
 
 
@@ -253,6 +270,76 @@ def verify(store, task_id, task_sha256, receipt_sha256=None):
                 execution_authorized=False, release_authorized=False, automatic_retry_allowed=False)
 
 
+def _inspect_rows(store, runs, task_id=None):
+    """Check the queued-review lifecycle without opening a writable connection."""
+    if not runs.is_dir():
+        raise ValueError("missing output root")
+    with inspect_queue(store / "queue.sqlite3") as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        rows = db.execute(
+            "SELECT * FROM tasks WHERE (? IS NULL OR task_id=?) LIMIT ?",
+            (task_id, task_id, reconcile.MAX_TASKS + 1),
+        ).fetchall()
+        if len(rows) > reconcile.MAX_TASKS or (task_id is not None and len(rows) != 1):
+            raise ValueError("unexpected task count")
+        receipts = set(retained_receipt_ids(db, reconcile.MAX_TASKS))
+    for row in rows:
+        name = checkpoint._id(row["task_id"])
+        status = row["status"]
+        expected_action = {"queued": None, "leased": None,
+                           "awaiting_human_review": "human_review"}.get(status, "inspect_last_run")
+        if (status not in queue_health.STATES or row["attempts"] != int(status != "queued")
+                or row["next_action"] != expected_action):
+            raise ValueError("inconsistent task state")
+        if status == "leased":
+            validate_lease_token(row["lease_token"])
+            if row["lease_until"] is None:
+                raise ValueError("incomplete lease")
+            DurableQueue._now(row["lease_until"])
+        elif row["lease_token"] is not None or row["lease_until"] is not None:
+            raise ValueError("unexpected lease")
+        if status == "queued" and os.path.lexists(runs / name):
+            raise ValueError("retained output")
+        if status == "awaiting_human_review":
+            output = runs / name
+            if name not in receipts or output.is_symlink() or not output.is_dir():
+                raise ValueError("incomplete supervised review")
+        elif name in receipts:
+            raise ValueError("retained review requires reconciliation")
+    return rows
+
+
+def task_status(store, task_id, task_sha256):
+    """Inspect one pinned task in a stopped store. Never return worker or lease data."""
+    tasks, journal, runs = _store_paths(store)
+    checkpoint._id(task_id)
+    if not DIGEST.fullmatch(task_sha256):
+        raise ValueError("invalid task pin")
+    row, = _inspect_rows(store, runs, task_id)
+    if row["task_sha256"] != task_sha256:
+        raise ValueError("mismatched task")
+    _pinned_task(tasks, task_id, task_sha256, row["branch"], row["commit_sha"])
+    status = row["status"]
+    if status == "awaiting_human_review":
+        verify(store, task_id, task_sha256)
+        return {
+            "task_id": task_id, "status": status, "attempts": 1, "condition": "consistent_review",
+            "read_only": True, "receipt_verified": True, "needs_attention": True,
+            "verification_scope": "single_review", "execution_authorized": False,
+            "release_authorized": False, "automatic_retry_allowed": False,
+        }
+    state = checkpoint.read(journal, task_id)
+    if state["last_branch"] != row["branch"] or state["last_commit"] != row["commit_sha"]:
+        raise ValueError("journal identity mismatch")
+    condition = reconcile._evaluate(status, state["status"])
+    lease = {"lease_expired": row["lease_until"] < DurableQueue._now(None)} if status == "leased" else {}
+    return dict(task_id=task_id, status=status, attempts=row["attempts"], condition=condition, **lease,
+                read_only=True, needs_attention=condition != "consistent_queued",
+                receipt_verified=False, execution_authorized=False, release_authorized=False,
+                automatic_retry_allowed=False)
+
+
 def _unexpected_entries(root, expected, *, directories):
     unexpected = 0
     with os.scandir(root) as entries:
@@ -263,6 +350,22 @@ def _unexpected_entries(root, expected, *, directories):
             if entry.name not in expected or not check(follow_symlinks=False):
                 unexpected += 1
     return unexpected
+
+
+def store_health(store):
+    """Check the supervised inventory without reading the contents of run outputs."""
+    tasks, journal, runs = _store_paths(store)
+    rows = _inspect_rows(store, runs)
+    for row in rows:
+        _pinned_task(tasks, row["task_id"], row["task_sha256"], row["branch"], row["commit_sha"])
+    payloads = {row["task_id"] + ".json" for row in rows}
+    outputs = {row["task_id"] for row in rows if row["status"] != "queued"}
+    extra_tasks = _unexpected_entries(tasks, payloads, directories=False)
+    extra_outputs = _unexpected_entries(runs, outputs, directories=True)
+    report = queue_health.snapshot(store / "queue.sqlite3", journal, tasks)
+    report.update(unexpected_tasks=extra_tasks, unexpected_outputs=extra_outputs,
+                  needs_attention=bool(report["needs_attention"] or extra_tasks or extra_outputs))
+    return report
 
 
 def _checkpoint_pins(filename, digest, member, *, single=False):
@@ -352,6 +455,15 @@ def audit(store, pins):
     attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs
                      or report["needs_attention"]
                      or report["conditions"].get("consistent_blocked"))
+    # Reconciliation alone cannot detect two restored metadata sources
+    # agreeing with one another but disagreeing with a pending task file.
+    if not attention and report["conditions"].get("consistent_queued"):
+        try:
+            for row in _inspect_rows(store, runs):
+                if row["status"] == "queued":
+                    _pinned_task(tasks, row["task_id"], row["task_sha256"], row["branch"], row["commit_sha"])
+        except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, sqlite3.Error):
+            attention = True
     return {
         "conditions": report["conditions"], "verified_reviews": verified,
         "unverified_pins": unverified, "unpinned_reviews": unpinned,
@@ -490,7 +602,9 @@ def main(argv=None):
                       metavar=("TASK_ID", "TASK_SHA256", "RECEIPT_SHA256"))
     pins.add_argument("--checkpoint", action="append", nargs=3, metavar=("FILE", "SHA256", "MEMBER"),
                       help="Use all reviews in one independently pinned factory checkpoint group")
-    for mode in (request, once, build):
+    status = modes.add_parser("status", help="Inspect one pinned task in a stopped store")
+    modes.add_parser("health", help="Read aggregate diagnostics from a stopped store")
+    for mode in (request, once, build, status):
         mode.add_argument("task_id")
         mode.add_argument("--task-sha256", required=True)
     answers = once.add_mutually_exclusive_group(required=True)
@@ -502,6 +616,10 @@ def main(argv=None):
             result = prepare(args.store, args.task_id, args.branch, args.job_assessment, args.job_pin)
         elif args.command == "prepare-project":
             result = prepare_project(args.store, args.task, args.branch, args.commit)
+        elif args.command == "status":
+            result = task_status(args.store, args.task_id, args.task_sha256)
+        elif args.command == "health":
+            result = store_health(args.store)
         elif args.command == "verify":
             if args.checkpoint is not None:
                 if len(args.checkpoint) != 1 or args.receipt_sha256 is not None:
@@ -528,7 +646,7 @@ def main(argv=None):
         print(f"Queued review refused ({type(exc).__name__})", file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True))
-    if args.command == "audit":
+    if args.command in {"audit", "status", "health"}:
         return int(result["needs_attention"])
     return int(result["status"] not in {"queued", "awaiting_human_review"})
 
