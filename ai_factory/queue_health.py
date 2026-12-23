@@ -19,7 +19,7 @@ def snapshot(queue_db, journal_dir, task_dir, *, now=None):
     try:
         with durable_queue.inspect_queue(queue_db) as db:
             rows = db.execute(
-                "SELECT task_id, status, lease_until FROM tasks LIMIT ?",
+                "SELECT task_id, status, lease_until, lease_token FROM tasks LIMIT ?",
                 (reconcile.MAX_TASKS + 1,)).fetchall()
     except sqlite3.Error as exc:
         raise ValueError("unreadable queue health snapshot") from exc
@@ -28,18 +28,19 @@ def snapshot(queue_db, journal_dir, task_dir, *, now=None):
     counts = Counter()
     expired = 0
     task_states = Counter()
-    for task_id, status, deadline in rows:
+    for task_id, status, deadline, token in rows:
         reconcile.checkpoint._id(task_id)
         task_states[(task_id, status)] += 1
         if status not in STATES:
             raise ValueError("unknown queue status")
         counts[status] += 1
         if status == "leased":
+            durable_queue.validate_lease_token(token)
             if type(deadline) not in (int, float) or not math.isfinite(deadline) or deadline < 0:
                 raise ValueError("invalid lease deadline")
             expired += int(deadline < stamp)
-        elif deadline is not None:
-            raise ValueError("unexpected deadline outside running state")
+        elif deadline is not None or token is not None:
+            raise ValueError("unexpected lease outside running state")
     report = reconcile.scan(queue_db, journal_dir, task_dir)
     # The two reads are not atomic. Detect status-count drift instead of
     # reporting a deceptively coherent snapshot when an intervening claim

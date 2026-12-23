@@ -165,6 +165,8 @@ lease or a completed task awaiting review for `status`), and 2 refuses the input
 A stopped store cannot prove worker liveness. Reads across SQLite and files are
 not atomic. A task status never authorizes dispatch or retry.
 
+For a leased task, `status` reports `lease_expired` only when inspecting the lease. The deadline itself is still valid. An expired lease requires manual inspection and never triggers a retry. Both inspection commands reject malformed lease tokens without printing them.
+
 `health` checks aggregate queue and journal state, not output integrity.
 `status` checks one task, including local receipt integrity for completed reviews.
 Use `verify` with an independent receipt pin or `audit` for whole-group verification.

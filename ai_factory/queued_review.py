@@ -24,7 +24,9 @@ from . import (
     reconcile,
     review_receipt,
 )
-from .durable_queue import DIGEST, DurableQueue, has_sidecars, inspect_queue, retained_receipt_ids
+from .durable_queue import (
+    DIGEST, DurableQueue, has_sidecars, inspect_queue, retained_receipt_ids, validate_lease_token,
+)
 from .review_queue import prepare_review_queue, unique_fields
 
 
@@ -277,7 +279,8 @@ def _inspect_rows(store, runs, task_id=None):
                 or row["next_action"] != expected_action):
             raise ValueError("inconsistent task state")
         if status == "leased":
-            if not row["lease_token"] or row["lease_until"] is None:
+            validate_lease_token(row["lease_token"])
+            if row["lease_until"] is None:
                 raise ValueError("incomplete lease")
             DurableQueue._now(row["lease_until"])
         elif row["lease_token"] is not None or row["lease_until"] is not None:
@@ -310,7 +313,8 @@ def task_status(store, task_id, task_sha256):
     if state["last_branch"] != row["branch"] or state["last_commit"] != row["commit_sha"]:
         raise ValueError("journal identity mismatch")
     condition = reconcile._evaluate(status, state["status"])
-    return dict(task_id=task_id, status=status, attempts=row["attempts"], condition=condition,
+    lease = {"lease_expired": row["lease_until"] < DurableQueue._now(None)} if status == "leased" else {}
+    return dict(task_id=task_id, status=status, attempts=row["attempts"], condition=condition, **lease,
                 read_only=True, needs_attention=condition != "consistent_queued",
                 receipt_verified=False, execution_authorized=False, release_authorized=False,
                 automatic_retry_allowed=False)

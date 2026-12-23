@@ -88,6 +88,32 @@ class QueuedReviewTests(unittest.TestCase):
         self.assertNotIn("worker_1", out.getvalue())
         self.assertEqual(snapshot(), before)
 
+    def test_status_distinguishes_expired_leases_without_recovery(self):
+        pin = self.prepare()["task_sha256"]
+        path = self.store / "queue.sqlite3"
+        lease = DurableQueue(path).claim("worker", now=100, lease_seconds=10)
+        before = path.read_bytes()
+        for now, expired in ((110, False), (111, True)):
+            with patch("ai_factory.durable_queue.time.time", return_value=now):
+                report = queued_review.task_status(self.store, "review_1", pin)
+            self.assertIs(report["lease_expired"], expired)
+            self.assertFalse(report["automatic_retry_allowed"])
+            self.assertNotIn(lease["lease_token"], json.dumps(report))
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_inspection_rejects_malformed_lease_tokens(self):
+        pin = self.prepare()["task_sha256"]
+        path = self.store / "queue.sqlite3"
+        DurableQueue(path).claim("worker", now=100)
+        with closing(sqlite3.connect(path)) as db:
+            for token in ("x"*32, "a"*31, b"a"*32, None):
+                with self.subTest(token=token), db:
+                    db.execute("UPDATE tasks SET lease_token=?", (token,))
+                with self.assertRaises(ValueError):
+                    queued_review.task_status(self.store, "review_1", pin)
+                with self.assertRaises(ValueError):
+                    queue_health.snapshot(path, self.store / "journal", self.store / "tasks")
+
     def test_status_refuses_bad_pin_missing_task_and_changed_payload(self):
         pin = self.prepare()["task_sha256"]
         for name, digest in (("review_1", "f"*64), ("unknown", pin)):

@@ -69,6 +69,11 @@ def retained_receipt_ids(db, limit):
     return [row[0] for row in rows]
 
 
+def validate_lease_token(lease_token):
+    if not isinstance(lease_token, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_token):
+        raise ValueError('invalid lease token')
+
+
 class DurableQueue:
     def __init__(self, db_path, *, create=True):
         self.path = Path(db_path)
@@ -229,8 +234,7 @@ class DurableQueue:
     def heartbeat(self, task_id, lease_token, *, now=None, extend_seconds=60):
         checkpoint._id(task_id)
         self._duration(extend_seconds)
-        if not isinstance(lease_token, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_token):
-            raise ValueError('invalid lease token')
+        validate_lease_token(lease_token)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
@@ -247,8 +251,7 @@ class DurableQueue:
         checkpoint._id(task_id)
         if outcome not in OUTCOMES:
             raise ValueError('not a permitted queue outcome')
-        if not isinstance(lease_token, str) or not re.fullmatch(r'[a-f0-9]{32}', lease_token):
-            raise ValueError('invalid lease token')
+        validate_lease_token(lease_token)
         with closing(self._connect()) as db:
             with db:
                 db.execute('BEGIN IMMEDIATE')
