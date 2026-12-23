@@ -600,6 +600,49 @@ class QueuedReviewTests(unittest.TestCase):
                 [(name,) for name in names],
             )
 
+    def inspect_health(self, expected):
+        before = {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()}
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(queued_review.main(["--store", str(self.store), "health"]), expected)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.rglob("*") if p.is_file()})
+        self.assertNotIn("private_", out.getvalue() + err.getvalue())
+        if expected == 2:
+            self.assertEqual(out.getvalue(), "")
+            return
+        report = json.loads(out.getvalue())
+        self.assertFalse(report["execution_authorized"] or report["automatic_retry_allowed"])
+        self.assertIs(report["needs_attention"], bool(expected))
+        return report
+
+    def test_supervised_health_refuses_missing_receipt_after_mixed_restore(self):
+        self.completed_pin("private_done")
+        self.completed_pin("other")
+        self.inspect_health(0)
+        with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+            db.execute("DELETE FROM review_receipts WHERE task_id='private_done'")
+        self.inspect_health(2)
+        with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+            db.execute("DROP TABLE review_receipts")
+        self.inspect_health(2)
+
+    def test_supervised_health_detects_untracked_files_without_exposing_names(self):
+        self.prepare("private_pending")
+        (self.store / "tasks/private_lost.json").write_text("{}")
+        (self.store / "runs/private_old").mkdir()
+        report = self.inspect_health(1)
+        self.assertEqual(report["unexpected_tasks"], 1)
+        self.assertEqual(report["unexpected_outputs"], 1)
+        self.assertEqual(report["queue_depth"], 1)
+
+    def test_supervised_health_refuses_missing_or_linked_completed_output(self):
+        self.completed_pin("private_done")
+        path = self.store / "runs/private_done"
+        saved = self.root / "saved"
+        path.rename(saved)
+        self.inspect_health(2)
+        path.symlink_to(saved)
+        self.inspect_health(2)
+
     def test_audit_reports_detached_receipts_even_with_every_visible_pin(self):
         pin = self.completed_pin("done")
         self.prepare("waiting")

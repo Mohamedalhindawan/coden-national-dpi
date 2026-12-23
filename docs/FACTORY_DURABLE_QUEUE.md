@@ -167,6 +167,12 @@ not atomic. A task status never authorizes dispatch or retry.
 
 For a leased task, `status` reports `lease_expired` only when inspecting the lease. The deadline itself is still valid. An expired lease requires manual inspection and never triggers a retry. Both inspection commands reject malformed lease tokens without printing them.
 
-`health` checks aggregate queue and journal state, not output integrity.
+The supervised `health` command checks the queue, journal and top-level inventory.
+A completed review requires a retained receipt row and a real output directory.
+Missing either causes exit 2. Untracked payloads or output entries cause exit 1
+and appear only as counts in `unexpected_tasks` and `unexpected_outputs`.
+Preserve all copies for manual reconciliation. Health does not hash run contents
+or authenticate receipt bytes. General queue telemetry still supports older
+metadata-only queues.
 `status` checks one task, including local receipt integrity for completed reviews.
 Use `verify` with an independent receipt pin or `audit` for whole-group verification.

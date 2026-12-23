@@ -25,7 +25,12 @@ from . import (
     review_receipt,
 )
 from .durable_queue import (
-    DIGEST, DurableQueue, has_sidecars, inspect_queue, retained_receipt_ids, validate_lease_token,
+    DIGEST,
+    DurableQueue,
+    has_sidecars,
+    inspect_queue,
+    retained_receipt_ids,
+    validate_lease_token,
 )
 from .review_queue import prepare_review_queue, unique_fields
 
@@ -287,7 +292,11 @@ def _inspect_rows(store, runs, task_id=None):
             raise ValueError("unexpected lease")
         if status == "queued" and os.path.lexists(runs / name):
             raise ValueError("retained output")
-        if name in receipts and status != "awaiting_human_review":
+        if status == "awaiting_human_review":
+            output = runs / name
+            if name not in receipts or output.is_symlink() or not output.is_dir():
+                raise ValueError("incomplete supervised review")
+        elif name in receipts:
             raise ValueError("retained review requires reconciliation")
     return rows
 
@@ -305,10 +314,12 @@ def task_status(store, task_id, task_sha256):
     status = row["status"]
     if status == "awaiting_human_review":
         verify(store, task_id, task_sha256)
-        return dict(task_id=task_id, status=status, attempts=1, condition="consistent_review",
-                    read_only=True, receipt_verified=True, needs_attention=True,
-                    verification_scope="single_review", execution_authorized=False,
-                    release_authorized=False, automatic_retry_allowed=False)
+        return {
+            "task_id": task_id, "status": status, "attempts": 1, "condition": "consistent_review",
+            "read_only": True, "receipt_verified": True, "needs_attention": True,
+            "verification_scope": "single_review", "execution_authorized": False,
+            "release_authorized": False, "automatic_retry_allowed": False,
+        }
     state = checkpoint.read(journal, task_id)
     if state["last_branch"] != row["branch"] or state["last_commit"] != row["commit_sha"]:
         raise ValueError("journal identity mismatch")
@@ -330,6 +341,20 @@ def _unexpected_entries(root, expected, *, directories):
             if entry.name not in expected or not check(follow_symlinks=False):
                 unexpected += 1
     return unexpected
+
+
+def store_health(store):
+    """Check the supervised inventory without reading the contents of run outputs."""
+    tasks, journal, runs = _store_paths(store)
+    rows = _inspect_rows(store, runs)
+    payloads = {row["task_id"] + ".json" for row in rows}
+    outputs = {row["task_id"] for row in rows if row["status"] != "queued"}
+    extra_tasks = _unexpected_entries(tasks, payloads, directories=False)
+    extra_outputs = _unexpected_entries(runs, outputs, directories=True)
+    report = queue_health.snapshot(store / "queue.sqlite3", journal, tasks)
+    report.update(unexpected_tasks=extra_tasks, unexpected_outputs=extra_outputs,
+                  needs_attention=bool(report["needs_attention"] or extra_tasks or extra_outputs))
+    return report
 
 
 def _checkpoint_pins(filename, digest, member, *, single=False):
@@ -574,9 +599,7 @@ def main(argv=None):
         elif args.command == "status":
             result = task_status(args.store, args.task_id, args.task_sha256)
         elif args.command == "health":
-            tasks, journal, runs = _store_paths(args.store)
-            _inspect_rows(args.store, runs)
-            result = queue_health.snapshot(args.store / "queue.sqlite3", journal, tasks)
+            result = store_health(args.store)
         elif args.command == "verify":
             if args.checkpoint is not None:
                 if len(args.checkpoint) != 1 or args.receipt_sha256 is not None:
