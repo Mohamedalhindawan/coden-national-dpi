@@ -160,6 +160,24 @@ def _register(store, task, commit):
     return queue.enqueue(task_id, branch, commit, sha256(data).hexdigest())
 
 
+def _pinned_task(tasks, task_id, task_sha256, branch, commit):
+    """Bind the same payload to the recorded revision for inspection and handoff."""
+    raw = project.read_text(tasks / f"{task_id}.json", 32768)
+    if sha256(raw.encode()).hexdigest() != task_sha256:
+        raise ValueError("task receipt mismatch")
+    task = json.loads(raw, object_pairs_hook=unique_fields)
+    if (not isinstance(task, dict) or task.get("id") != task_id or task.get("branch") != branch
+            or not checkpoint._branch(branch) or not checkpoint._commit(commit)):
+        raise ValueError("review identity mismatch")
+    if task.get("recipe") == "python-transform":
+        if task.get("project_commit") != commit or not project.valid(task):
+            raise ValueError("invalid project receipt")
+    elif (task.get("recipe") != "build-summary" or not task.get("job_pins")
+          or any(pin[1] != commit for pin in task["job_pins"])):
+        raise ValueError("invalid assessment receipt")
+    return task
+
+
 def _pending(store, task_id, task_sha256):
     """Check the current head without taking a lease or recreating storage."""
     checkpoint._id(task_id)
@@ -168,23 +186,14 @@ def _pending(store, task_id, task_sha256):
     output = runs / task_id
     if not runs.is_dir() or output.exists() or output.is_symlink():
         raise ValueError("missing store or previous review directory")
-    raw = project.read_text(tasks / f"{task_id}.json", 32768)
-    if sha256(raw.encode()).hexdigest() != task_sha256:
-        raise ValueError("task receipt mismatch")
-    task = json.loads(raw, object_pairs_hook=unique_fields)
     state = checkpoint.read(journal, task_id)
     queued = DurableQueue.peek(database)
     if (queued is None or queued["attempts"] != 0 or queued["task_id"] != task_id or state["status"] != "prepared"
-            or queued["task_sha256"] != task_sha256 or task["id"] != task_id
-            or queued["branch"] != state["last_branch"] or task["branch"] != queued["branch"]
+            or queued["task_sha256"] != task_sha256
+            or queued["branch"] != state["last_branch"]
             or queued["commit"] != state["last_commit"]):
         raise ValueError("review identity or state mismatch")
-    if task.get("recipe") == "python-transform":
-        if task.get("project_commit") != queued["commit"] or not project.valid(task):
-            raise ValueError("invalid project receipt")
-    elif (task.get("recipe") != "build-summary" or not task.get("job_pins")
-          or any(pin[1] != queued["commit"] for pin in task["job_pins"])):
-        raise ValueError("invalid assessment receipt")
+    task = _pinned_task(tasks, task_id, task_sha256, queued["branch"], queued["commit"])
     return task, database, journal, output
 
 
@@ -308,9 +317,9 @@ def task_status(store, task_id, task_sha256):
     if not DIGEST.fullmatch(task_sha256):
         raise ValueError("invalid task pin")
     row, = _inspect_rows(store, runs, task_id)
-    if (row["task_sha256"] != task_sha256
-            or not reconcile._payload_matches(tasks, task_id, task_sha256)):
+    if row["task_sha256"] != task_sha256:
         raise ValueError("mismatched task")
+    _pinned_task(tasks, task_id, task_sha256, row["branch"], row["commit_sha"])
     status = row["status"]
     if status == "awaiting_human_review":
         verify(store, task_id, task_sha256)
@@ -347,6 +356,8 @@ def store_health(store):
     """Check the supervised inventory without reading the contents of run outputs."""
     tasks, journal, runs = _store_paths(store)
     rows = _inspect_rows(store, runs)
+    for row in rows:
+        _pinned_task(tasks, row["task_id"], row["task_sha256"], row["branch"], row["commit_sha"])
     payloads = {row["task_id"] + ".json" for row in rows}
     outputs = {row["task_id"] for row in rows if row["status"] != "queued"}
     extra_tasks = _unexpected_entries(tasks, payloads, directories=False)
@@ -444,6 +455,15 @@ def audit(store, pins):
     attention = bool(unpinned or unverified or unexpected_tasks or unexpected_outputs
                      or report["needs_attention"]
                      or report["conditions"].get("consistent_blocked"))
+    # Reconciliation alone cannot detect two restored metadata sources
+    # agreeing with one another but disagreeing with a pending task file.
+    if not attention and report["conditions"].get("consistent_queued"):
+        try:
+            for row in _inspect_rows(store, runs):
+                if row["status"] == "queued":
+                    _pinned_task(tasks, row["task_id"], row["task_sha256"], row["branch"], row["commit_sha"])
+        except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, sqlite3.Error):
+            attention = True
     return {
         "conditions": report["conditions"], "verified_reviews": verified,
         "unverified_pins": unverified, "unpinned_reviews": unpinned,

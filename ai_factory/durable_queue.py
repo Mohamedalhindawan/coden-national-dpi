@@ -5,13 +5,13 @@ secrets or full artifacts; an expired lease goes to NEEDS_REVIEW, never to an
 automatically runnable state. Operator-controlled store and trusted caller only.
 """
 
-from contextlib import closing, contextmanager
 import math
 import os
-from pathlib import Path
 import re
 import sqlite3
 import time
+from contextlib import closing, contextmanager
+from pathlib import Path
 from uuid import uuid4
 
 from . import checkpoint
@@ -67,6 +67,12 @@ def retained_receipt_ids(db, limit):
     if len(rows) > limit:
         raise ValueError("too many retained reviews")
     return [row[0] for row in rows]
+
+
+def _clean_head(row):
+    """A restored FIFO head must have no previous attempt or outstanding action."""
+    return (row["attempts"] == 0 and row["lease_token"] is None
+            and row["lease_until"] is None and row["next_action"] is None)
 
 
 def validate_lease_token(lease_token):
@@ -130,10 +136,12 @@ class DurableQueue:
     def _summary(row):
         if row is None:
             raise ValueError('unknown task')
-        return dict(task_id=row['task_id'], branch=row['branch'], commit=row['commit_sha'],
-                    task_sha256=row['task_sha256'], status=row['status'],
-                    attempts=row['attempts'], next_action=row['next_action'],
-                    execution_authorized=False)
+        return {
+            'task_id': row['task_id'], 'branch': row['branch'], 'commit': row['commit_sha'],
+            'task_sha256': row['task_sha256'], 'status': row['status'],
+            'attempts': row['attempts'], 'next_action': row['next_action'],
+            'execution_authorized': False,
+        }
 
     def enqueue(self, task_id, branch, commit, task_sha256):
         checkpoint._id(task_id)
@@ -187,6 +195,8 @@ class DurableQueue:
             if row is None and task_id is not None:
                 _require_unreviewed(db, task_id)
             elif task_id is None and row is not None:
+                if not _clean_head(row):
+                    raise ValueError("inconsistent queue head")
                 _require_unreviewed(db, row['task_id'])
         return None if row is None else cls._summary(row)
 
@@ -206,91 +216,86 @@ class DurableQueue:
                 or not checkpoint._commit(expected_revision[1])):
             raise ValueError('expected branch and commit required')
         self._duration(lease_seconds)
-        with closing(self._connect()) as db:
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                stamp = self._now(now)
-                row = db.execute(QUEUED_HEAD).fetchone()
-                if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
-                    return None
-                if expected_task_sha256 is not None and row["task_sha256"] != expected_task_sha256:
-                    return None
-                if expected_revision is not None and (
-                        (row["branch"], row["commit_sha"]) != expected_revision
-                        or row["attempts"] != 0 or row["lease_token"] is not None
-                        or row["lease_until"] is not None):
-                    return None
-                # Recheck under the write lock even when a handoff already read the head.
-                _require_unreviewed(db, row['task_id'])
-                token = uuid4().hex
-                db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "
-                           'lease_token=?,lease_until=?,updated_at=? WHERE task_id=?',
-                           (token, stamp + lease_seconds, stamp, row['task_id']))
-                info = self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
-                                                (row['task_id'],)).fetchone())
-                return dict(info, worker_id=worker_id, lease_token=token,
-                            lease_until=stamp + lease_seconds)
+        with closing(self._connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            stamp = self._now(now)
+            row = db.execute(QUEUED_HEAD).fetchone()
+            if row is None or (expected_task_id is not None and row["task_id"] != expected_task_id):
+                return None
+            if expected_task_sha256 is not None and row["task_sha256"] != expected_task_sha256:
+                return None
+            if not _clean_head(row):
+                return None
+            if expected_revision is not None and (row["branch"], row["commit_sha"]) != expected_revision:
+                return None
+            # Recheck under the write lock even when a handoff already read the head.
+            _require_unreviewed(db, row['task_id'])
+            token = uuid4().hex
+            db.execute("UPDATE tasks SET status='leased', attempts=attempts+1, "
+                       'lease_token=?,lease_until=?,updated_at=? WHERE task_id=?',
+                       (token, stamp + lease_seconds, stamp, row['task_id']))
+            info = self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
+                                            (row['task_id'],)).fetchone())
+            return dict(info, worker_id=worker_id, lease_token=token,
+                        lease_until=stamp + lease_seconds)
 
     def heartbeat(self, task_id, lease_token, *, now=None, extend_seconds=60):
         checkpoint._id(task_id)
         self._duration(extend_seconds)
         validate_lease_token(lease_token)
-        with closing(self._connect()) as db:
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                stamp = self._now(now)
-                cur = db.execute("UPDATE tasks SET lease_until=MAX(lease_until,?),updated_at=? "
-                                 "WHERE task_id=? AND status='leased' AND lease_token=? AND lease_until>=?",
-                                 (stamp + extend_seconds, stamp, task_id, lease_token, stamp))
-                if cur.rowcount != 1:
-                    raise ValueError('invalid, stale or expired lease')
-                return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
-                                                (task_id,)).fetchone())
+        with closing(self._connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            stamp = self._now(now)
+            cur = db.execute("UPDATE tasks SET lease_until=MAX(lease_until,?),updated_at=? "
+                             "WHERE task_id=? AND status='leased' AND lease_token=? AND lease_until>=?",
+                             (stamp + extend_seconds, stamp, task_id, lease_token, stamp))
+            if cur.rowcount != 1:
+                raise ValueError('invalid, stale or expired lease')
+            return self._summary(db.execute('SELECT * FROM tasks WHERE task_id=?',
+                                            (task_id,)).fetchone())
 
     def finish(self, task_id, lease_token, outcome, *, now=None, review_receipt=None):
         checkpoint._id(task_id)
         if outcome not in OUTCOMES:
             raise ValueError('not a permitted queue outcome')
         validate_lease_token(lease_token)
-        with closing(self._connect()) as db:
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                stamp = self._now(now)
-                cur = db.execute('UPDATE tasks SET status=?,lease_token=NULL,lease_until=NULL, '
-                                 'next_action=?,updated_at=? WHERE task_id=? AND status=? '
-                                 'AND lease_token=? AND lease_until>=?',
-                                 (outcome, 'human_review' if outcome == 'awaiting_human_review'
-                                  else 'inspect_last_run', stamp, task_id, 'leased', lease_token, stamp))
-                if cur.rowcount != 1:
-                    raise ValueError('invalid or expired lease')
-                result = self._summary(db.execute("SELECT * FROM tasks WHERE task_id=?",
-                                                  (task_id,)).fetchone())
-                if review_receipt is not None:
-                    if (outcome != "awaiting_human_review" or result["attempts"] != 1
-                            or not isinstance(review_receipt, dict)
-                            or any(review_receipt.get(k) != result[k] for k in
-                                   ("task_id", "task_sha256", "commit", "branch"))
-                            or any(not isinstance(review_receipt.get(k), str)
-                                   or not DIGEST.fullmatch(review_receipt[k])
-                                   for k in ("answer_sha256", "receipt_sha256"))):
-                        raise ValueError("review receipt identity mismatch")
-                    # Commit the two pins and the transition together or neither.
-                    db.execute("CREATE TABLE IF NOT EXISTS review_receipts ("
-                               "task_id TEXT PRIMARY KEY,answer_sha256 TEXT NOT NULL,"
-                               "receipt_sha256 TEXT NOT NULL)")
-                    db.execute("INSERT INTO review_receipts(task_id,answer_sha256,receipt_sha256) "
-                               "VALUES (?,?,?)", (task_id, review_receipt["answer_sha256"],
-                                                 review_receipt["receipt_sha256"]))
-                    result["receipt_sha256"] = review_receipt["receipt_sha256"]
-                return result
+        with closing(self._connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            stamp = self._now(now)
+            cur = db.execute('UPDATE tasks SET status=?,lease_token=NULL,lease_until=NULL, '
+                             'next_action=?,updated_at=? WHERE task_id=? AND status=? '
+                             'AND lease_token=? AND lease_until>=?',
+                             (outcome, 'human_review' if outcome == 'awaiting_human_review'
+                              else 'inspect_last_run', stamp, task_id, 'leased', lease_token, stamp))
+            if cur.rowcount != 1:
+                raise ValueError('invalid or expired lease')
+            result = self._summary(db.execute("SELECT * FROM tasks WHERE task_id=?",
+                                              (task_id,)).fetchone())
+            if review_receipt is not None:
+                if (outcome != "awaiting_human_review" or result["attempts"] != 1
+                        or not isinstance(review_receipt, dict)
+                        or any(review_receipt.get(k) != result[k] for k in
+                               ("task_id", "task_sha256", "commit", "branch"))
+                        or any(not isinstance(review_receipt.get(k), str)
+                               or not DIGEST.fullmatch(review_receipt[k])
+                               for k in ("answer_sha256", "receipt_sha256"))):
+                    raise ValueError("review receipt identity mismatch")
+                # Commit the two pins and the transition together or neither.
+                db.execute("CREATE TABLE IF NOT EXISTS review_receipts ("
+                           "task_id TEXT PRIMARY KEY,answer_sha256 TEXT NOT NULL,"
+                           "receipt_sha256 TEXT NOT NULL)")
+                db.execute("INSERT INTO review_receipts(task_id,answer_sha256,receipt_sha256) "
+                           "VALUES (?,?,?)", (task_id, review_receipt["answer_sha256"],
+                                             review_receipt["receipt_sha256"]))
+                result["receipt_sha256"] = review_receipt["receipt_sha256"]
+            return result
 
     def recover_expired(self, *, now=None):
         """Quarantine expired leases for human inspection; NEVER re-enqueue."""
-        with closing(self._connect()) as db:
-            with db:
-                db.execute('BEGIN IMMEDIATE')
-                stamp = self._now(now)
-                count = db.execute("UPDATE tasks SET status='needs_review',lease_token=NULL,"
-                                   "lease_until=NULL,next_action='inspect_last_run',updated_at=? "
-                                   "WHERE status='leased' AND lease_until<?", (stamp, stamp)).rowcount
-                return count
+        with closing(self._connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            stamp = self._now(now)
+            count = db.execute("UPDATE tasks SET status='needs_review',lease_token=NULL,"
+                               "lease_until=NULL,next_action='inspect_last_run',updated_at=? "
+                               "WHERE status='leased' AND lease_until<?", (stamp, stamp)).rowcount
+            return count

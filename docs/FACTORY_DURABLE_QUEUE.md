@@ -165,6 +165,14 @@ lease or a completed task awaiting review for `status`), and 2 refuses the input
 A stopped store cannot prove worker liveness. Reads across SQLite and files are
 not atomic. A task status never authorizes dispatch or retry.
 
+After a restore, the task file, SQLite row and journal must agree on branch and
+revision. The supervised `status`, `health` and `handoff` commands compare the
+registered task with the queue, including each assessment run's commit or the
+project commit. A clean group audit also requires pending revisions to match.
+Keep independent task pins outside the store. A stale lease, previous attempt
+or pending action blocks handoff and is checked again inside the claim transaction.
+Stop for manual reconciliation instead of skipping the queue head.
+
 For a leased task, `status` reports `lease_expired` only when inspecting the lease. The deadline itself is still valid. An expired lease requires manual inspection and never triggers a retry. Both inspection commands reject malformed lease tokens without printing them.
 
 The supervised `health` command checks the queue, journal and top-level inventory.

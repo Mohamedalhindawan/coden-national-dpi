@@ -114,6 +114,50 @@ class QueuedReviewTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     queue_health.snapshot(path, self.store / "journal", self.store / "tasks")
 
+    def test_restored_metadata_cannot_rebind_pinned_assessment(self):
+        digest = self.prepare()["task_sha256"]
+        db_path = self.store / "queue.sqlite3"
+        journal = self.store / "journal"
+        for branch, commit in (("review/other", "a"*40), ("review/fixture", "b"*40)):
+            (journal / "review_1.jsonl").unlink()
+            checkpoint.create(journal, "review_1", branch=branch, commit=commit)
+            with closing(sqlite3.connect(db_path)) as db, db:
+                db.execute("UPDATE tasks SET branch=?,commit_sha=?", (branch, commit))
+            with self.subTest(branch=branch):
+                with self.assertRaises(ValueError):
+                    queued_review.task_status(self.store, "review_1", digest)
+                self.inspect_health(2)
+                with self.assertRaises(ValueError):
+                    queued_review.handoff(self.store, "review_1", digest)
+                self.assertEqual(self.read()["attempts"], 0)
+
+    def test_restored_metadata_refuses_handoff_with_stale_lease_or_action(self):
+        digest = self.prepare()["task_sha256"]
+        for field, value in (("lease_token", "a"*32), ("lease_until", 100), ("next_action", "inspect_last_run")):
+            with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+                db.execute("UPDATE tasks SET lease_token=NULL, lease_until=NULL, next_action=NULL")
+                db.execute(f"UPDATE tasks SET {field}=?", (value,))
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                queued_review.handoff(self.store, "review_1", digest)
+        self.assertEqual(self.read()["attempts"], 0)
+
+    def test_restored_metadata_changed_after_handoff_blocks_claim(self):
+        digest = self.prepare()["task_sha256"]
+        claim = DurableQueue.claim
+
+        def restore_before_claim(queue, *args, **kwargs):
+            with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+                db.execute("UPDATE tasks SET next_action='inspect_last_run'")
+            return claim(queue, *args, **kwargs)
+
+        with patch.object(DurableQueue, "claim", restore_before_claim), patch.object(phase_zero, "run") as worker:
+            with self.assertRaises(ValueError):
+                queued_review.review(self.store, "review_1", digest, self.sql)
+            worker.assert_not_called()
+        self.assertEqual(self.read()["attempts"], 0)
+        self.assertEqual(checkpoint.read(self.store / "journal", "review_1")["status"], "prepared")
+        self.assertFalse((self.store / "runs/review_1").exists())
+
     def test_status_refuses_bad_pin_missing_task_and_changed_payload(self):
         pin = self.prepare()["task_sha256"]
         for name, digest in (("review_1", "f"*64), ("unknown", pin)):
@@ -1103,6 +1147,19 @@ class QueuedReviewTests(unittest.TestCase):
             self.prepare("second")
         self.assertFalse((self.store / "journal").exists())
         self.assertFalse((self.store / "tasks" / "second.json").exists())
+
+    def test_audit_refuses_clean_result_for_rebound_pending_revision(self):
+        pin = self.completed_pin("done")
+        self.prepare("private_waiting")
+        journal = self.store / "journal"
+        (journal / "private_waiting.jsonl").unlink()
+        checkpoint.create(journal, "private_waiting", branch="review/other", commit="a"*40)
+        with closing(sqlite3.connect(self.store / "queue.sqlite3")) as db, db:
+            db.execute("UPDATE tasks SET branch='review/other' WHERE task_id='private_waiting'")
+        result = queued_review.audit(self.store, [pin])
+        self.assertTrue(result["needs_attention"])
+        self.assertEqual(result["verified_reviews"], 1)
+        self.assertNotIn("private_waiting", json.dumps(result))
 
     def test_audit_flags_untracked_payloads_but_preserves_a_valid_pending_task(self):
         pin = self.completed_pin("done")

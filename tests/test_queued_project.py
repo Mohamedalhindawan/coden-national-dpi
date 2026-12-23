@@ -59,6 +59,23 @@ class QueuedProjectTests(unittest.TestCase):
         if not project.supported_host() and os.getenv("CODEN_REQUIRE_SANDBOX") != "1":
             self.skipTest("requires supported sandbox")
 
+    def test_restored_metadata_cannot_rebind_pinned_project(self):
+        self.prepare()
+        self.assertEqual(q.task_status(self.store, "project1", self.pin)["condition"], "consistent_queued")
+        self.assertFalse(q.store_health(self.store)["needs_attention"])
+        journal = self.store / "journal"
+        (journal / "project1.jsonl").unlink()
+        checkpoint.create(journal, "project1", branch=self.branch, commit="c"*40)
+        db = sqlite3.connect(self.db)
+        self.addCleanup(db.close)
+        with db:
+            db.execute("UPDATE tasks SET commit_sha=?", ("c"*40,))
+        with self.assertRaises(ValueError):
+            q.task_status(self.store, "project1", self.pin)
+        with self.assertRaises(ValueError):
+            q.store_health(self.store)
+        self.assertEqual(self.row()["attempts"], 0)
+
     def test_cli_from_queue_to_sandboxed_package_once(self):
         self.require_sandbox()
         first = json.loads(subprocess.check_output([
